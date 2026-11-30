@@ -80,24 +80,26 @@ Scripts/package-dmg.sh build/LeanMac.app "$DMG"
 SHA="$(shasum -a 256 "$ZIP" | awk '{print $1}')"
 MINOS="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$PLIST")"
 
-cat > dist/update.json <<JSON
-{"version":"$VERSION","build":$NEW_BUILD,"minimumSystemVersion":"$MINOS","url":"https://github.com/$OWNER_REPO/releases/download/v$VERSION/LeanMac-$VERSION.zip","sha256":"$SHA","notesURL":"https://github.com/$OWNER_REPO/releases/tag/v$VERSION"}
-JSON
-
-# Sign the manifest with the key from the keychain (it lives in a 0600 temp file only while signing).
+# The v1.2.2 bridge retains its legacy release assets.
+# Keep the new manifest and signing key in private temporary files.
 umask 077
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/leanmac-release.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
+cat > "$WORK/manifest.json" <<JSON
+{"version":"$VERSION","build":$NEW_BUILD,"minimumSystemVersion":"$MINOS","url":"https://github.com/$OWNER_REPO/releases/download/v$VERSION/LeanMac-$VERSION.zip","sha256":"$SHA","notesURL":"https://github.com/$OWNER_REPO/releases/tag/v$VERSION"}
+JSON
+
 security find-generic-password -s "$SERVICE" -a "$USER" -w | base64 -D > "$WORK/key.pem"
-"$OPENSSL" pkeyutl -sign -rawin -inkey "$WORK/key.pem" -in dist/update.json -out "$WORK/sig.bin"
-base64 < "$WORK/sig.bin" | tr -d '\n' > dist/update.json.sig
-python3 - <<'PYTHON'
+"$OPENSSL" pkeyutl -sign -rawin -inkey "$WORK/key.pem" -in "$WORK/manifest.json" -out "$WORK/sig.bin"
+python3 - "$WORK" <<'PYTHON'
 import base64
 import json
+import sys
 from pathlib import Path
 
-manifest = Path("dist/update.json").read_bytes()
-signature = Path("dist/update.json.sig").read_text()
+work = Path(sys.argv[1])
+manifest = (work / "manifest.json").read_bytes()
+signature = base64.b64encode((work / "sig.bin").read_bytes()).decode("ascii")
 Path("dist/stable.json").write_text(json.dumps({
     "manifest": base64.b64encode(manifest).decode("ascii"),
     "signature": signature,
@@ -107,10 +109,10 @@ python3 Scripts/publish-update-feed.py verify dist/stable.json
 
 echo ""
 echo "Release $VERSION (build $NEW_BUILD) is ready in dist/:"
-ls -l "$DMG" "$ZIP" dist/stable.json dist/update.json dist/update.json.sig
+ls -l "$DMG" "$ZIP" dist/stable.json
 echo ""
 echo "Next steps (nothing has been committed or published):"
 echo "  1. Follow Docs/releasing.md. Edit the generated changelog and save the notes for this version to a separate file."
 echo "  2. Commit App/Bundle/Info.plist and Docs/CHANGELOG.md, then tag and push main and v$VERSION."
-echo "  3. Add the signed feed to the release notes as described in Docs/releasing.md. Attach $DMG and $ZIP. If this is a bridge release, also attach dist/update.json and dist/update.json.sig."
-echo "  4. Publish the GitHub draft as latest and dispatch the update-feed workflow on main."
+echo "  3. Add the signed feed to the release notes and attach $DMG and $ZIP."
+echo "  4. Publish with --latest=false and dispatch the update-feed workflow on main."

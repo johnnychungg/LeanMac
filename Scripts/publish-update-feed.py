@@ -5,6 +5,7 @@ import argparse
 import base64
 import hashlib
 import json
+import plistlib
 import re
 import subprocess
 import tempfile
@@ -12,6 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "johnnychungg/LeanMac"
+BRIDGE_TAG = "v1.2.2"
 MARKER = "leanmac-signed-update-v1"
 COMMENT = re.compile(r"<!-- " + MARKER + r" ([A-Za-z0-9+/=]+) -->")
 
@@ -68,19 +70,32 @@ def attach(feed, notes, output, work):
 
 
 def prepare(output, work):
-    release = json.loads(subprocess.check_output(["gh", "api", f"repos/{REPO}/releases/latest"]))
-    if release["draft"] or release["prerelease"]:
+    with (ROOT / "App/Bundle/Info.plist").open("rb") as plist:
+        bundle = plistlib.load(plist)
+    version = bundle["CFBundleShortVersionString"]
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version) or tuple(map(int, version.split("."))) <= (1, 2, 2):
+        raise ValueError("Pages release must be newer than the 1.2.2 bridge")
+    tag = f"v{version}"
+    legacy = json.loads(subprocess.check_output(["gh", "api", f"repos/{REPO}/releases/latest"]))
+    if legacy["tag_name"] != BRIDGE_TAG:
+        raise ValueError(f"GitHub's latest release must stay pinned to the {BRIDGE_TAG} bridge")
+    legacy_assets = {asset["name"] for asset in legacy["assets"] if asset["state"] == "uploaded"}
+    if not {"update.json", "update.json.sig", "LeanMac-1.2.2.zip"} <= legacy_assets:
+        raise ValueError("The bridge is missing assets required by pre-1.2.2 updaters")
+    release = json.loads(subprocess.check_output(["gh", "api", f"repos/{REPO}/releases/tags/{tag}"]))
+    if release["tag_name"] != tag or release["draft"] or release["prerelease"]:
         raise ValueError("The update feed must point to a published stable release")
+    if any(asset["name"] in {"update.json", "update.json.sig"} for asset in release["assets"]):
+        raise ValueError("Legacy update assets belong on the bridge, not on Pages releases")
     body = release["body"] or ""
     matches = COMMENT.findall(body)
     if len(matches) != 1 or body.count(MARKER) != 1:
-        raise ValueError("Expected one signed update comment in the latest release")
+        raise ValueError(f"Expected one signed update comment on {tag}")
     feed = work / "stable.json"
     feed.write_bytes(base64.b64decode(matches[0], validate=True))
     raw, manifest = validate(feed, work)
-    version = manifest["version"]
-    if release["tag_name"] != f"v{version}":
-        raise ValueError("Signed version does not match the latest release tag")
+    if manifest["version"] != version or str(manifest["build"]) != str(bundle["CFBundleVersion"]):
+        raise ValueError("Signed version and build do not match the app on main")
     assets = {asset["name"]: asset for asset in release["assets"] if asset["state"] == "uploaded"}
     zip_asset = assets.get(f"LeanMac-{version}.zip", {})
     dmg_asset = assets.get(f"LeanMac-{version}.dmg", {})
@@ -106,7 +121,7 @@ def main():
     notes.add_argument("feed", type=Path)
     notes.add_argument("notes", type=Path)
     notes.add_argument("output", type=Path)
-    pages = commands.add_parser("pages", help="Prepare the latest signed release for Pages")
+    pages = commands.add_parser("pages", help="Prepare the signed release matching the app version on main")
     pages.add_argument("output", type=Path)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="leanmac-feed-") as directory:

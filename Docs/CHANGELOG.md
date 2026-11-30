@@ -11,7 +11,7 @@
 ### Compatibility and upgrade
 
 - Requires macOS 14 or later on Apple Silicon.
-- LeanMac 1.2.2 and later check the signed feed on GitHub Pages. This release also includes the legacy metadata so LeanMac 1.2.1 can update in the app.
+- Updating in the app from LeanMac 1.2.1 or earlier requires installing [LeanMac 1.2.2](https://github.com/johnnychungg/LeanMac/releases/tag/v1.2.2) first. Reopen 1.2.2 and check for updates again to get 1.2.3 from the signed GitHub Pages feed.
 - For manual installation, open the DMG and drag LeanMac to Applications.
 
 ## 1.2.2 - 2026-11-30
@@ -23,7 +23,7 @@
 ### Compatibility and upgrade
 
 - Requires macOS 14 or later on Apple Silicon.
-- On LeanMac 1.2.1, use the in-app updater to install 1.2.2. This release includes the files needed by the older updater.
+- This is the bridge release for LeanMac 1.2.1 and earlier. Install 1.2.2 through the in-app updater, reopen LeanMac, then check for updates again.
 - For manual installation, open the DMG and drag LeanMac to Applications.
 
 ## 1.2.1 - 2026-11-30
