@@ -22,7 +22,7 @@ Releases are built on the maintainer's Mac with the fixed signing identity, neve
 Scripts/release.sh X.Y.Z
 ```
 
-The script runs the test suite and repository checks, increments the build number, generates a draft changelog entry from commit subjects and creates the signed app ZIP, update manifest and manifest signature. Repeat the smoke test against the packaged candidate if the contents changed.
+The script runs the test suite and repository checks, increments the build number, generates a draft changelog entry from commit subjects and creates a DMG for manual installs, a signed app ZIP for automatic updates, and a signed update feed. It also exports the detached manifest and signature for the transition described below. Repeat the smoke test against the packaged candidate if the contents changed.
 
 ## 2. Write the release notes
 
@@ -53,7 +53,7 @@ Use `## X.Y.Z - YYYY-MM-DD` as the changelog entry heading and its applicable ca
 
 ## 3. Sign off and publish
 
-1. Review the final plist and changelog. Verify the ZIP contains the expected version and build, verify the app's code signature against the previous release identity, and verify the manifest signature against the public key embedded in the app. Confirm the manifest SHA-256 matches the ZIP.
+1. Review the final plist and changelog. Verify the ZIP contains the expected version and build, verify the app's code signature against the previous release identity, and verify the manifest signature against the public key embedded in the app. Confirm the manifest SHA-256 matches the ZIP. Mount the DMG read-only and check its app, signature and Applications link.
 2. Commit the plist and changelog, create the annotated tag and push both refs. Save the reviewed GitHub notes from step 2 to a local file and set `NOTES_FILE` to its path.
 
 ```bash
@@ -62,19 +62,26 @@ git add -- App/Bundle/Info.plist Docs/CHANGELOG.md
 git commit -m "Release $VERSION"
 git tag -a "v$VERSION" -m "LeanMac $VERSION"
 git push --atomic origin main "v$VERSION"
-gh release create "v$VERSION" "dist/LeanMac-$VERSION.zip" dist/update.json dist/update.json.sig \
+gh release create "v$VERSION" "dist/LeanMac-$VERSION.dmg" "dist/LeanMac-$VERSION.zip" \
   --verify-tag --draft --title "LeanMac $VERSION" --notes-file "$NOTES_FILE"
 ```
 
-3. Review the rendered draft and confirm all three release assets are present. Publish it as the latest stable release when ready.
+3. Put a direct link to the DMG at the top of the release notes. Review the draft and check the DMG and ZIP are present. For a bridge release, also attach `dist/update.json` and `dist/update.json.sig` before publishing. Publish the draft as the latest stable release.
 
 ```bash
 gh release edit "v$VERSION" --draft=false --latest
+python3 Scripts/publish-update-feed.py dist/stable.json
 ```
 
-4. Verify the public GitHub release URL and compare `releases/latest/download/update.json` and `update.json.sig` with the signed local artifacts. Check the published ZIP against the manifest checksum. Record the release URL and test results.
+4. Verify the public release and download [the raw feed](https://raw.githubusercontent.com/johnnychungg/LeanMac/update-feed/stable.json). Compare it with `dist/stable.json` and verify the signature with `python3 Scripts/publish-update-feed.py dist/stable.json --verify-only`. The publisher checks that the release is latest and downloads and validates the ZIP before updating the branch. Confirm that an earlier app detects the release through its supported feed and that the new app reports itself up to date. Record the test results.
 
-The automatic updater reads the latest stable release. A broken release can be taken down or superseded by a higher version. Installed apps reject downgrades.
+## Update feed transition
+
+The new updater reads `stable.json` from the dedicated `update-feed` branch. One file contains the exact manifest bytes and signature together, so a reader gets both from the same snapshot. The manifest continues to point to a ZIP in GitHub Releases. The DMG is for manual installation.
+
+The first release with the new updater must be a **bridge release**. Publish the DMG, ZIP, `update.json` and `update.json.sig` so LeanMac 1.2.1 and older can update through their existing URL. Publish the signed feed on the branch after the release goes live.
+
+For later releases, the changelog and release checklist must explicitly record whether older installs are still supported. Keep publishing both legacy files until the maintainer ends the transition. Once a latest release omits the legacy files, any pre-bridge install that missed the bridge must install the current DMG manually. Earlier release assets can stay as published. The automatic updater rejects downgrades.
 
 ## Notes
 - The first download is quarantined by macOS ("unidentified developer": right-click, Open). Later updates installed by the

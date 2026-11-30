@@ -13,7 +13,9 @@ struct UpdateManagerTests {
         var fetchCount = 0
         func fetchData(_ url: URL, maxBytes: Int) async throws -> Data {
             fetchCount += 1
-            return url.lastPathComponent == "update.json.sig" ? signature : manifest
+            #expect(url == UpdateConfig.feedURL)
+            #expect(maxBytes == UpdateConfig.maxFeedBytes)
+            return try JSONEncoder().encode(SignedUpdateFeed(manifest: manifest, signature: String(decoding: signature, as: UTF8.self)))
         }
         func download(_ url: URL, into directory: URL, maxBytes: Int) async throws -> URL {
             let file = directory.appendingPathComponent("a.zip")
@@ -73,6 +75,21 @@ struct UpdateManagerTests {
         await wait(r.manager) { if case .available = $0 { return true } else { return false } }
         guard case .available(let m) = r.manager.state else { Issue.record("not available: \(r.manager.state)"); return }
         #expect(m.version == "1.2.0")
+    }
+
+    @Test func githubRawIsLimitedToTheConfiguredFeed() {
+        #expect(UpdateVerifier.isAllowed(UpdateConfig.feedURL))
+        let unrelated = URL(string: "https://raw.githubusercontent.com/other/project/main/stable.json")!
+        #expect(!UpdateVerifier.isAllowed(unrelated))
+    }
+
+    @Test func modifiedFeedManifestIsRejected() async {
+        let r = rig()
+        r.fetcher.manifest.append(0x20)
+        r.manager.checkNow()
+        await wait(r.manager) { if case .failed = $0 { return true }; return false }
+        guard case .failed = r.manager.state else { Issue.record("Expected a signature failure"); return }
+        #expect(r.fetcher.fetchCount == 1)
     }
 
     @Test func sameVersionIsUpToDate() async {

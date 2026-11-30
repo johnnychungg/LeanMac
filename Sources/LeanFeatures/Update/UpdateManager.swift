@@ -97,11 +97,10 @@ public final class UpdateManager: ObservableObject {
         state = .checking
         task = Task { [weak self] in
             do {
-                let data = try await services.fetcher.fetchData(UpdateConfig.manifestURL, maxBytes: UpdateConfig.maxManifestBytes)
-                let sigData = try await services.fetcher.fetchData(UpdateConfig.signatureURL, maxBytes: 4096)
-                let signature = String(decoding: sigData, as: UTF8.self)
+                let data = try await services.fetcher.fetchData(UpdateConfig.feedURL, maxBytes: UpdateConfig.maxFeedBytes)
+                let feed = try SignedUpdateFeed.decode(data)
                 let decision = try UpdateVerifier.evaluate(
-                    manifestData: data, signatureBase64: signature, publicKeyBase64: key,
+                    manifestData: feed.manifest, signatureBase64: feed.signature, publicKeyBase64: key,
                     currentVersion: services.currentVersion, systemVersion: system,
                     skipped: userInitiated ? nil : skipped)
                 self?.finishCheck(decision, userInitiated: userInitiated)
