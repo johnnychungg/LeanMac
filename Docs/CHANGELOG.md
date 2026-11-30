@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.3 - 2026-11-30
+
+### Changed
+
+- **Monitor.** CPU, RAM, and GPU show a status label at every severity. The Overview card uses the same labels for CPU and RAM. RAM severity still follows macOS memory pressure.
+- **Hardware readings.** Battery shows its power state or a low-charge warning. SSD labels storage availability, and fan speed now distinguishes spinning, stopped, and unavailable readings.
+- **Temperature sensors.** In Vietnamese, the pagination buttons now read “Trước” and “Sau.”
+
+### Compatibility and upgrade
+
+- Requires macOS 14 or later on Apple Silicon.
+- LeanMac 1.2.2 and later check the signed feed on GitHub Pages. This release also includes the legacy metadata so LeanMac 1.2.1 can update in the app.
+- For manual installation, open the DMG and drag LeanMac to Applications.
+
 ## 1.2.2 - 2026-11-30
 
 ### Changed
