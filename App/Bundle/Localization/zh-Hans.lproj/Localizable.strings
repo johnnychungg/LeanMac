@@ -411,7 +411,6 @@
 "Update needed" = "需要更新";
 "LeanMac helper needs an update" = "LeanMac 辅助工具需要更新";
 "Open LeanMac to update the charge-limit helper." = "打开 LeanMac 以更新充电上限辅助工具。";
-"Idle, fans stopped" = "空闲，风扇已停转";
 "Display tuning" = "显示器调校";
 "Keep these display settings?" = "保留这些显示设置？";
 "Going back automatically in %@ s if you do nothing." = "如果您不操作，将在 %@ 秒后自动恢复。";
@@ -450,7 +449,8 @@
 "Hot" = "高温";
 "Menu bar items" = "菜单栏项目";
 "No matching sensors" = "未找到匹配的传感器";
-"Previous" = "上一页";
+"Previous page" = "上一页";
+"Next page" = "下一页";
 "Quick actions" = "快捷操作";
 "Select the Trash separately to empty it." = "请单独选择废纸篓以将其清空。";
 "Start 30 min" = "启动 30 分钟";
@@ -460,3 +460,16 @@
 "Warm" = "温热";
 "Very warm" = "偏热";
 "⌘F1 / ⌘F2 are used for display brightness." = "⌘F1 / ⌘F2 用于调节显示器亮度。";
+"Moderately high" = "偏高";
+"High" = "高";
+"Very high" = "很高";
+"Space available" = "空间充足";
+"Low space" = "空间较少";
+"Nearly full" = "即将占满";
+"Critically low space" = "空间严重不足";
+"Low charge" = "电量低";
+"Very low charge" = "电量极低";
+"No battery" = "无电池";
+"Spinning" = "转动中";
+"Fans stopped" = "已停转";
+"Fan speed unavailable" = "无法读取转速";

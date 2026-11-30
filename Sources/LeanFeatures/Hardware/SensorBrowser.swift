@@ -46,8 +46,8 @@ struct SensorBrowser: View {
                 HStack {
                     Text("\(start + 1)–\(min(start + pageSize, matches.count)) / \(matches.count)").monospacedDigit()
                     Spacer()
-                    Button(tr("Previous")) { page = currentPage - 1 }.disabled(currentPage == 0)
-                    Button(tr("Next")) { page = currentPage + 1 }.disabled(currentPage == lastPage)
+                    Button(tr("Previous page")) { page = currentPage - 1 }.disabled(currentPage == 0)
+                    Button(tr("Next page")) { page = currentPage + 1 }.disabled(currentPage == lastPage)
                 }.controlSize(.small)
             }
         }.jCard()

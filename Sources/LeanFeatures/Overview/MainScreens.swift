@@ -48,8 +48,8 @@ struct OverviewTabView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).foregroundStyle(Pal.ink2)
             Text(value).font(.headline).monospacedDigit()
-            if value != "–", let label = thermal ? level.temperatureLabel : level.normalLabel {
-                Text(label)
+            if value != "–" {
+                Text(thermal ? level.temperatureLabel : level.usageLabel)
             }
         }
         .font(.caption).foregroundStyle(value == "–" ? Pal.ink3 : level.color)
