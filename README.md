@@ -7,14 +7,14 @@
 **One small menu bar app for the things your Mac should have done for you.**
 Charge limit, window snapping, a better ⌘Tab, live system stats, screenshots and a safe cleaner, in plain Swift.
 
-[![Latest release](https://img.shields.io/github/v/release/johnnychungg/LeanMac?style=flat-square&color=2ea88c&label=release)](https://github.com/johnnychungg/LeanMac/releases/latest)
+[![Stable release 1.2.3](https://img.shields.io/badge/release-1.2.3-2ea88c?style=flat-square)](https://github.com/johnnychungg/LeanMac/releases/tag/v1.2.3)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
 [![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black?style=flat-square&logo=apple)](#install)
 [![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-native-black?style=flat-square&logo=apple)](#install)
 [![Swift](https://img.shields.io/badge/Swift-5.9-F05138?style=flat-square&logo=swift&logoColor=white)](Package.swift)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-2ea88c?style=flat-square)](#privacy-and-trust)
 
-[**Download the latest release**](https://github.com/johnnychungg/LeanMac/releases/latest) ·
+[**Download LeanMac 1.2.3**](https://github.com/johnnychungg/LeanMac/releases/tag/v1.2.3) ·
 [Features](#features) · [Install](#install) · [Build from source](#build-from-source) · [Contributing](#contributing)
 
 <br>
@@ -84,13 +84,15 @@ On first launch LeanMac follows your macOS language; changing it in Settings app
 
 ## Install
 
-1. Download and open `LeanMac-x.y.z.dmg` from the [latest release](https://github.com/johnnychungg/LeanMac/releases/latest).
+1. Download and open the DMG from the [current stable release](https://github.com/johnnychungg/LeanMac/releases/tag/v1.2.3).
 2. Drag **LeanMac.app** onto the **Applications** shortcut in the disk image.
 3. **First launch.** LeanMac is signed with a self-signed identity and is **not notarized** (there is no paid Apple Developer account behind it), so macOS blocks the first start. Open **System Settings > Privacy & Security**, scroll down and press **Open Anyway**. If you prefer the terminal:
    ```bash
    xattr -dr com.apple.quarantine /Applications/LeanMac.app
    ```
 4. Grant the permissions you want (below). Everything is optional; a feature without its permission simply stays off.
+
+**Updating an existing installation:** If you use LeanMac 1.2.1 or earlier, install [1.2.2](https://github.com/johnnychungg/LeanMac/releases/tag/v1.2.2) first. Reopen LeanMac and check for updates again to get the current version. LeanMac 1.2.2 and later use the signed GitHub Pages feed.
 
 **Requirements:** macOS 14 Sonoma or newer, Apple Silicon.
 

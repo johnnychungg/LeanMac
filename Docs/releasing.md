@@ -13,7 +13,7 @@ Releases are built on the maintainer's Mac with the fixed signing identity, neve
 ## 1. Prepare the release
 
 1. Review the changes since the last published tag. Use a patch for backward-compatible fixes, a minor release for backward-compatible features, and a major release for breaking changes.
-2. Review the README against the release candidate. Update affected feature descriptions, keyboard shortcuts, setup steps, requirements and compatibility notes. The Latest release badge and download link follow GitHub automatically.
+2. Review the README against the release candidate. Update affected feature descriptions, keyboard shortcuts, setup steps, requirements and compatibility notes. Update the stable version in the README badge and download links to the new tag.
 3. Review each screenshot or demo that shows an affected screen or workflow. Replace it if navigation, controls, labels, layout or appearance are visibly different. Capture the candidate app using demo data or hide personal information. For README screenshots, keep the overview, tools and monitor crops comparable and update alt text when the content changes. A release with no visible difference can reuse its images.
 4. Smoke-test changed flows in the packaged app before publication. For UI changes, check the affected screens in Light and Dark. Check shortcut changes with the actual key combinations on macOS and record any hardware or manual checks still pending.
 5. Commit the reviewed changes, including any required docs and assets. Start the release script from clean `main` on the maintainer's Mac with full Xcode, the signing identity and the updater key.
@@ -22,7 +22,7 @@ Releases are built on the maintainer's Mac with the fixed signing identity, neve
 Scripts/release.sh X.Y.Z
 ```
 
-The script runs the test suite and repository checks, increments the build number, generates a draft changelog entry from commit subjects and creates a DMG for manual installs, a signed app ZIP for automatic updates, and a signed update feed. It also exports the detached manifest and signature for the transition described below. Repeat the smoke test against the packaged candidate if the contents changed.
+The script runs the test suite and repository checks, increments the build number, generates a draft changelog entry from commit subjects and creates a DMG for manual installs, a signed app ZIP for automatic updates, and a signed update feed. Repeat the smoke test against the packaged candidate if the contents changed.
 
 ## 2. Write the release notes
 
@@ -67,22 +67,21 @@ gh release create "v$VERSION" "dist/LeanMac-$VERSION.dmg" "dist/LeanMac-$VERSION
   --verify-tag --draft --title "LeanMac $VERSION" --notes-file dist/signed-release-notes.md
 ```
 
-3. Put a direct link to the DMG at the top of the release notes. Review the draft and check the DMG and ZIP are present. For a bridge release, also attach `dist/update.json` and `dist/update.json.sig` before publishing. Publish the draft as the latest stable release.
+3. Put a direct link to the DMG at the top of the release notes. Review the draft and check that the DMG and ZIP are its only uploaded assets. Publish the draft with GitHub's Latest designation disabled to preserve the bridge.
 
 ```bash
-gh release edit "v$VERSION" --draft=false --latest
+gh release edit "v$VERSION" --draft=false --latest=false
+test "$(gh api repos/johnnychungg/LeanMac/releases/latest --jq .tag_name)" = v1.2.2
 gh workflow run update-feed.yml --ref main
 ```
 
-4. Wait for the **Publish signed update feed** workflow to succeed. Download [the live Pages feed](https://johnnychungg.github.io/LeanMac/stable.json), compare it with `dist/stable.json`, and verify it using `python3 Scripts/publish-update-feed.py verify dist/stable.json`. Confirm that a previous app detects the release through its supported feed and that the new app reports itself up to date. If you publish via the web UI, run the workflow from Actions after publishing.
+4. Wait for the **Publish signed update feed** workflow to succeed. Download [the live Pages feed](https://johnnychungg.github.io/LeanMac/stable.json), compare it with `dist/stable.json`, and verify the downloaded file using `python3 Scripts/publish-update-feed.py verify`. Confirm that the two legacy download URLs still return the signed 1.2.2 metadata, that 1.2.2 detects the new version via Pages and that the newly published app reports itself up to date.
 
 ## Update feed transition
 
-The signed envelope is embedded as an HTML comment in the release notes. Keep that comment when editing notes. GitHub Actions verifies its signature, the stable release tag and the published ZIP checksum, then deploys only `stable.json` to Pages. The workflow runs from protected `main` when dispatched by the maintainer. App clients read the public Pages file without a GitHub API token. The DMG is for manual installation.
+The signed envelope is embedded as an HTML comment in the release notes. Keep that comment when editing notes. GitHub Actions reads the version and build from the app plist on protected `main`, fetches the matching release tag and verifies the signature and published ZIP checksum. The maintainer dispatches the workflow, which deploys only `stable.json` to Pages. App clients read the public Pages file without a GitHub API token.
 
-The first release with the new updater must be a **bridge release**. Publish the DMG, ZIP, `update.json` and `update.json.sig` so LeanMac 1.2.1 and older can update through their existing URL. Deploy the signed feed to Pages after the release goes live.
-
-For later releases, the changelog and release checklist must explicitly record whether older installs are still supported. Keep publishing both legacy files until the maintainer ends the transition. Once a latest release omits the legacy files, any pre-bridge install that missed the bridge must install the current DMG manually. Earlier release assets can stay as published. The automatic updater rejects downgrades.
+**1.2.2 is the bridge release.** Keep it designated as Latest on GitHub so `/releases/latest/download/update.json` and `/releases/latest/download/update.json.sig` always offer 1.2.2 to legacy updaters. Preserve its ZIP and both metadata assets. Clients on 1.2.2 and later use Pages. For 1.2.3 and later, publish the DMG and ZIP with `--latest=false` and point the README to the new release tag. Installations from before the in-app updater can install the 1.2.2 DMG manually and continue through the app.
 
 ## Notes
 - The first download is quarantined by macOS ("unidentified developer": right-click, Open). Later updates installed by the
