@@ -10,7 +10,6 @@
 ### Compatibility and upgrade
 
 - Requires macOS 14 or later on Apple Silicon.
-- When updating in the app from 1.2.1 or earlier, install the [1.2.2 bridge](https://github.com/johnnychungg/LeanMac/releases/tag/v1.2.2) first. Reopen LeanMac and check for updates again. Versions 1.2.2 and later use the signed GitHub Pages feed.
 - For manual installation, open the DMG and drag LeanMac to Applications.
 
 ## 1.2.3 - 2026-11-30
