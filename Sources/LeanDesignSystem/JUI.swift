@@ -26,11 +26,10 @@ package enum Pal {
     package static let accentBg  = dyn(rgb(0x315CB1, 0.14), rgb(0x9DBBFF, 0.18))
     package static let heroStart = dyn(rgb(0xD7E4F4), rgb(0x242E41))
     package static let heroEnd = dyn(rgb(0xE2DEEE), rgb(0x293145))
-    package static let cool = dyn(rgb(0x275B80), rgb(0x92C8EE))
-    package static let info = dyn(rgb(0x594979), rgb(0xC8B4EF))
     package static let ok        = dyn(rgb(0x2F7D4F), rgb(0x6FCF97))
     package static let okBg      = dyn(rgb(0x2F7D4F, 0.14), rgb(0x6FCF97, 0.16))
     package static let warn      = dyn(rgb(0x8A5A00), rgb(0xF2C46B))
+    package static let orange = dyn(rgb(0x984712), rgb(0xFFA364))
     package static let warnBg    = dyn(rgb(0xE0A01E, 0.20), rgb(0xF2C46B, 0.16))
     package static let danger    = dyn(rgb(0xB3261E), rgb(0xF2918A))
     package static let button    = accent

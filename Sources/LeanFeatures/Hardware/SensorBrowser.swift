@@ -11,12 +11,10 @@ struct SensorValueRow: View {
             Text(reading.displayName)
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
+                let level = MonLevel.temp(reading.temp)
                 Text(String(format: "%.1f °C", reading.temp)).monospacedDigit()
-                if reading.category == "CPU" || reading.category == "GPU" {
-                    let level = MonLevel.temp(reading.temp)
-                    Text(level.temperatureLabel).font(.caption2).foregroundStyle(level.color)
-                }
-            }
+                Text(level.temperatureLabel).font(.caption2)
+            }.foregroundStyle(MonLevel.temp(reading.temp).color)
         }.font(.callout)
     }
 }

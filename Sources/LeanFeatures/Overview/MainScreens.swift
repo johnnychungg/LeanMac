@@ -44,13 +44,15 @@ struct OverviewTabView: View {
         .buttonStyle(.plain)
     }
 
-    private func metric(_ title: String, _ value: String, _ level: MonLevel, memory: Bool = false, thermal: Bool = false) -> some View {
+    private func metric(_ title: String, _ value: String, _ level: MonLevel, thermal: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).foregroundStyle(Pal.ink2)
             Text(value).font(.headline).monospacedDigit()
-            Text(value == "–" ? "–" : (thermal ? level.temperatureLabel : (memory ? level.pressureLabel : level.loadLabel)))
+            if value != "–", let label = thermal ? level.temperatureLabel : level.normalLabel {
+                Text(label)
+            }
         }
-        .font(.caption).foregroundStyle(memory && level == .normal ? Pal.info : level.color)
+        .font(.caption).foregroundStyle(value == "–" ? Pal.ink3 : level.color)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -129,7 +131,7 @@ struct OverviewTabView: View {
                     Text(tr("Monitor")).font(.headline)
                     HStack {
                         metric("CPU", pct(monitor.cpuUsagePercent), MonLevel.percent(monitor.cpuUsagePercent))
-                        metric("RAM", monitor.memoryStats == nil ? "–" : pct(monitor.ramUsagePercent), monitor.memoryPressure == .critical ? .danger : (monitor.memoryPressure == .warning ? .warn : .normal), memory: true)
+                        metric("RAM", monitor.memoryStats == nil ? "–" : pct(monitor.ramUsagePercent), MonLevel.pressure(monitor.memoryPressure, usedPercent: monitor.ramUsagePercent))
                         metric(tr("Temperature"), temp(thermalManager.displayTemp), MonLevel.temp(thermalManager.displayTemp), thermal: true)
                     }
                 }

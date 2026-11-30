@@ -14,6 +14,14 @@ struct ShortcutBinding: Codable, Equatable, Hashable {
     }
     var flags: CGEventFlags { CGEventFlags(rawValue: modifiers) }
     var holdFlags: CGEventFlags { flags.subtracting(.maskShift) }
+    var cursorBrightnessDirection: Bool? {
+        guard flags == .maskCommand else { return nil }
+        switch keyCode {
+        case 122, 144: return false
+        case 120, 145: return true
+        default: return nil
+        }
+    }
     var title: String {
         let prefix = [(CGEventFlags.maskControl, "⌃"), (.maskAlternate, "⌥"), (.maskShift, "⇧"), (.maskCommand, "⌘")]
             .filter { flags.contains($0.0) }.map { $0.1 }.joined()
@@ -150,9 +158,6 @@ struct ShortcutConfiguration {
         if binding.holdFlags.isEmpty && functionKeysWithoutModifiers(binding) == false {
             return tr("Add ⌘, ⌥ or ⌃ so normal typing remains available.")
         }
-        if binding.flags.isEmpty && [122,120].contains(binding.keyCode) {
-            return tr("F1/F2 are used for brightness. Add a modifier.")
-        }
         if binding.flags == .maskCommand && [0,1,6,7,8,9,12,13,4,46].contains(binding.keyCode) {
             return tr("This is a standard application shortcut. Choose another combination.")
         }
@@ -242,6 +247,9 @@ final class ShortcutManager: ObservableObject {
     }
     func error(for binding: ShortcutBinding, action: ShortcutAction, index: Int?) -> String? {
         if let reason = ShortcutConfiguration.invalidReason(binding, action: action) { return reason }
+        if gIsCursorBasedBrightnessEnabled && binding.cursorBrightnessDirection != nil {
+            return tr("⌘F1 / ⌘F2 are used for display brightness.")
+        }
         if let other = configuration.conflict(for: binding, action: action, replacing: index) {
             return tr("Already used by: \(other.title). Change or remove it first.")
         }

@@ -95,6 +95,15 @@ private func eventTapCallback(
         }
     }
 
+    // Cursor brightness owns its exact chord while enabled. Other function keys pass through.
+    if type == .keyDown && !gIsScreenshotActive && !gIsAltTabVisible && gIsCursorBasedBrightnessEnabled {
+        let binding = ShortcutBinding(UInt16(event.getIntegerValueField(.keyboardEventKeycode)), event.flags)
+        if let isUp = binding.cursorBrightnessDirection {
+            DispatchQueue.main.async { _ = DisplayManager.shared.handleBrightnessKey(isUp: isUp) }
+            return nil
+        }
+    }
+
     // One shared, exact-match registry drives all configurable global shortcuts.
     if type == .keyDown && !gIsScreenshotActive,
        let match = configuredShortcutMatch(UInt16(event.getIntegerValueField(.keyboardEventKeycode)), flags: event.flags) {
@@ -211,16 +220,11 @@ private func eventTapCallback(
             let keyFlags = (data1 & 0x0000FFFF)
             let keyState = (((keyFlags & 0xFF00) >> 8)) == 0x0A
 
-            if keyState && (keyCode == NX_KEYTYPE_BRIGHTNESS_UP || keyCode == NX_KEYTYPE_BRIGHTNESS_DOWN) {
-                // If cursor-based brightness is disabled, do NOT intercept! Pass through to macOS native.
-                if !gIsCursorBasedBrightnessEnabled {
-                    return Unmanaged.passUnretained(event)
-                }
-                let isUp = (keyCode == NX_KEYTYPE_BRIGHTNESS_UP)
-                DispatchQueue.main.async {
-                    _ = DisplayManager.shared.handleBrightnessKey(isUp: isUp)
-                }
-                // Return nil if external monitor was targeted or pass to macOS
+            if keyState && gIsCursorBasedBrightnessEnabled && !gIsScreenshotActive && !gIsAltTabVisible,
+               event.flags.intersection(ShortcutBinding.modifierMask) == .maskCommand,
+               keyCode == NX_KEYTYPE_BRIGHTNESS_UP || keyCode == NX_KEYTYPE_BRIGHTNESS_DOWN {
+                let isUp = keyCode == NX_KEYTYPE_BRIGHTNESS_UP
+                DispatchQueue.main.async { _ = DisplayManager.shared.handleBrightnessKey(isUp: isUp) }
                 return nil
             }
         }
@@ -243,7 +247,7 @@ private func eventTapCallback(
         }
     }
 
-    // 6. Standard F1/F2 KeyDowns & Window Snapping
+    // 6. Screenshot and Finder shortcuts
     if type == .keyDown {
         let keycode = event.getIntegerValueField(.keyboardEventKeycode)
         let flags = event.flags
@@ -304,19 +308,6 @@ private func eventTapCallback(
             }
 
             // In screenshot mode, swallow all other bare typing to prevent accidental shortcuts
-            return nil
-        }
-
-        // F1/F2 Brightness
-        if keycode == 145 || keycode == 120 || keycode == 144 || keycode == 122 {
-            // If cursor-based brightness is disabled, do NOT intercept! Pass through to macOS native.
-            if !gIsCursorBasedBrightnessEnabled {
-                return Unmanaged.passUnretained(event)
-            }
-            let isUp = (keycode == 145 || keycode == 120)
-            DispatchQueue.main.async {
-                _ = DisplayManager.shared.handleBrightnessKey(isUp: isUp)
-            }
             return nil
         }
 

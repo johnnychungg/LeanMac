@@ -59,7 +59,7 @@ are very welcome.
 - Disk, network, **fan speed** and per-sensor temperature in the Monitor tab. Fans are shown **read-only**; LeanMac never controls them.
 
 ### 🖥️ Displays
-- Brightness, resolution and refresh rate for each connected display. F1 / F2 act on the display under the cursor.
+- Brightness, resolution and refresh rate for each connected display. Enable cursor-based brightness to use ⌘F1 / ⌘F2 on the display under the cursor.
 - **Display tuning**: compares your displays by UI points per inch, matches them to the built-in screen, picks each display's best refresh rate and tells you which modes macOS resizes. Changes are applied only after you confirm, and go back by themselves after 15 seconds.
 
 ### 🧹 Cleaner

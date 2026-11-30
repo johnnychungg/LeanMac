@@ -20,6 +20,21 @@ extension ScreenshotAnnotationTests {
         #expect(config.match(123, flags: [.maskControl, .maskAlternate, .maskNumericPad])?.action == .leftHalf)
         #expect(config.match(8, flags: .maskCommand) == nil)
     }
+    @Test func cursorBrightnessRequiresCommandOnItsOwn() {
+        #expect(ShortcutBinding(122, .maskCommand).cursorBrightnessDirection == false)
+        #expect(ShortcutBinding(120, [.maskCommand, .maskSecondaryFn]).cursorBrightnessDirection == true)
+        #expect(ShortcutBinding(144, .maskCommand).cursorBrightnessDirection == false)
+        #expect(ShortcutBinding(145, .maskCommand).cursorBrightnessDirection == true)
+        #expect(ShortcutBinding(122, []).cursorBrightnessDirection == nil)
+        #expect(ShortcutBinding(120, [.maskCommand, .maskAlternate]).cursorBrightnessDirection == nil)
+    }
+
+    @Test func ramSeverityCombinesUsageWithSystemPressure() {
+        #expect(MonLevel.pressure(.normal, usedPercent: 95) == .normal)
+        #expect(MonLevel.pressure(.warning, usedPercent: 89.9) == .warn)
+        #expect(MonLevel.pressure(.warning, usedPercent: 90) == .elevated)
+        #expect(MonLevel.pressure(.critical, usedPercent: 75) == .danger)
+    }
     @Test func switchingReverseAndConflictReservation() {
         var config = ShortcutConfiguration()
         let trigger = ShortcutBinding(40, [.maskControl, .maskAlternate])

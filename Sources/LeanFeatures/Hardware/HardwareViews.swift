@@ -50,7 +50,7 @@ struct DisplaysSection: View {
         } else {
             JToggleRow(
                 icon: "keyboard",
-                title: tr("F1 / F2 adjust display under cursor"),
+                title: tr("⌘F1 / ⌘F2 adjust display under cursor"),
                 isOn: Binding(get: { displayManager.isCursorBased }, set: { displayManager.isCursorBased = $0 })
             )
             .jCard()
@@ -302,18 +302,48 @@ struct CalibrationView: View {
 // MARK: - System monitoring (CPU / RAM / GPU / Battery / SSD / Network)
 
 
-/// One metric card: icon + name, pin-to-menu-bar buttons on the right, content below.
 enum MonLevel {
-    case normal, warn, danger
-    var color: Color { self == .normal ? Pal.cool : (self == .warn ? Pal.warn : Pal.danger) }
-    static func percent(_ v: Double) -> MonLevel { v >= 90 ? .danger : (v >= 70 ? .warn : .normal) }
-    static func temp(_ v: Double) -> MonLevel {
-        v >= ThermalManager.hotThreshold ? .danger : (v >= ThermalManager.warmThreshold ? .warn : .normal)
+    case normal, warn, elevated, danger
+
+    var color: Color {
+        switch self {
+        case .normal: return Pal.ok
+        case .warn: return Pal.warn
+        case .elevated: return Pal.orange
+        case .danger: return Pal.danger
+        }
     }
-    var temperatureLabel: String { self == .danger ? tr("Hot") : (self == .warn ? tr("Warm") : tr("Cool")) }
-    var loadLabel: String { self == .danger ? tr("Very high load") : (self == .warn ? tr("High load") : tr("Normal load")) }
-    var pressureLabel: String { self == .danger ? tr("Critical pressure") : (self == .warn ? tr("Elevated pressure") : tr("Normal pressure")) }
-    func worse(_ o: MonLevel) -> MonLevel { (self == .danger || o == .danger) ? .danger : ((self == .warn || o == .warn) ? .warn : .normal) }
+
+    static func percent(_ value: Double) -> MonLevel {
+        if value >= 90 { return .danger }
+        if value >= 80 { return .elevated }
+        return value >= 70 ? .warn : .normal
+    }
+
+    static func temp(_ value: Double) -> MonLevel {
+        if value >= ThermalManager.hotThreshold { return .danger }
+        if value >= 75 { return .elevated }
+        return value >= ThermalManager.warmThreshold ? .warn : .normal
+    }
+
+    static func pressure(_ value: MemoryPressure, usedPercent: Double) -> MonLevel {
+        switch value {
+        case .normal: return .normal
+        case .warning: return usedPercent >= 90 ? .elevated : .warn
+        case .critical: return .danger
+        }
+    }
+
+    var temperatureLabel: String {
+        switch self {
+        case .normal: return tr("Cool")
+        case .warn: return tr("Warm")
+        case .elevated: return tr("Very warm")
+        case .danger: return tr("Hot")
+        }
+    }
+
+    var normalLabel: String? { self == .normal ? tr("Normal") : nil }
 }
 
 /// One row: icon | name | % | temperature (or capacity). No gauge, no extra buttons.
@@ -350,23 +380,22 @@ private struct MonRow: View {
     let value: String
     var valueLevel: MonLevel = .normal
     var secondary: String = ""
-    var secondaryLevel: MonLevel = .normal
+    var secondaryLevel: MonLevel?
     var status: String?
-    var normalColor = Pal.cool
 
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: icon).font(.system(size: 13)).foregroundStyle(Pal.accent).frame(width: 18)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.system(size: 13, weight: .medium))
-                if let status { Text(status).font(.caption2).foregroundStyle(Pal.ink2) }
+                if let status { Text(status).font(.caption2).foregroundStyle(valueLevel.color) }
             }
             Spacer(minLength: 4)
             Text(value).font(.system(size: 14, weight: .semibold)).monospacedDigit()
-                .foregroundStyle(valueLevel == .normal ? normalColor : valueLevel.color)
+                .foregroundStyle(value == "–" ? Pal.ink3 : valueLevel.color)
                 .frame(width: 59, alignment: .trailing)
             Text(secondary).font(.system(size: 12)).monospacedDigit()
-                .foregroundStyle(secondary.contains("°C") ? secondaryLevel.color : Pal.ink2)
+                .foregroundStyle(secondary == "–" ? Pal.ink3 : (secondaryLevel?.color ?? Pal.ink2))
                 .frame(width: 92, alignment: .trailing)
         }
         .frame(height: 34)
@@ -404,46 +433,58 @@ struct ThermalView: View {
         }
     }
 
+    private func menuBarToggle(_ title: String, icon: String, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            HStack(spacing: 8) {
+                Image(systemName: icon).foregroundStyle(Pal.accent).frame(width: 18)
+                Text(title)
+                Spacer(minLength: 8)
+            }
+        }
+        .toggleStyle(.switch)
+        .controlSize(.small)
+        .frame(minHeight: 32)
+    }
+
     @ViewBuilder private var monitorContent: some View {
         // Machine overview (one line)
         HStack(spacing: 8) {
             Image(systemName: "laptopcomputer").font(.system(size: 13)).foregroundStyle(Pal.accent)
             Text(thermalManager.machineModelName).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink).lineLimit(1)
             Spacer()
-            let level = MonLevel.temp(thermalManager.displayTemp)
-            Text(thermalManager.isThrottling ? tr("Throttled") : (thermalManager.displayTemp > 0 ? level.temperatureLabel : "–"))
-                .font(.caption.weight(.semibold)).foregroundStyle(thermalManager.isThrottling ? Pal.warn : level.color)
-            Button { thermalManager.refreshMetrics() } label: {
-                Image(systemName: "arrow.clockwise").font(.system(size: 12)).foregroundStyle(Pal.ink3)
-            }
-            .buttonStyle(.plain)
-            .help(tr("Refresh"))
+            let temperature = thermalManager.displayTemp
+            let level = thermalManager.isThrottling ? MonLevel.danger : MonLevel.temp(temperature)
+            Text(thermalManager.isThrottling ? tr("Throttled") : (temperature > 0 ? level.temperatureLabel : "–"))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(temperature > 0 || thermalManager.isThrottling ? level.color : Pal.ink3)
         }
         .padding(.horizontal, 12).padding(.vertical, 9)
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
 
-        // Six metrics in one card
+        let memoryLevel = MonLevel.pressure(monitor.memoryPressure, usedPercent: monitor.ramUsagePercent)
         VStack(spacing: 0) {
             MonRow(icon: "cpu", title: "CPU", value: pct(monitor.cpuUsagePercent), valueLevel: MonLevel.percent(monitor.cpuUsagePercent),
-                   secondary: t(thermalManager.cpuAvgTemp), secondaryLevel: MonLevel.temp(thermalManager.cpuAvgTemp), status: MonLevel.percent(monitor.cpuUsagePercent).loadLabel)
+                   secondary: t(thermalManager.cpuAvgTemp), secondaryLevel: MonLevel.temp(thermalManager.cpuAvgTemp), status: MonLevel.percent(monitor.cpuUsagePercent).normalLabel)
             JDivider().padding(.leading, 38)
             MonRow(icon: "memorychip", title: "RAM", value: monitor.memoryStats == nil ? "–" : pct(monitor.ramUsagePercent),
-                   valueLevel: monitor.memoryPressure == .critical ? .danger : (monitor.memoryPressure == .warning ? .warn : .normal),
-                   secondary: monitor.memoryStats?.summary ?? "", status: monitor.memoryStats == nil ? nil : (monitor.memoryPressure == .critical ? MonLevel.danger : (monitor.memoryPressure == .warning ? .warn : .normal)).pressureLabel, normalColor: Pal.info)
+                   valueLevel: memoryLevel,
+                   secondary: monitor.memoryStats?.summary ?? "", secondaryLevel: memoryLevel, status: monitor.memoryStats == nil ? nil : memoryLevel.normalLabel)
             JDivider().padding(.leading, 38)
             MonRow(icon: "display", title: "GPU", value: monitor.hasGPU ? pct(monitor.gpuUsagePercent) : "–",
                    valueLevel: MonLevel.percent(monitor.gpuUsagePercent),
-                   secondary: t(thermalManager.gpuAvgTemp), secondaryLevel: MonLevel.temp(thermalManager.gpuAvgTemp), status: monitor.hasGPU ? MonLevel.percent(monitor.gpuUsagePercent).loadLabel : nil)
+                   secondary: t(thermalManager.gpuAvgTemp), secondaryLevel: MonLevel.temp(thermalManager.gpuAvgTemp), status: monitor.hasGPU ? MonLevel.percent(monitor.gpuUsagePercent).normalLabel : nil)
             JDivider().padding(.leading, 38)
             MonRow(icon: battery.isCharging ? "battery.100.bolt" : "battery.100", title: tr("Battery"), value: "\(battery.currentLevel) %",
                    valueLevel: battery.currentLevel <= 10 ? .danger : (battery.currentLevel <= 20 ? .warn : .normal),
                    secondary: t(thermalManager.batteryTemp), secondaryLevel: MonLevel.temp(thermalManager.batteryTemp))
             if let d = diskInfo {
                 JDivider().padding(.leading, 38)
-                MonRow(icon: "internaldrive", title: "SSD", value: pct(d.used / d.total * 100),
-                       valueLevel: d.used / d.total > 0.9 ? .warn : .normal,
-                       secondary: String(format: "%.0f / %.0f GB", d.used / 1e9, d.total / 1e9))
+                let usedPercent = d.used / d.total * 100
+                let level = usedPercent >= 95 ? MonLevel.danger : (usedPercent >= 90 ? .elevated : (usedPercent >= 80 ? .warn : .normal))
+                MonRow(icon: "internaldrive", title: "SSD", value: pct(usedPercent),
+                       valueLevel: level,
+                       secondary: String(format: "%.0f / %.0f GB", d.used / 1e9, d.total / 1e9), secondaryLevel: level)
             }
             JDivider().padding(.leading, 38)
             FanRow(fans: thermalManager.fans, isLoaded: thermalManager.fansRead)
@@ -462,13 +503,23 @@ struct ThermalView: View {
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
-        DisclosureGroup(tr("Menu bar items")) {
-            Toggle("CPU", isOn: $monitor.showCPUMenuBar)
-            Toggle("RAM", isOn: $monitor.showRAMMenuBar)
-            if monitor.hasGPU { Toggle("GPU", isOn: $monitor.showGPUMenuBar) }
-            Toggle(tr("Temperature"), isOn: $thermalManager.showMenuBarMetrics)
-            Toggle(tr("Network"), isOn: $monitor.showNetMenuBar)
-        }.toggleStyle(.switch).controlSize(.small).jCard()
+        DisclosureGroup {
+            VStack(spacing: 0) {
+                menuBarToggle("CPU", icon: "cpu", isOn: $monitor.showCPUMenuBar)
+                JDivider()
+                menuBarToggle("RAM", icon: "memorychip", isOn: $monitor.showRAMMenuBar)
+                if monitor.hasGPU {
+                    JDivider()
+                    menuBarToggle("GPU", icon: "display", isOn: $monitor.showGPUMenuBar)
+                }
+                JDivider()
+                menuBarToggle(tr("Temperature"), icon: "thermometer.medium", isOn: $thermalManager.showMenuBarMetrics)
+                JDivider()
+                menuBarToggle(tr("Network"), icon: "arrow.up.arrow.down", isOn: $monitor.showNetMenuBar)
+            }.padding(.top, 6)
+        } label: {
+            Text(tr("Menu bar items")).font(.system(size: 13, weight: .medium))
+        }.jCard()
 
         // Hot spots and sensor details
         if thermalManager.hotspotTemp > 0 {
