@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.2 - 2026-11-30
+
+### Changed
+
+- **Automatic updates.** LeanMac now checks GitHub Pages for signed update information. The app verifies the update information, download checksum, and app signature before installing an update.
+
+### Compatibility and upgrade
+
+- Requires macOS 14 or later on Apple Silicon.
+- On LeanMac 1.2.1, use the in-app updater to install 1.2.2. This release includes the files needed by the older updater.
+- For manual installation, open the DMG and drag LeanMac to Applications.
+
 ## 1.2.1 - 2026-11-30
 
 ### Changed
