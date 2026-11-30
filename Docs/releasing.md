@@ -22,7 +22,7 @@ Releases are built on the maintainer's Mac with the fixed signing identity, neve
 Scripts/release.sh X.Y.Z
 ```
 
-The script runs the test suite and repository checks, increments the build number, generates a draft changelog entry from commit subjects and creates a DMG for manual installs, a signed app ZIP for automatic updates, and a signed update feed. Repeat the smoke test against the packaged candidate if the contents changed.
+The script runs the test suite and repository checks, increments the build number, generates a draft changelog entry from commit subjects and creates a DMG for manual installs, a signed app ZIP for automatic updates, and a signed update feed. It also copies the verified legacy metadata from 1.2.2 into `dist/bridge-X.Y.Z/`. Repeat the smoke test against the packaged candidate if the contents changed.
 
 ## 2. Write the release notes
 
@@ -66,14 +66,15 @@ git tag -a "v$VERSION" -m "LeanMac $VERSION"
 git push --atomic origin main "v$VERSION"
 python3 Scripts/publish-update-feed.py notes dist/stable.json "$NOTES_FILE" dist/signed-release-notes.md
 gh release create "v$VERSION" "dist/LeanMac-$VERSION.dmg" "dist/LeanMac-$VERSION.zip" \
+  "dist/bridge-$VERSION/update.json" "dist/bridge-$VERSION/update.json.sig" \
   --verify-tag --draft --title "LeanMac $VERSION" --notes-file dist/signed-release-notes.md
 ```
 
-3. Put a direct link to the DMG at the top of the release notes. Review the draft and check that the DMG and ZIP are its only uploaded assets. Publish the draft with GitHub's Latest designation disabled to preserve the bridge.
+3. Put a direct link to the DMG at the top of the release notes. Review the DMG, ZIP and both unchanged 1.2.2 metadata assets in the draft. Publish the new stable release with GitHub's Latest designation.
 
 ```bash
-gh release edit "v$VERSION" --draft=false --latest=false
-test "$(gh api repos/johnnychungg/LeanMac/releases/latest --jq .tag_name)" = v1.2.2
+gh release edit "v$VERSION" --draft=false --latest
+test "$(gh api repos/johnnychungg/LeanMac/releases/latest --jq .tag_name)" = "v$VERSION"
 gh workflow run update-feed.yml --ref main
 ```
 
@@ -81,9 +82,9 @@ gh workflow run update-feed.yml --ref main
 
 ## Update feed transition
 
-The signed envelope is embedded as an HTML comment in the release notes. Keep that comment when editing notes. GitHub Actions reads the version and build from the app plist on protected `main`, fetches the matching release tag and verifies the signature and published ZIP checksum. The maintainer dispatches the workflow, which deploys only `stable.json` to Pages. App clients read the public Pages file without a GitHub API token.
+The signed envelope is embedded as an HTML comment in the release notes. Keep that comment when editing notes. GitHub Actions reads the version and build from the app plist on protected `main`, checks that GitHub Latest matches, and verifies the signed envelope, published ZIP checksum and copies of the bridge assets. The maintainer dispatches the workflow, which deploys only `stable.json` to Pages. App clients read the public Pages file without a GitHub API token.
 
-**1.2.2 is the bridge release.** Keep it designated as Latest on GitHub so `/releases/latest/download/update.json` and `/releases/latest/download/update.json.sig` always offer 1.2.2 to legacy updaters. Preserve its ZIP and both metadata assets. Clients on 1.2.2 and later use Pages. For 1.2.3 and later, publish the DMG and ZIP with `--latest=false` and point the README to the new release tag. Installations from before the in-app updater can install the 1.2.2 DMG manually and continue through the app.
+**1.2.2 is the bridge release.** Preserve its ZIP and both metadata assets. To keep `/releases/latest/download/update.json` and `/releases/latest/download/update.json.sig` working as GitHub Latest advances, every new stable release carries unchanged copies of the two signed 1.2.2 files. Those files always point to the ZIP on the 1.2.2 release. Clients on 1.2.2 and later use Pages for new releases. Installations from before the in-app updater can install the 1.2.2 DMG manually and continue through the app.
 
 ## Notes
 - The first download is quarantined by macOS ("unidentified developer": right-click, Open). Later updates installed by the

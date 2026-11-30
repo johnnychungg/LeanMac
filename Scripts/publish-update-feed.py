@@ -13,7 +13,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "johnnychungg/LeanMac"
-BRIDGE_TAG = "v1.2.2"
+BRIDGE_VERSION = "1.2.2"
+BRIDGE_BUILD = 12
+LEGACY_ASSETS = ("update.json", "update.json.sig")
 MARKER = "leanmac-signed-update-v1"
 COMMENT = re.compile(r"<!-- " + MARKER + r" ([A-Za-z0-9+/=]+) -->")
 
@@ -69,24 +71,39 @@ def attach(feed, notes, output, work):
         output.write_text(text.rstrip() + "\n\n" + comment + "\n")
 
 
+def download(url, destination, max_size):
+    subprocess.run(["curl", "-fsSL", "--proto", "=https", "--proto-redir", "=https", "--max-time", "90",
+                    "--max-filesize", str(max_size), "-o", destination, url], check=True)
+
+
+def read_bridge_assets(work):
+    assets = {}
+    for name in LEGACY_ASSETS:
+        asset = work / name
+        download(f"https://github.com/{REPO}/releases/download/v{BRIDGE_VERSION}/{name}", asset, 64 * 1024)
+        assets[name] = asset.read_bytes()
+    envelope = work / "bridge.json"
+    envelope.write_text(json.dumps({
+        "manifest": base64.b64encode(assets["update.json"]).decode("ascii"),
+        "signature": assets["update.json.sig"].decode("ascii"),
+    }))
+    _, manifest = validate(envelope, work)
+    if (manifest["version"], manifest["build"]) != (BRIDGE_VERSION, BRIDGE_BUILD):
+        raise ValueError("The legacy assets must offer the signed 1.2.2 bridge")
+    return assets
+
+
 def prepare(output, work):
     with (ROOT / "App/Bundle/Info.plist").open("rb") as plist:
         bundle = plistlib.load(plist)
     version = bundle["CFBundleShortVersionString"]
-    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version) or tuple(map(int, version.split("."))) <= (1, 2, 2):
+    if (not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version) or
+            tuple(map(int, version.split("."))) <= tuple(map(int, BRIDGE_VERSION.split(".")))):
         raise ValueError("Pages release must be newer than the 1.2.2 bridge")
     tag = f"v{version}"
-    legacy = json.loads(subprocess.check_output(["gh", "api", f"repos/{REPO}/releases/latest"]))
-    if legacy["tag_name"] != BRIDGE_TAG:
-        raise ValueError(f"GitHub's latest release must stay pinned to the {BRIDGE_TAG} bridge")
-    legacy_assets = {asset["name"] for asset in legacy["assets"] if asset["state"] == "uploaded"}
-    if not {"update.json", "update.json.sig", "LeanMac-1.2.2.zip"} <= legacy_assets:
-        raise ValueError("The bridge is missing assets required by pre-1.2.2 updaters")
-    release = json.loads(subprocess.check_output(["gh", "api", f"repos/{REPO}/releases/tags/{tag}"]))
+    release = json.loads(subprocess.check_output(["gh", "api", f"repos/{REPO}/releases/latest"]))
     if release["tag_name"] != tag or release["draft"] or release["prerelease"]:
-        raise ValueError("The update feed must point to a published stable release")
-    if any(asset["name"] in {"update.json", "update.json.sig"} for asset in release["assets"]):
-        raise ValueError("Legacy update assets belong on the bridge, not on Pages releases")
+        raise ValueError(f"GitHub Latest must be the published stable release {tag} from main")
     body = release["body"] or ""
     matches = COMMENT.findall(body)
     if len(matches) != 1 or body.count(MARKER) != 1:
@@ -97,14 +114,17 @@ def prepare(output, work):
     if manifest["version"] != version or str(manifest["build"]) != str(bundle["CFBundleVersion"]):
         raise ValueError("Signed version and build do not match the app on main")
     assets = {asset["name"]: asset for asset in release["assets"] if asset["state"] == "uploaded"}
+    for name, data in read_bridge_assets(work).items():
+        expected = "sha256:" + hashlib.sha256(data).hexdigest()
+        if assets.get(name, {}).get("digest") != expected:
+            raise ValueError(f"Latest must carry an unchanged copy of the bridge asset {name}")
     zip_asset = assets.get(f"LeanMac-{version}.zip", {})
     dmg_asset = assets.get(f"LeanMac-{version}.dmg", {})
     if (zip_asset.get("browser_download_url") != manifest["url"] or
             dmg_asset.get("browser_download_url") != f"https://github.com/{REPO}/releases/download/v{version}/LeanMac-{version}.dmg"):
         raise ValueError("The published release is missing the expected DMG or ZIP")
     archive = work / "release.zip"
-    subprocess.run(["curl", "-fsSL", "--proto", "=https", "--proto-redir", "=https", "--max-time", "90",
-                    "--max-filesize", str(100 * 1024 * 1024), "-o", archive, manifest["url"]], check=True)
+    download(manifest["url"], archive, 100 * 1024 * 1024)
     if hashlib.sha256(archive.read_bytes()).hexdigest() != manifest["sha256"]:
         raise ValueError("Published ZIP does not match the signed manifest")
     output.mkdir()
@@ -121,6 +141,8 @@ def main():
     notes.add_argument("feed", type=Path)
     notes.add_argument("notes", type=Path)
     notes.add_argument("output", type=Path)
+    bridge = commands.add_parser("bridge", help="Copy the verified 1.2.2 metadata for legacy updaters")
+    bridge.add_argument("output", type=Path)
     pages = commands.add_parser("pages", help="Prepare the signed release matching the app version on main")
     pages.add_argument("output", type=Path)
     args = parser.parse_args()
@@ -130,6 +152,11 @@ def main():
             validate(args.feed, work)
         elif args.command == "notes":
             attach(args.feed, args.notes, args.output, work)
+        elif args.command == "bridge":
+            assets = read_bridge_assets(work)
+            args.output.mkdir(parents=True, exist_ok=True)
+            for name, data in assets.items():
+                (args.output / name).write_bytes(data)
         else:
             prepare(args.output, work)
 
