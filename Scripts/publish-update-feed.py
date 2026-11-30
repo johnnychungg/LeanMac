@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Validate a signed LeanMac feed and publish it to the dedicated GitHub branch."""
+"""Validate a signed LeanMac feed, attach it to notes or prepare it for Pages."""
 import argparse
 import base64
 import hashlib
@@ -12,12 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "johnnychungg/LeanMac"
-REMOTE = f"git@github.com:{REPO}.git"
-REF = "refs/heads/update-feed"
-
-
-def git(*args, input=None):
-    return subprocess.check_output(["git", *args], input=input, cwd=ROOT).decode().strip()
+MARKER = "leanmac-signed-update-v1"
+COMMENT = re.compile(r"<!-- " + MARKER + r" ([A-Za-z0-9+/=]+) -->")
 
 
 def validate(feed, work):
@@ -47,46 +43,80 @@ def validate(feed, work):
         raise ValueError("Expected a stable release version")
     if result["url"] != f"https://github.com/{REPO}/releases/download/v{version}/LeanMac-{version}.zip":
         raise ValueError("Manifest ZIP URL does not match the release")
+    if type(result.get("build")) is not int or result["build"] < 1:
+        raise ValueError("Invalid manifest build")
+    if not re.fullmatch(r"[0-9]+\.[0-9]+(?:\.[0-9]+)?", result["minimumSystemVersion"]):
+        raise ValueError("Invalid minimum system version")
+    if result.get("notesURL") != f"https://github.com/{REPO}/releases/tag/v{version}":
+        raise ValueError("Manifest notes URL does not match the release")
     if not re.fullmatch(r"[a-f0-9]{64}", result["sha256"]):
         raise ValueError("Invalid manifest checksum")
     return raw, result
 
 
-def publish(raw, manifest, work):
+def attach(feed, notes, output, work):
+    raw, _ = validate(feed, work)
+    text = notes.read_text()
+    comment = f"<!-- {MARKER} {base64.b64encode(raw).decode('ascii')} -->"
+    if MARKER in text:
+        matches = COMMENT.findall(text)
+        if len(matches) != 1 or text.count(MARKER) != 1 or comment not in text:
+            raise ValueError("Release notes already contain a different or invalid feed")
+        output.write_text(text)
+    else:
+        output.write_text(text.rstrip() + "\n\n" + comment + "\n")
+
+
+def prepare(output, work):
+    release = json.loads(subprocess.check_output(["gh", "api", f"repos/{REPO}/releases/latest"]))
+    if release["draft"] or release["prerelease"]:
+        raise ValueError("The update feed must point to a published stable release")
+    body = release["body"] or ""
+    matches = COMMENT.findall(body)
+    if len(matches) != 1 or body.count(MARKER) != 1:
+        raise ValueError("Expected one signed update comment in the latest release")
+    feed = work / "stable.json"
+    feed.write_bytes(base64.b64decode(matches[0], validate=True))
+    raw, manifest = validate(feed, work)
     version = manifest["version"]
-    latest = subprocess.check_output(["gh", "api", f"repos/{REPO}/releases/latest", "--jq", ".tag_name"]).decode().strip()
-    if latest != f"v{version}":
-        raise ValueError(f"Publish v{version} as the latest stable release before publishing its feed")
+    if release["tag_name"] != f"v{version}":
+        raise ValueError("Signed version does not match the latest release tag")
+    assets = {asset["name"]: asset for asset in release["assets"] if asset["state"] == "uploaded"}
+    zip_asset = assets.get(f"LeanMac-{version}.zip", {})
+    dmg_asset = assets.get(f"LeanMac-{version}.dmg", {})
+    if (zip_asset.get("browser_download_url") != manifest["url"] or
+            dmg_asset.get("browser_download_url") != f"https://github.com/{REPO}/releases/download/v{version}/LeanMac-{version}.dmg"):
+        raise ValueError("The published release is missing the expected DMG or ZIP")
     archive = work / "release.zip"
     subprocess.run(["curl", "-fsSL", "--proto", "=https", "--proto-redir", "=https", "--max-time", "90",
                     "--max-filesize", str(100 * 1024 * 1024), "-o", archive, manifest["url"]], check=True)
     if hashlib.sha256(archive.read_bytes()).hexdigest() != manifest["sha256"]:
         raise ValueError("Published ZIP does not match the signed manifest")
-    parent = []
-    if git("ls-remote", REMOTE, REF):
-        git("fetch", "--no-tags", REMOTE, REF)
-        tip = git("rev-parse", "FETCH_HEAD")
-        parent = ["-p", tip]
-        if git("show", f"{tip}:stable.json") == raw.decode().strip():
-            print(f"Update feed already points to {version}.")
-            return
-    blob = git("hash-object", "-w", "--stdin", input=raw)
-    tree = git("mktree", input=f"100644 blob {blob}\tstable.json\n".encode())
-    commit = git("commit-tree", tree, *parent, "-m", f"Publish update feed for LeanMac {version}")
-    git("push", REMOTE, f"{commit}:{REF}")
-    print(f"Published update-feed/stable.json for {version}.")
+    output.mkdir()
+    (output / "stable.json").write_bytes(raw)
+    print(f"Prepared verified update feed for {version}.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("feed", type=Path)
-    parser.add_argument("--verify-only", action="store_true")
+    commands = parser.add_subparsers(dest="command", required=True)
+    verify = commands.add_parser("verify", help="Verify a local signed feed")
+    verify.add_argument("feed", type=Path)
+    notes = commands.add_parser("notes", help="Append a verified feed to release notes")
+    notes.add_argument("feed", type=Path)
+    notes.add_argument("notes", type=Path)
+    notes.add_argument("output", type=Path)
+    pages = commands.add_parser("pages", help="Prepare the latest signed release for Pages")
+    pages.add_argument("output", type=Path)
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="leanmac-feed-") as directory:
         work = Path(directory)
-        raw, manifest = validate(args.feed, work)
-        if not args.verify_only:
-            publish(raw, manifest, work)
+        if args.command == "verify":
+            validate(args.feed, work)
+        elif args.command == "notes":
+            attach(args.feed, args.notes, args.output, work)
+        else:
+            prepare(args.output, work)
 
 
 if __name__ == "__main__":

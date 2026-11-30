@@ -54,7 +54,7 @@ Use `## X.Y.Z - YYYY-MM-DD` as the changelog entry heading and its applicable ca
 ## 3. Sign off and publish
 
 1. Review the final plist and changelog. Verify the ZIP contains the expected version and build, verify the app's code signature against the previous release identity, and verify the manifest signature against the public key embedded in the app. Confirm the manifest SHA-256 matches the ZIP. Mount the DMG read-only and check its app, signature and Applications link.
-2. Commit the plist and changelog, create the annotated tag and push both refs. Save the reviewed GitHub notes from step 2 to a local file and set `NOTES_FILE` to its path.
+2. Commit the plist and changelog, create the annotated tag and push both refs. Save the reviewed GitHub notes from step 2 to a local file and set `NOTES_FILE` to its path. Append the signed metadata after the last edit to the notes.
 
 ```bash
 VERSION=X.Y.Z
@@ -62,24 +62,25 @@ git add -- App/Bundle/Info.plist Docs/CHANGELOG.md
 git commit -m "Release $VERSION"
 git tag -a "v$VERSION" -m "LeanMac $VERSION"
 git push --atomic origin main "v$VERSION"
+python3 Scripts/publish-update-feed.py notes dist/stable.json "$NOTES_FILE" dist/signed-release-notes.md
 gh release create "v$VERSION" "dist/LeanMac-$VERSION.dmg" "dist/LeanMac-$VERSION.zip" \
-  --verify-tag --draft --title "LeanMac $VERSION" --notes-file "$NOTES_FILE"
+  --verify-tag --draft --title "LeanMac $VERSION" --notes-file dist/signed-release-notes.md
 ```
 
 3. Put a direct link to the DMG at the top of the release notes. Review the draft and check the DMG and ZIP are present. For a bridge release, also attach `dist/update.json` and `dist/update.json.sig` before publishing. Publish the draft as the latest stable release.
 
 ```bash
 gh release edit "v$VERSION" --draft=false --latest
-python3 Scripts/publish-update-feed.py dist/stable.json
+gh workflow run update-feed.yml --ref main
 ```
 
-4. Verify the public release and download [the raw feed](https://raw.githubusercontent.com/johnnychungg/LeanMac/update-feed/stable.json). Compare it with `dist/stable.json` and verify the signature with `python3 Scripts/publish-update-feed.py dist/stable.json --verify-only`. The publisher checks that the release is latest and downloads and validates the ZIP before updating the branch. Confirm that an earlier app detects the release through its supported feed and that the new app reports itself up to date. Record the test results.
+4. Wait for the **Publish signed update feed** workflow to succeed. Download [the live Pages feed](https://johnnychungg.github.io/LeanMac/stable.json), compare it with `dist/stable.json`, and verify it using `python3 Scripts/publish-update-feed.py verify dist/stable.json`. Confirm that a previous app detects the release through its supported feed and that the new app reports itself up to date. If you publish via the web UI, run the workflow from Actions after publishing.
 
 ## Update feed transition
 
-The new updater reads `stable.json` from the dedicated `update-feed` branch. One file contains the exact manifest bytes and signature together, so a reader gets both from the same snapshot. The manifest continues to point to a ZIP in GitHub Releases. The DMG is for manual installation.
+The signed envelope is embedded as an HTML comment in the release notes. Keep that comment when editing notes. GitHub Actions verifies its signature, the stable release tag and the published ZIP checksum, then deploys only `stable.json` to Pages. The workflow runs from protected `main` when dispatched by the maintainer. App clients read the public Pages file without a GitHub API token. The DMG is for manual installation.
 
-The first release with the new updater must be a **bridge release**. Publish the DMG, ZIP, `update.json` and `update.json.sig` so LeanMac 1.2.1 and older can update through their existing URL. Publish the signed feed on the branch after the release goes live.
+The first release with the new updater must be a **bridge release**. Publish the DMG, ZIP, `update.json` and `update.json.sig` so LeanMac 1.2.1 and older can update through their existing URL. Deploy the signed feed to Pages after the release goes live.
 
 For later releases, the changelog and release checklist must explicitly record whether older installs are still supported. Keep publishing both legacy files until the maintainer ends the transition. Once a latest release omits the legacy files, any pre-bridge install that missed the bridge must install the current DMG manually. Earlier release assets can stay as published. The automatic updater rejects downgrades.
 

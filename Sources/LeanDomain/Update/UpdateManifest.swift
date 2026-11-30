@@ -6,10 +6,10 @@ import CryptoKit
 public enum UpdateConfig {
     public static let owner = "johnnychungg"
     public static let repository = "LeanMac"
-    /// The signed feed lives outside the release assets, on the dedicated GitHub branch.
-    public static let feedURL = URL(string: "https://raw.githubusercontent.com/johnnychungg/LeanMac/update-feed/stable.json")!
+    /// The signed feed lives outside the release assets, on the static GitHub Pages site.
+    public static let feedURL = URL(string: "https://johnnychungg.github.io/LeanMac/stable.json")!
     /// Hosts a request or redirect may touch. Everything else is refused.
-    public static let allowedHosts: Set<String> = ["github.com", "raw.githubusercontent.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"]
+    public static let allowedHosts: Set<String> = ["github.com", "johnnychungg.github.io", "objects.githubusercontent.com", "release-assets.githubusercontent.com"]
     /// Base64 of the raw 32-byte Ed25519 public key (`Scripts/updater-keygen.sh` prints it).
     /// Empty = no key has been provisioned yet, and the updater stays switched off.
     public static let publicKeyBase64 = "vRjR5siWJ3I2+mUcN1HtUS64pC10OuSnOCGfkWy6Nx8="
@@ -90,7 +90,7 @@ public enum UpdateVerifier {
     public static func isAllowed(_ url: URL, hosts: Set<String> = UpdateConfig.allowedHosts) -> Bool {
         guard url.scheme == "https", url.user == nil, url.password == nil, url.port == nil,
               let host = url.host?.lowercased(), hosts.contains(host) else { return false }
-        return host != "raw.githubusercontent.com" || url == UpdateConfig.feedURL
+        return host != "johnnychungg.github.io" || url == UpdateConfig.feedURL
     }
 
     /// A release asset must live under this repository's own release path, not just on github.com.
@@ -102,7 +102,7 @@ public enum UpdateVerifier {
     /// Verifies the signature, decodes the manifest and applies every policy (rollback, OS, skip list, URL pinning).
     public static func evaluate(manifestData: Data, signatureBase64: String, publicKeyBase64: String,
                                 currentVersion: SemanticVersion, systemVersion: SemanticVersion,
-                                skipped: SemanticVersion?, owner: String = UpdateConfig.owner,
+                                skipped: SemanticVersion?, minimumSeenVersion: SemanticVersion? = nil, owner: String = UpdateConfig.owner,
                                 repository: String = UpdateConfig.repository) throws -> UpdateDecision {
         guard !publicKeyBase64.isEmpty else { throw UpdateError.notConfigured }
         guard manifestData.count <= UpdateConfig.maxManifestBytes else { throw UpdateError.tooLarge }
@@ -116,6 +116,9 @@ public enum UpdateVerifier {
               manifest.notesURL.map({ isReleaseAsset($0, owner: owner, repository: repository) }) ?? true
         else { throw UpdateError.badManifest }
 
+        if let minimumSeenVersion, minimumSeenVersion > currentVersion, version < minimumSeenVersion {
+            throw UpdateError.badManifest
+        }
         guard version > currentVersion else { return .upToDate }          // equal or older: never roll back
         if let skipped, skipped == version { return .skipped(version) }
         if let minimum = SemanticVersion(manifest.minimumSystemVersion.split(separator: ".").count == 2

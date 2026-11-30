@@ -34,6 +34,7 @@ public final class UpdateManager: ObservableObject {
         static let skipped = "update_skipped_version"
         static let notified = "update_notified_version"
         static let lastFailure = "update_last_failure"
+        static let highestVerifiedVersion = "update_highest_verified_version"
     }
 
     private let defaults: UserDefaults
@@ -94,6 +95,7 @@ public final class UpdateManager: ObservableObject {
         let key = publicKey
         let system = systemVersion
         let skipped = defaults.string(forKey: Keys.skipped).flatMap { SemanticVersion($0) }
+        let highestVerified = defaults.string(forKey: Keys.highestVerifiedVersion).flatMap { SemanticVersion($0) }
         state = .checking
         task = Task { [weak self] in
             do {
@@ -102,7 +104,7 @@ public final class UpdateManager: ObservableObject {
                 let decision = try UpdateVerifier.evaluate(
                     manifestData: feed.manifest, signatureBase64: feed.signature, publicKeyBase64: key,
                     currentVersion: services.currentVersion, systemVersion: system,
-                    skipped: userInitiated ? nil : skipped)
+                    skipped: userInitiated ? nil : skipped, minimumSeenVersion: highestVerified)
                 self?.finishCheck(decision, userInitiated: userInitiated)
             } catch {
                 self?.failCheck(error, userInitiated: userInitiated)
@@ -113,11 +115,16 @@ public final class UpdateManager: ObservableObject {
     private func finishCheck(_ decision: UpdateDecision, userInitiated: Bool) {
         defaults.set(Date(), forKey: Keys.lastCheck)
         switch decision {
-        case .upToDate, .skipped:
+        case .upToDate:
+            state = .upToDate
+        case .skipped(let version):
+            defaults.set(version.description, forKey: Keys.highestVerifiedVersion)
             state = .upToDate
         case .needsNewerSystem(let manifest):
+            defaults.set(manifest.version, forKey: Keys.highestVerifiedVersion)
             state = .needsNewerSystem(manifest)
         case .available(let manifest):
+            defaults.set(manifest.version, forKey: Keys.highestVerifiedVersion)
             state = .available(manifest)
             if !userInitiated, defaults.string(forKey: Keys.notified) != manifest.version {
                 defaults.set(manifest.version, forKey: Keys.notified)
