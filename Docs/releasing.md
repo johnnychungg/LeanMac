@@ -30,7 +30,7 @@ Use English to match the README and existing release notes. Title the release **
 
 Use this outline for both the new top entry in `Docs/CHANGELOG.md` and the GitHub release body. Rewrite the generated commit subjects into user-facing bullets and use the GitHub body for the current version.
 
-Record compatibility and upgrade instructions when they change. The 1.2.3 release notes document the one-time move through the 1.2.2 bridge. Keep ongoing install instructions in the README and the bridge checks in this guide.
+Record compatibility and upgrade instructions when they change. Keep ongoing install instructions in the README and the bridge checks in this guide.
 
 ```markdown
 ## Added

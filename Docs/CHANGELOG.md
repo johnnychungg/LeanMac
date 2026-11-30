@@ -1,30 +1,20 @@
 # Changelog
 
-## 1.2.4 - 2026-11-30
+## 1.2.5 - 2026-11-30
 
-### Fixed
-
-- **Battery overview.** The battery card shows “On battery” once when unplugged and still shows progress during a LeanMac calibration.
-- **Charge limit status.** LeanMac reports when charging continues above your set limit, when the limit is being applied, and when charging has stopped. macOS can occasionally charge to 100% to keep the battery-level estimate accurate.
-
-### Compatibility and upgrade
-
-- Requires macOS 14 or later on Apple Silicon.
-- For manual installation, open the DMG and drag LeanMac to Applications.
-
-## 1.2.3 - 2026-11-30
+This release combines the improvements previously published in 1.2.3 and 1.2.4 with the latest release workflow changes.
 
 ### Changed
 
-- **Monitor.** CPU, RAM, and GPU show a status label at every severity. The Overview card uses the same labels for CPU and RAM. RAM severity still follows macOS memory pressure.
-- **Hardware readings.** Battery shows its power state or a low-charge warning. SSD labels storage availability, and fan speed now distinguishes spinning, stopped, and unavailable readings.
-- **Temperature sensors.** In Vietnamese, the pagination buttons now read “Trước” and “Sau.”
+- **Monitor.** CPU, RAM, and GPU show a label at every severity. Overview uses the same CPU and RAM labels. RAM severity is based on macOS memory pressure.
+- **Hardware readings.** Battery shows its power state or low-charge warning. SSD labels storage availability. The fan row distinguishes spinning, stopped, and unavailable readings.
+- **GitHub Releases.** The Latest link points to the current stable release.
 
-### Compatibility and upgrade
+### Fixed
 
-- Requires macOS 14 or later on Apple Silicon.
-- Updating in the app from LeanMac 1.2.1 or earlier requires installing [LeanMac 1.2.2](https://github.com/johnnychungg/LeanMac/releases/tag/v1.2.2) first. Reopen 1.2.2 and check for updates again to get 1.2.3 from the signed GitHub Pages feed.
-- For manual installation, open the DMG and drag LeanMac to Applications.
+- **Battery overview.** “On battery” appears once when unplugged. LeanMac still shows calibration progress when a calibration is running.
+- **Charge limit status.** LeanMac distinguishes charging above the configured limit, applying the limit, and stopped charging. macOS can occasionally charge to 100% to keep its battery-level estimate accurate.
+- **Temperature sensors.** In Vietnamese, the pagination buttons read “Trước” and “Sau”.
 
 ## 1.2.2 - 2026-11-30
 
