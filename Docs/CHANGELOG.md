@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1 - 2026-11-30
+
+- Unify monitor status colors and use Command for cursor brightness
+
 ## 1.2.0 - 2026-11-27
 
 - Refresh LeanMac interface and improve display and cleanup workflows
