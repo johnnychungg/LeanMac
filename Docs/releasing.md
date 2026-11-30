@@ -81,7 +81,7 @@ gh workflow run update-feed.yml --ref main
 
 ## Update feed transition
 
-The signed envelope is embedded as an HTML comment in the release notes. Keep that comment when editing notes. GitHub Actions reads the version and build from the app plist on protected `main`, checks that GitHub Latest matches, verifies the signed envelope and published ZIP checksum, and rejects legacy metadata assets. The maintainer dispatches the workflow, which deploys only `stable.json` to Pages. App clients read the public Pages file without a GitHub API token.
+The signed envelope is embedded as an HTML comment in the release notes. Keep that comment when editing notes. GitHub Actions reads the version and build from the app plist on protected `main`, checks that GitHub Latest matches, verifies the signed envelope and published ZIP checksum, and rejects legacy metadata assets. The maintainer dispatches the workflow, which deploys only `stable.json` to Pages through the LeanMac environment restricted to `main`. App clients read the public Pages file without a GitHub API token.
 
 LeanMac 1.2.2 and later use Pages for in-app updates. Users on 1.2.1 or earlier can install the [1.2.2 DMG](https://github.com/johnnychungg/LeanMac/releases/download/v1.2.2/LeanMac-1.2.2.dmg) manually and then continue through the app. Keep that DMG available for the transition.
 
