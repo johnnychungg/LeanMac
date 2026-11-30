@@ -83,8 +83,8 @@ On first launch LeanMac follows your macOS language; changing it in Settings app
 
 ## Install
 
-1. Download `LeanMac-x.y.z.zip` from the [latest release](https://github.com/johnnychungg/LeanMac/releases/latest) and unzip it.
-2. Move **LeanMac.app** into `/Applications`.
+1. Download and open `LeanMac-x.y.z.dmg` from the [latest release](https://github.com/johnnychungg/LeanMac/releases/latest).
+2. Drag **LeanMac.app** onto the **Applications** shortcut in the disk image.
 3. **First launch.** LeanMac is signed with a self-signed identity and is **not notarized** (there is no paid Apple Developer account behind it), so macOS blocks the first start. Open **System Settings > Privacy & Security**, scroll down and press **Open Anyway**. If you prefer the terminal:
    ```bash
    xattr -dr com.apple.quarantine /Applications/LeanMac.app

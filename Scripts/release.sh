@@ -75,6 +75,8 @@ mkdir -p dist
 ZIP="dist/LeanMac-$VERSION.zip"
 rm -f "$ZIP"
 ditto -c -k --keepParent build/LeanMac.app "$ZIP"
+DMG="dist/LeanMac-$VERSION.dmg"
+Scripts/package-dmg.sh build/LeanMac.app "$DMG"
 SHA="$(shasum -a 256 "$ZIP" | awk '{print $1}')"
 MINOS="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$PLIST")"
 
@@ -89,15 +91,26 @@ trap 'rm -rf "$WORK"' EXIT
 security find-generic-password -s "$SERVICE" -a "$USER" -w | base64 -D > "$WORK/key.pem"
 "$OPENSSL" pkeyutl -sign -rawin -inkey "$WORK/key.pem" -in dist/update.json -out "$WORK/sig.bin"
 base64 < "$WORK/sig.bin" | tr -d '\n' > dist/update.json.sig
-"$OPENSSL" pkey -in "$WORK/key.pem" -pubout -out "$WORK/pub.pem"
-"$OPENSSL" pkeyutl -verify -rawin -pubin -inkey "$WORK/pub.pem" -in dist/update.json -sigfile "$WORK/sig.bin" >/dev/null
+python3 - <<'PYTHON'
+import base64
+import json
+from pathlib import Path
+
+manifest = Path("dist/update.json").read_bytes()
+signature = Path("dist/update.json.sig").read_text()
+Path("dist/stable.json").write_text(json.dumps({
+    "manifest": base64.b64encode(manifest).decode("ascii"),
+    "signature": signature,
+}, separators=(",", ":")) + "\n")
+PYTHON
+python3 Scripts/publish-update-feed.py dist/stable.json --verify-only
 
 echo ""
 echo "Release $VERSION (build $NEW_BUILD) is ready in dist/:"
-ls -l dist/LeanMac-"$VERSION".zip dist/update.json dist/update.json.sig
+ls -l "$DMG" "$ZIP" dist/stable.json dist/update.json dist/update.json.sig
 echo ""
 echo "Next steps (nothing has been committed or published):"
 echo "  1. Follow Docs/releasing.md. Edit the generated changelog and save the notes for this version to a separate file."
 echo "  2. Commit App/Bundle/Info.plist and Docs/CHANGELOG.md, then tag and push main and v$VERSION."
-echo "  3. Create a GitHub draft and attach $ZIP, dist/update.json and dist/update.json.sig."
-echo "  4. Review and publish the draft, then verify the live update assets."
+echo "  3. Attach $DMG and $ZIP. If this is a bridge release, also attach dist/update.json and dist/update.json.sig."
+echo "  4. Publish the GitHub draft as latest, then run python3 Scripts/publish-update-feed.py dist/stable.json."

@@ -7,11 +7,13 @@ LeanMac may contact GitHub for one purpose: to learn whether a newer release exi
 "Install", to download it. Nothing else may use the network.
 
 - **Check:** at most once a day (one check shortly after launch, one when the popover opens; no repeating timer).
-  Turn it off in Settings > Updates. It sends no identifiers, only a generic User-Agent, over HTTPS to `github.com`
-  and the release asset hosts (every redirect is checked against that allowlist).
-- **Trust:** each release publishes `update.json` and `update.json.sig`. The signature is Ed25519 over the exact manifest
-  bytes; the public key is compiled into the app (`UpdateConfig.publicKeyBase64`). The private key stays in the
+  Turn it off in Settings > Updates. It sends no identifiers, only a generic User-Agent. The app reads the public
+  feed over HTTPS from the dedicated GitHub branch at `raw.githubusercontent.com` and downloads the ZIP only
+  through the existing GitHub Releases path. Redirects must stay on the HTTPS host allowlist.
+- **Trust:** `stable.json` contains the original manifest bytes and their Ed25519 signature in one response.
+  The public key is compiled into the app (`UpdateConfig.publicKeyBase64`). The private key stays in the
   maintainer's keychain and never in this repository. An empty key switches the updater off.
+  Release assets retain the detached manifest and signature during the compatibility transition.
 - **Policy:** a manifest is accepted only if its signature is valid, its version is strictly newer than the running
   one (no rollback), the minimum macOS is met, and its URLs point into this repository's release path.
 - **Install (user level, never root, never the privileged helper):** download into a private cache folder, check the
