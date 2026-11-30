@@ -28,6 +28,8 @@ public struct ChargeInput: Equatable, Sendable {
 public enum ChargeStatus: Equatable, Sendable {
     case topUpInProgress
     case topUpDone
+    case chargingAboveLimit
+    case applyingLimit
     case lockedAtLimit
     case rechargingToLimit
     case holdDirectAC
@@ -59,8 +61,15 @@ public enum ChargePolicy {
             return ChargeDecision(inhibit: false, forceImmediate: false, status: .standardCharging, finishTopUp: false)
         }
         if i.level >= i.limit {
-            let urgent = !i.isBypassActive || i.isCharging || i.amperage > 120
-            return ChargeDecision(inhibit: true, forceImmediate: urgent, status: .lockedAtLimit, finishTopUp: false)
+            let drawingCharge = i.isCharging || i.amperage > 120
+            let needsInhibit = !i.isBypassActive || drawingCharge
+            let status: ChargeStatus
+            if i.level > i.limit && drawingCharge {
+                status = .chargingAboveLimit
+            } else {
+                status = needsInhibit ? .applyingLimit : .lockedAtLimit
+            }
+            return ChargeDecision(inhibit: true, forceImmediate: needsInhibit, status: status, finishTopUp: false)
         }
         if i.level <= rechargeThreshold(limit: i.limit) {
             return ChargeDecision(inhibit: false, forceImmediate: false, status: .rechargingToLimit, finishTopUp: false)

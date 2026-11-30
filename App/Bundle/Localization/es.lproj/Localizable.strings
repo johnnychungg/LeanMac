@@ -108,7 +108,9 @@
 "Delete" = "Eliminar";
 "Direct AC Power (%@%%)" = "Corriente directa (%@%%)";
 "Direct AC Power (Desktop Mac)" = "Corriente directa (Mac de sobremesa)";
-"Direct AC Power (Locked at %@%% to protect battery)" = "Corriente directa (bloqueado al %@%% para proteger la batería)";
+"Charging above the %@ %% limit" = "Cargando por encima del límite del %@ %%";
+"Applying the %@ %% charge limit" = "Aplicando el límite de carga del %@ %%";
+"Charging stopped · Limit %@ %%" = "Carga detenida · Límite del %@ %%";
 "Direct SMC hardware access to hold the charge limit and run directly from the adapter. Requires a one-time admin password / Touch ID." = "Acceso directo al hardware SMC para mantener el límite de carga y funcionar directamente desde el adaptador. Requiere una contraseña de administrador / Touch ID una sola vez.";
 "Disable shortcuts for this action" = "Desactivar atajos de esta acción";
 "Disabled" = "Desactivado";

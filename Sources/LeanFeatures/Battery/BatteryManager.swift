@@ -770,7 +770,9 @@ public class BatteryManager: ObservableObject {
         switch d.status {
         case .topUpDone: setIfChanged(&statusMessage, tr("Fully charged 100%"))
         case .topUpInProgress: setIfChanged(&statusMessage, tr("Temporary top-up (\(lvl)%)"))
-        case .lockedAtLimit: setIfChanged(&statusMessage, tr("Direct AC Power (Locked at \(lim)% to protect battery)"))
+        case .chargingAboveLimit: setIfChanged(&statusMessage, tr("Charging above the \(lim) % limit"))
+        case .applyingLimit: setIfChanged(&statusMessage, tr("Applying the \(lim) % charge limit"))
+        case .lockedAtLimit: setIfChanged(&statusMessage, tr("Charging stopped · Limit \(lim) %"))
         case .rechargingToLimit: setIfChanged(&statusMessage, tr("Recharging up to \(lim)% (\(lvl)%)"))
         case .holdDirectAC: setIfChanged(&statusMessage, tr("Direct AC Power (\(lvl)%)"))
         case .chargingToLimit: setIfChanged(&statusMessage, tr("Charging to \(lim)% (\(lvl)%)"))

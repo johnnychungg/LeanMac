@@ -37,7 +37,7 @@ are very welcome.
 ## Features
 
 ### 🔋 Battery
-- **Charge limit** (70 / 80 / 90 %): holds the battery at your limit and runs the Mac straight from AC, so a Mac that stays plugged in stops wearing the cell.
+- **Charge limit** (70 / 80 / 90 %): limits charging while the Mac runs from the adapter. LeanMac shows when charging continues above the configured limit. macOS may occasionally charge to 100% to keep its battery-level estimate accurate.
 - **Temporary 100 % top-up** for the days you need a full battery, then it locks again by itself.
 - **Battery calibration**, on demand or periodically.
 - Health, cycle count, battery temperature, adapter wattage and time remaining.

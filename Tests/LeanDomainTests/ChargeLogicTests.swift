@@ -11,22 +11,29 @@ struct ChargePolicyTests {
                     isBypassActive: bypass, isCharging: charging, amperage: amps)
     }
 
-    @Test func locksAtLimitAndForcesWhenStillCharging() {
+    @Test func appliesLimitWhenStillChargingAtThreshold() {
         let d = ChargePolicy.decide(input(level: 80, bypass: true, charging: true))
-        #expect(d.inhibit && d.forceImmediate && d.status == .lockedAtLimit)
+        #expect(d.inhibit && d.forceImmediate && d.status == .applyingLimit)
     }
 
     @Test func locksAtLimitWithoutForceWhenAlreadyBypassed() {
         let d = ChargePolicy.decide(input(level: 85, bypass: true, charging: false, amps: 10))
-        #expect(d.inhibit && !d.forceImmediate)
+        #expect(d.inhibit && !d.forceImmediate && d.status == .lockedAtLimit)
     }
 
     @Test func forcesWhenBypassNotYetActive() {
-        #expect(ChargePolicy.decide(input(level: 80, bypass: false)).forceImmediate)
+        let d = ChargePolicy.decide(input(level: 80, bypass: false))
+        #expect(d.forceImmediate && d.status == .applyingLimit)
     }
 
     @Test func forcesOnHighAmperage() {
-        #expect(ChargePolicy.decide(input(level: 90, bypass: true, amps: 121)).forceImmediate)
+        let d = ChargePolicy.decide(input(level: 90, bypass: true, amps: 121))
+        #expect(d.inhibit && d.forceImmediate && d.status == .chargingAboveLimit)
+    }
+
+    @Test func reportsChargingAboveLimitEvenWhenBypassWasSet() {
+        let d = ChargePolicy.decide(input(level: 100, bypass: true, charging: true))
+        #expect(d.inhibit && d.forceImmediate && d.status == .chargingAboveLimit)
     }
 
     @Test func rechargesBelowHysteresis() {
