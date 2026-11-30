@@ -18,8 +18,8 @@ LeanMac may contact GitHub for one purpose: to learn whether a newer release exi
   `main` after publishing. Actions selects the release tag from the app version on `main` and validates the signature,
   build and published ZIP before Pages receives the static feed. The workflow has no signing keys.
 - **Legacy bridge:** apps through 1.2.1 fetch the detached manifest and signature from GitHub's
-  `/releases/latest/download/` URLs. GitHub's Latest designation stays pinned to 1.2.2 so those apps install 1.2.2
-  first. Starting with 1.2.2, apps use the Pages feed for subsequent updates.
+  `/releases/latest/download/` URLs. Each new stable GitHub release is designated Latest and carries unchanged copies
+  of the signed 1.2.2 metadata so those apps install 1.2.2 first. Starting with 1.2.2, apps use the Pages feed.
 - **Policy:** a manifest is accepted only if its signature is valid, its version is strictly newer than the running
   one (no rollback), the minimum macOS is met, and its URLs point into this repository's release path. A device that has
   already verified a newer version rejects a replay of older metadata. A feed outage can delay detection of a release.
