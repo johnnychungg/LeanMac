@@ -108,7 +108,9 @@
 "Delete" = "삭제";
 "Direct AC Power (%@%%)" = "AC 전원 직결 (%@%%)";
 "Direct AC Power (Desktop Mac)" = "AC 전원 직결 (데스크톱 Mac)";
-"Direct AC Power (Locked at %@%% to protect battery)" = "AC 전원 직결 (배터리 보호를 위해 %@%%에서 잠김)";
+"Charging above the %@ %% limit" = "제한 %@ %%를 초과하여 충전 중";
+"Applying the %@ %% charge limit" = "충전 제한 %@ %% 적용 중";
+"Charging stopped · Limit %@ %%" = "충전 중지 · 제한 %@ %%";
 "Direct SMC hardware access to hold the charge limit and run directly from the adapter. Requires a one-time admin password / Touch ID." = "SMC 하드웨어에 직접 접근하여 충전 제한을 유지하고 어댑터에서 바로 전원을 공급합니다. 최초 1회 관리자 암호 / Touch ID가 필요합니다.";
 "Disable shortcuts for this action" = "이 동작의 단축키 비활성화";
 "Disabled" = "비활성";

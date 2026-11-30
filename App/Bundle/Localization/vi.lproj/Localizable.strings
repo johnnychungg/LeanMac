@@ -111,7 +111,9 @@
 "Delete" = "Xoá";
 "Direct AC Power (%@%%)" = "Nguồn AC trực tiếp (%1$@%%)";
 "Direct AC Power (Desktop Mac)" = "Nguồn AC trực tiếp (Máy bàn Mac)";
-"Direct AC Power (Locked at %@%% to protect battery)" = "Nguồn AC trực tiếp (Đã khóa %1$@%% chống chai pin)";
+"Charging above the %@ %% limit" = "Đang sạc vượt giới hạn %@ %%";
+"Applying the %@ %% charge limit" = "Đang áp dụng giới hạn sạc %@ %%";
+"Charging stopped · Limit %@ %%" = "Đã dừng sạc · Giới hạn %@ %%";
 "Direct SMC hardware access to hold the charge limit and run directly from the adapter. Requires a one-time admin password / Touch ID." = "Giao tiếp trực tiếp với chip SMC để giữ mức giới hạn sạc và chạy điện trực tiếp từ adapter. Yêu cầu nhập Touch ID / mật khẩu máy 1 lần.";
 "Disable shortcuts for this action" = "Tắt phím của chức năng này";
 "Disabled" = "Đã tắt";

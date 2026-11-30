@@ -108,7 +108,9 @@
 "Delete" = "削除";
 "Direct AC Power (%@%%)" = "AC電源に直結 (%@%%)";
 "Direct AC Power (Desktop Mac)" = "AC電源に直結（デスクトップ Mac）";
-"Direct AC Power (Locked at %@%% to protect battery)" = "AC電源に直結（バッテリー保護のため %@%% でロック）";
+"Charging above the %@ %% limit" = "上限の %@ %% を超えて充電中";
+"Applying the %@ %% charge limit" = "充電上限 %@ %% を適用中";
+"Charging stopped · Limit %@ %%" = "充電停止 · 上限 %@ %%";
 "Direct SMC hardware access to hold the charge limit and run directly from the adapter. Requires a one-time admin password / Touch ID." = "SMC ハードウェアに直接アクセスして充電制限を保持し、アダプタから直接給電します。初回のみ管理者パスワード／Touch ID が必要です。";
 "Disable shortcuts for this action" = "この操作のショートカットを無効にする";
 "Disabled" = "無効";

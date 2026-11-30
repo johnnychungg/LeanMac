@@ -108,7 +108,9 @@
 "Delete" = "删除";
 "Direct AC Power (%@%%)" = "直接使用交流电 (%@%%)";
 "Direct AC Power (Desktop Mac)" = "直接使用交流电（台式 Mac）";
-"Direct AC Power (Locked at %@%% to protect battery)" = "直接使用交流电（为保护电池已锁定在 %@%%）";
+"Charging above the %@ %% limit" = "正在充电，已超过 %@ %% 上限";
+"Applying the %@ %% charge limit" = "正在应用 %@ %% 充电上限";
+"Charging stopped · Limit %@ %%" = "充电已停止 · 上限 %@ %%";
 "Direct SMC hardware access to hold the charge limit and run directly from the adapter. Requires a one-time admin password / Touch ID." = "直接访问 SMC 硬件以保持充电上限并直接由适配器供电。需要一次性输入管理员密码 / 触控 ID。";
 "Disable shortcuts for this action" = "禁用此操作的快捷键";
 "Disabled" = "已禁用";

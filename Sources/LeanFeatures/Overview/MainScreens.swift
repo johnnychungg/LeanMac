@@ -90,8 +90,10 @@ struct OverviewTabView: View {
                             Text("%").font(.title3)
                         }.monospacedDigit()
                         Spacer()
-                        Text(batteryManager.calibrationState == .idle ? batteryManager.statusMessage : batteryManager.calibrationMessage)
-                            .font(.caption).multilineTextAlignment(.trailing)
+                        if batteryManager.isPluggedIn || batteryManager.calibrationState != .idle {
+                            Text(batteryManager.calibrationState == .idle ? batteryManager.statusMessage : batteryManager.calibrationMessage)
+                                .font(.caption).multilineTextAlignment(.trailing)
+                        }
                     }
                     ProgressView(value: Double(batteryManager.currentLevel), total: 100).tint(Pal.accent)
                     HStack {
