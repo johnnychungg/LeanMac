@@ -92,7 +92,7 @@ On first launch LeanMac follows your macOS language; changing it in Settings app
    ```
 4. Grant the permissions you want (below). Everything is optional; a feature without its permission simply stays off.
 
-**Updating an existing installation:** If you use LeanMac 1.2.1 or earlier, install [1.2.2](https://github.com/johnnychungg/LeanMac/releases/tag/v1.2.2) first. Reopen LeanMac and check for updates again to get the current version. LeanMac 1.2.2 and later use the signed GitHub Pages feed.
+**Updating an existing installation:** If you use LeanMac 1.2.1 or earlier, download the [1.2.2 DMG](https://github.com/johnnychungg/LeanMac/releases/download/v1.2.2/LeanMac-1.2.2.dmg) and install it manually. Reopen LeanMac and check for updates. LeanMac 1.2.2 and later use the signed GitHub Pages feed.
 
 **Requirements:** macOS 14 Sonoma or newer, Apple Silicon.
 
