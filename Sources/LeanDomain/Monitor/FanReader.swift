@@ -17,15 +17,18 @@ public enum FanReader {
     /// Most Macs have at most two fans; the cap also bounds the number of SMC reads.
     public static let maxFans = 4
 
-    /// Reads `FNum` and `F<n>Ac/Mn/Mx`. Returns an empty list for fanless Macs (MacBook Air) or when the keys are missing.
-    public static func read(from smc: SMCReading) -> [FanInfo] {
-        guard let count = smc.readKeyBytes("FNum")?.first, count > 0 else { return [] }
-        return (0..<min(Int(count), maxFans)).compactMap { i in
+    /// Returns an empty list when the SMC reports zero fans, and nil when speeds are unavailable.
+    public static func read(from smc: SMCReading) -> [FanInfo]? {
+        guard let count = smc.readKeyBytes("FNum")?.first else { return nil }
+        guard count > 0 else { return [] }
+        let expectedCount = min(Int(count), maxFans)
+        let fans = (0..<expectedCount).compactMap { i -> FanInfo? in
             guard let actual = smc.readKeyBytes("F\(i)Ac").flatMap(decode) else { return nil }
             let minimum = smc.readKeyBytes("F\(i)Mn").flatMap(decode) ?? 0
             let maximum = smc.readKeyBytes("F\(i)Mx").flatMap(decode) ?? 0
             return FanInfo(index: i, rpm: actual, minRPM: minimum, maxRPM: maximum)
         }
+        return fans.count == expectedCount ? fans : nil
     }
 
     /// Apple Silicon reports a 4-byte little-endian float (`flt `); older Intel Macs a 2-byte fixed point (`fpe2`).

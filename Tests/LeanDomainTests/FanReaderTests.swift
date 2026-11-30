@@ -21,10 +21,11 @@ struct FanReaderTests {
                                               FanInfo(index: 1, rpm: 1610, minRPM: 1200, maxRPM: 5800)])
     }
 
-    @Test func fanlessMacAndMissingKeysGiveNoFans() {
-        #expect(FanReader.read(from: FakeSMC(keys: ["FNum": [0]])).isEmpty)
-        #expect(FanReader.read(from: FakeSMC(keys: [:])).isEmpty)
-        #expect(FanReader.read(from: FakeSMC(keys: ["FNum": [1]])).isEmpty)   // count without a reading
+    @Test func distinguishesFanlessMacFromUnavailableSpeeds() {
+        #expect(FanReader.read(from: FakeSMC(keys: ["FNum": [0]])) == [])
+        #expect(FanReader.read(from: FakeSMC(keys: [:])) == nil)
+        #expect(FanReader.read(from: FakeSMC(keys: ["FNum": [1]])) == nil)
+        #expect(FanReader.read(from: FakeSMC(keys: ["FNum": [2], "F0Ac": flt(0)])) == nil)
     }
 
     @Test func decodesBothSmcFormatsAndRejectsGarbage() {

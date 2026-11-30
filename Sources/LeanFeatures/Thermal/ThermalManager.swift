@@ -492,9 +492,9 @@ public class ThermalManager: ObservableObject {
         pollTimer = t
     }
 
-    /// Fans as the SMC reports them (empty on a fanless Mac). Read only while the popover is open.
-    @Published public private(set) var fans: [FanInfo] = []
-    /// False until the first read, so a Mac with fans never flashes "No fan" while the popover opens.
+    /// Fan speeds, or nil when unavailable. Read only while the popover is open.
+    @Published public private(set) var fans: [FanInfo]?
+    /// Distinguishes waiting for the first reading from a failed reading.
     @Published public private(set) var fansRead = false
 
     public func refreshMetrics() {

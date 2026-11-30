@@ -21,7 +21,7 @@ Charge limit, window snapping, a better ⌘Tab, live system stats, screenshots a
 
 <img src="Docs/images/overview.png" alt="Overview: battery, quick actions and system metrics" width="260">&nbsp;
 <img src="Docs/images/tools.png" alt="Tools: keep awake, window snapping, switcher, screenshots" width="260">&nbsp;
-<img src="Docs/images/monitor.png" alt="Hardware Monitor: color-coded readings, fan speed and network" width="260">
+<img src="Docs/images/monitor.png" alt="Hardware Monitor: color-coded readings, status labels, fan speed and network" width="260">
 
 </div>
 
@@ -56,7 +56,8 @@ are very welcome.
 
 ### 📊 Monitor
 - CPU, RAM, GPU and temperature, each as its **own item in the menu bar** (pin only the ones you want).
-- Disk, network, **fan speed** and per-sensor temperature in the Monitor tab. Fans are shown **read-only**; LeanMac never controls them.
+- CPU, RAM and GPU readings pair color with a status label. RAM severity follows macOS memory pressure.
+- The Monitor tab shows battery status, SSD space, network speed, read-only fan speed and a searchable, paginated temperature sensor list.
 
 ### 🖥️ Displays
 - Brightness, resolution and refresh rate for each connected display. Enable cursor-based brightness to use ⌘F1 / ⌘F2 on the display under the cursor.

@@ -411,7 +411,6 @@
 "Update needed" = "업데이트 필요";
 "LeanMac helper needs an update" = "LeanMac 헬퍼 업데이트가 필요합니다";
 "Open LeanMac to update the charge-limit helper." = "LeanMac을 열어 충전 제한 헬퍼를 업데이트하세요.";
-"Idle, fans stopped" = "대기 중, 팬 정지";
 "Display tuning" = "디스플레이 최적화";
 "Keep these display settings?" = "이 디스플레이 설정을 유지할까요?";
 "Going back automatically in %@ s if you do nothing." = "아무 작업도 하지 않으면 %@초 후 자동으로 되돌립니다.";
@@ -450,7 +449,8 @@
 "Hot" = "뜨거움";
 "Menu bar items" = "메뉴 막대 항목";
 "No matching sensors" = "일치하는 센서 없음";
-"Previous" = "이전";
+"Previous page" = "이전";
+"Next page" = "다음";
 "Quick actions" = "빠른 작업";
 "Select the Trash separately to empty it." = "휴지통을 비우려면 휴지통만 선택하세요.";
 "Start 30 min" = "30분 시작";
@@ -460,3 +460,16 @@
 "Warm" = "따뜻함";
 "Very warm" = "매우 따뜻함";
 "⌘F1 / ⌘F2 are used for display brightness." = "⌘F1 / ⌘F2는 디스플레이 밝기 조절에 사용됩니다.";
+"Moderately high" = "약간 높음";
+"High" = "높음";
+"Very high" = "매우 높음";
+"Space available" = "여유 공간 있음";
+"Low space" = "여유 공간 적음";
+"Nearly full" = "거의 가득 참";
+"Critically low space" = "남은 공간 매우 적음";
+"Low charge" = "배터리 잔량 부족";
+"Very low charge" = "배터리 잔량 매우 부족";
+"No battery" = "배터리 없음";
+"Spinning" = "회전 중";
+"Fans stopped" = "정지 상태";
+"Fan speed unavailable" = "회전 속도 확인 불가";

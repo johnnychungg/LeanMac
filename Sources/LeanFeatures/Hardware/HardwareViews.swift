@@ -343,63 +343,98 @@ enum MonLevel {
         }
     }
 
-    var normalLabel: String? { self == .normal ? tr("Normal") : nil }
-}
-
-/// One row: icon | name | % | temperature (or capacity). No gauge, no extra buttons.
-/// Fan speed (read only). A fanless Mac says so instead of showing an empty row.
-private struct FanRow: View {
-    let fans: [FanInfo]
-    let isLoaded: Bool
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "fan").font(.system(size: 13)).foregroundStyle(Pal.accent).frame(width: 18)
-            Text(tr("Fan")).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
-            Spacer(minLength: 4)
-            if !isLoaded {
-                Text("–").font(.system(size: 12)).foregroundStyle(Pal.ink3)
-            } else if fans.isEmpty {
-                Text(tr("No fan")).font(.system(size: 12)).foregroundStyle(Pal.ink3)
-            } else {
-                // Apple Silicon stops the fans completely when the Mac is cool, so 0 rpm is normal, not missing data.
-                Text(fans.allSatisfy { $0.rpm == 0 } ? tr("Idle, fans stopped")
-                     : fans.map { "\($0.rpm)" }.joined(separator: " / ") + " rpm")
-                    .font(.system(size: 12)).monospacedDigit().foregroundStyle(Pal.ink)
-                    .help(fans.map { tr("Fan \($0.index + 1): \($0.minRPM)–\($0.maxRPM) rpm") }.joined(separator: "\n"))
-            }
+    var usageLabel: String {
+        switch self {
+        case .normal: return tr("Normal")
+        case .warn: return tr("Moderately high")
+        case .elevated: return tr("High")
+        case .danger: return tr("Very high")
         }
-        .frame(height: 34)
-        .padding(.horizontal, 12)
+    }
+
+    static func storage(_ usedPercent: Double) -> MonLevel {
+        if usedPercent >= 95 { return .danger }
+        if usedPercent >= 90 { return .elevated }
+        return usedPercent >= 80 ? .warn : .normal
+    }
+
+    var storageLabel: String {
+        switch self {
+        case .normal: return tr("Space available")
+        case .warn: return tr("Low space")
+        case .elevated: return tr("Nearly full")
+        case .danger: return tr("Critically low space")
+        }
+    }
+
+    static func charge(_ percent: Int) -> MonLevel {
+        if percent <= 10 { return .danger }
+        return percent <= 20 ? .warn : .normal
     }
 }
 
+private struct FanRow: View {
+    let fans: [FanInfo]?
+    let isLoaded: Bool
+
+    private var status: String {
+        guard isLoaded else { return tr("Checking...") }
+        guard let fans else { return tr("Fan speed unavailable") }
+        if fans.isEmpty { return tr("No fan") }
+        return fans.contains { $0.rpm > 0 } ? tr("Spinning") : tr("Fans stopped")
+    }
+
+    private var speed: String {
+        guard let fans, !fans.isEmpty else { return "–" }
+        let speeds = fans.allSatisfy { $0.rpm == 0 } ? "0" : fans.map { String($0.rpm) }.joined(separator: " / ")
+        return speeds + " rpm"
+    }
+
+    var body: some View {
+        MonRow(icon: "fan", title: tr("Fan"), value: speed, status: status)
+            .help(fans?.map { tr("Fan \($0.index + 1): \($0.minRPM)–\($0.maxRPM) rpm") }.joined(separator: "\n") ?? "")
+    }
+}
+
+/// A reading and its status, with an optional temperature or capacity column.
 private struct MonRow: View {
     let icon: String
     let title: String
     let value: String
-    var valueLevel: MonLevel = .normal
-    var secondary: String = ""
+    var valueLevel: MonLevel?
+    var secondary: String?
     var secondaryLevel: MonLevel?
     var status: String?
 
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: icon).font(.system(size: 13)).foregroundStyle(Pal.accent).frame(width: 18)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.system(size: 13, weight: .medium))
-                if let status { Text(status).font(.caption2).foregroundStyle(valueLevel.color) }
+                Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+                if let status {
+                    Text(status).font(.caption2).foregroundStyle(valueLevel?.color ?? Pal.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: 4)
-            Text(value).font(.system(size: 14, weight: .semibold)).monospacedDigit()
-                .foregroundStyle(value == "–" ? Pal.ink3 : valueLevel.color)
-                .frame(width: 59, alignment: .trailing)
-            Text(secondary).font(.system(size: 12)).monospacedDigit()
-                .foregroundStyle(secondary == "–" ? Pal.ink3 : (secondaryLevel?.color ?? Pal.ink2))
-                .frame(width: 92, alignment: .trailing)
+            Text(value).font(secondary == nil ? .system(size: 12) : .system(size: 14, weight: .semibold))
+                .monospacedDigit()
+                .foregroundStyle(value == "–" ? Pal.ink3 : (valueLevel?.color ?? Pal.ink))
+                .multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: secondary == nil ? nil : 59, alignment: .trailing)
+            if let secondary {
+                Text(secondary).font(.system(size: 12)).monospacedDigit()
+                    .foregroundStyle(secondary == "–" ? Pal.ink3 : (secondaryLevel?.color ?? Pal.ink2))
+                    .lineLimit(1).minimumScaleFactor(0.85)
+                    .frame(width: 92, alignment: .trailing)
+            }
         }
-        .frame(height: 34)
+        .padding(.vertical, 3)
+        .frame(minHeight: 34)
         .padding(.horizontal, 12)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -412,6 +447,13 @@ struct ThermalView: View {
 
     private func t(_ v: Double) -> String { v > 0 ? String(format: "%.0f °C", v) : "–" }
     private func pct(_ v: Double) -> String { "\(Int(v.rounded())) %" }
+
+    private func batteryStatus(_ level: MonLevel) -> String {
+        if level == .danger { return tr("Very low charge") }
+        if level == .warn { return tr("Low charge") }
+        if battery.isCharging { return tr("Charging") }
+        return battery.isPluggedIn ? tr("Plugged in") : tr("On battery")
+    }
 
     private var diskInfo: (used: Double, total: Double)? {
         let url = URL(fileURLWithPath: NSHomeDirectory())
@@ -462,42 +504,41 @@ struct ThermalView: View {
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
 
-        let memoryLevel = MonLevel.pressure(monitor.memoryPressure, usedPercent: monitor.ramUsagePercent)
+        let cpuLevel = MonLevel.percent(monitor.cpuUsagePercent)
+        let gpuLevel = monitor.hasGPU ? MonLevel.percent(monitor.gpuUsagePercent) : nil
+        let memoryLevel = monitor.memoryStats.map { MonLevel.pressure(monitor.memoryPressure, usedPercent: $0.usedPercent) }
+        let batteryLevel = battery.hasBattery ? MonLevel.charge(battery.currentLevel) : nil
         VStack(spacing: 0) {
-            MonRow(icon: "cpu", title: "CPU", value: pct(monitor.cpuUsagePercent), valueLevel: MonLevel.percent(monitor.cpuUsagePercent),
-                   secondary: t(thermalManager.cpuAvgTemp), secondaryLevel: MonLevel.temp(thermalManager.cpuAvgTemp), status: MonLevel.percent(monitor.cpuUsagePercent).normalLabel)
+            MonRow(icon: "cpu", title: "CPU", value: pct(monitor.cpuUsagePercent), valueLevel: cpuLevel,
+                   secondary: t(thermalManager.cpuAvgTemp), secondaryLevel: MonLevel.temp(thermalManager.cpuAvgTemp),
+                   status: cpuLevel.usageLabel)
             JDivider().padding(.leading, 38)
             MonRow(icon: "memorychip", title: "RAM", value: monitor.memoryStats == nil ? "–" : pct(monitor.ramUsagePercent),
-                   valueLevel: memoryLevel,
-                   secondary: monitor.memoryStats?.summary ?? "", secondaryLevel: memoryLevel, status: monitor.memoryStats == nil ? nil : memoryLevel.normalLabel)
+                   valueLevel: memoryLevel, secondary: monitor.memoryStats?.summary ?? "–", secondaryLevel: memoryLevel,
+                   status: memoryLevel?.usageLabel)
             JDivider().padding(.leading, 38)
             MonRow(icon: "display", title: "GPU", value: monitor.hasGPU ? pct(monitor.gpuUsagePercent) : "–",
-                   valueLevel: MonLevel.percent(monitor.gpuUsagePercent),
-                   secondary: t(thermalManager.gpuAvgTemp), secondaryLevel: MonLevel.temp(thermalManager.gpuAvgTemp), status: monitor.hasGPU ? MonLevel.percent(monitor.gpuUsagePercent).normalLabel : nil)
+                   valueLevel: gpuLevel, secondary: t(thermalManager.gpuAvgTemp),
+                   secondaryLevel: MonLevel.temp(thermalManager.gpuAvgTemp), status: gpuLevel?.usageLabel)
             JDivider().padding(.leading, 38)
-            MonRow(icon: battery.isCharging ? "battery.100.bolt" : "battery.100", title: tr("Battery"), value: "\(battery.currentLevel) %",
-                   valueLevel: battery.currentLevel <= 10 ? .danger : (battery.currentLevel <= 20 ? .warn : .normal),
-                   secondary: t(thermalManager.batteryTemp), secondaryLevel: MonLevel.temp(thermalManager.batteryTemp))
+            MonRow(icon: battery.isCharging ? "battery.100.bolt" : "battery.100", title: tr("Battery"),
+                   value: battery.hasBattery ? "\(battery.currentLevel) %" : "–", valueLevel: batteryLevel,
+                   secondary: battery.hasBattery ? t(thermalManager.batteryTemp) : "–",
+                   secondaryLevel: MonLevel.temp(thermalManager.batteryTemp),
+                   status: batteryLevel.map(batteryStatus) ?? tr("No battery"))
             if let d = diskInfo {
                 JDivider().padding(.leading, 38)
                 let usedPercent = d.used / d.total * 100
-                let level = usedPercent >= 95 ? MonLevel.danger : (usedPercent >= 90 ? .elevated : (usedPercent >= 80 ? .warn : .normal))
-                MonRow(icon: "internaldrive", title: "SSD", value: pct(usedPercent),
-                       valueLevel: level,
-                       secondary: String(format: "%.0f / %.0f GB", d.used / 1e9, d.total / 1e9), secondaryLevel: level)
+                let level = MonLevel.storage(usedPercent)
+                MonRow(icon: "internaldrive", title: "SSD", value: pct(usedPercent), valueLevel: level,
+                       secondary: String(format: "%.0f / %.0f GB", d.used / 1e9, d.total / 1e9),
+                       secondaryLevel: level, status: level.storageLabel)
             }
             JDivider().padding(.leading, 38)
             FanRow(fans: thermalManager.fans, isLoaded: thermalManager.fansRead)
             JDivider().padding(.leading, 38)
-            HStack(spacing: 8) {
-                Image(systemName: "arrow.up.arrow.down").font(.system(size: 13)).foregroundStyle(Pal.accent).frame(width: 18)
-                Text(tr("Network")).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
-                Spacer(minLength: 4)
-                Text("↓ \(NetRate.format(monitor.netDownBps))   ↑ \(NetRate.format(monitor.netUpBps))")
-                    .font(.system(size: 12)).monospacedDigit().foregroundStyle(Pal.ink)
-            }
-            .frame(height: 34)
-            .padding(.horizontal, 12)
+            MonRow(icon: "arrow.up.arrow.down", title: tr("Network"),
+                   value: "↓ \(NetRate.format(monitor.netDownBps))   ↑ \(NetRate.format(monitor.netUpBps))")
         }
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))

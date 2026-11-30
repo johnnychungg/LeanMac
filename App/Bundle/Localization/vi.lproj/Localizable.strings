@@ -414,7 +414,6 @@
 "Update needed" = "Cần cập nhật";
 "LeanMac helper needs an update" = "Helper của LeanMac cần cập nhật";
 "Open LeanMac to update the charge-limit helper." = "Mở LeanMac để cập nhật helper giới hạn sạc.";
-"Idle, fans stopped" = "Đang nghỉ, quạt không quay";
 "Display tuning" = "Hiệu chỉnh màn hình";
 "Keep these display settings?" = "Giữ các cài đặt màn hình này?";
 "Going back automatically in %@ s if you do nothing." = "Tự quay lại sau %@ giây nếu không có thao tác nào.";
@@ -453,7 +452,8 @@
 "Hot" = "Nóng";
 "Menu bar items" = "Mục trên thanh menu";
 "No matching sensors" = "Không tìm thấy cảm biến";
-"Previous" = "Trước";
+"Previous page" = "Trước";
+"Next page" = "Sau";
 "Quick actions" = "Thao tác nhanh";
 "Select the Trash separately to empty it." = "Chọn riêng Thùng rác để dọn sạch.";
 "Start 30 min" = "Bật 30 phút";
@@ -463,3 +463,16 @@
 "Warm" = "Ấm";
 "Very warm" = "Rất ấm";
 "⌘F1 / ⌘F2 are used for display brightness." = "⌘F1 / ⌘F2 được dùng để chỉnh độ sáng màn hình.";
+"Moderately high" = "Khá cao";
+"High" = "Cao";
+"Very high" = "Rất cao";
+"Space available" = "Còn chỗ";
+"Low space" = "Còn ít chỗ";
+"Nearly full" = "Sắp đầy";
+"Critically low space" = "Gần hết chỗ";
+"Low charge" = "Pin yếu";
+"Very low charge" = "Sắp hết pin";
+"No battery" = "Không có pin";
+"Spinning" = "Đang quay";
+"Fans stopped" = "Đang dừng";
+"Fan speed unavailable" = "Chưa có số đo";

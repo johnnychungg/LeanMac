@@ -411,7 +411,6 @@
 "Update needed" = "更新が必要";
 "LeanMac helper needs an update" = "LeanMac ヘルパーの更新が必要です";
 "Open LeanMac to update the charge-limit helper." = "LeanMac を開いて充電制限ヘルパーを更新してください。";
-"Idle, fans stopped" = "待機中、ファン停止";
 "Display tuning" = "ディスプレイ調整";
 "Keep these display settings?" = "このディスプレイ設定を維持しますか？";
 "Going back automatically in %@ s if you do nothing." = "何も操作しなければ %@ 秒後に自動で元に戻ります。";
@@ -450,7 +449,8 @@
 "Hot" = "高温";
 "Menu bar items" = "メニューバー項目";
 "No matching sensors" = "一致するセンサーはありません";
-"Previous" = "前へ";
+"Previous page" = "前へ";
+"Next page" = "次へ";
 "Quick actions" = "クイック操作";
 "Select the Trash separately to empty it." = "空にするにはゴミ箱だけを選択してください。";
 "Start 30 min" = "30分開始";
@@ -460,3 +460,16 @@
 "Warm" = "やや高温";
 "Very warm" = "かなり高温";
 "⌘F1 / ⌘F2 are used for display brightness." = "⌘F1 / ⌘F2 はディスプレイの輝度調整に使われます。";
+"Moderately high" = "やや高い";
+"High" = "高い";
+"Very high" = "非常に高い";
+"Space available" = "空きあり";
+"Low space" = "空き容量が少ない";
+"Nearly full" = "ほぼ満杯";
+"Critically low space" = "空き容量がほとんどない";
+"Low charge" = "バッテリー残量低下";
+"Very low charge" = "バッテリー残量わずか";
+"No battery" = "バッテリーなし";
+"Spinning" = "回転中";
+"Fans stopped" = "停止中";
+"Fan speed unavailable" = "回転数を取得できません";

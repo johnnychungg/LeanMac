@@ -411,7 +411,6 @@
 "Update needed" = "Actualización necesaria";
 "LeanMac helper needs an update" = "El asistente de LeanMac necesita una actualización";
 "Open LeanMac to update the charge-limit helper." = "Abre LeanMac para actualizar el asistente del límite de carga.";
-"Idle, fans stopped" = "En reposo, ventiladores parados";
 "Display tuning" = "Ajuste de pantallas";
 "Keep these display settings?" = "¿Mantener estos ajustes de pantalla?";
 "Going back automatically in %@ s if you do nothing." = "Volverá atrás automáticamente en %@ s si no haces nada.";
@@ -450,7 +449,8 @@
 "Hot" = "Caliente";
 "Menu bar items" = "Ítems de la barra de menús";
 "No matching sensors" = "No se encontraron sensores";
-"Previous" = "Anterior";
+"Previous page" = "Anterior";
+"Next page" = "Siguiente";
 "Quick actions" = "Acciones rápidas";
 "Select the Trash separately to empty it." = "Selecciona solo la Papelera para vaciarla.";
 "Start 30 min" = "Iniciar 30 min";
@@ -460,3 +460,16 @@
 "Warm" = "Templado";
 "Very warm" = "Muy cálido";
 "⌘F1 / ⌘F2 are used for display brightness." = "⌘F1 / ⌘F2 se usan para ajustar el brillo de la pantalla.";
+"Moderately high" = "Algo alto";
+"High" = "Alto";
+"Very high" = "Muy alto";
+"Space available" = "Espacio disponible";
+"Low space" = "Poco espacio";
+"Nearly full" = "Casi lleno";
+"Critically low space" = "Espacio crítico";
+"Low charge" = "Batería baja";
+"Very low charge" = "Batería muy baja";
+"No battery" = "Sin batería";
+"Spinning" = "En marcha";
+"Fans stopped" = "En reposo";
+"Fan speed unavailable" = "Velocidad no disponible";
