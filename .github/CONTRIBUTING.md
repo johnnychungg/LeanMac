@@ -19,6 +19,11 @@ Scripts/check-license-header.sh
 Scripts/test-helper.sh
 ```
 
+GitHub Actions runs these checks on Ubuntu for pull requests into `main` and pushes to `main`.
+`Linux checks` is required for the standard merge flow. First-time fork contributors may need
+a maintainer to approve the workflow run. The release script still runs the full Swift test suite
+on macOS and uses the maintainer's local signing keys.
+
 ## Add a feature in 6 steps (template: Caffeinate)
 1. Put the logic and models in `Sources/LeanDomain/<Feature>/` (pure Swift, with tests in `Tests/LeanDomainTests`).
 2. If it touches hardware, shell or the system, define a port in `Domain/Ports` and implement it in `Sources/LeanPlatform/<Feature>/`.

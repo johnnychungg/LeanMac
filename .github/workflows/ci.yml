@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: GPL-3.0-only
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: leanmac-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check architecture
+        run: Scripts/check-architecture.sh
+      - name: Check localization
+        run: python3 Scripts/check-l10n.py --strict
+      - name: Check license headers
+        run: Scripts/check-license-header.sh
+      - name: Test helper validation
+        run: Scripts/test-helper.sh
