@@ -2,7 +2,12 @@
 
 ## 1.2.1 - 2026-11-30
 
-- Unify monitor status colors and use Command for cursor brightness
+### Changed
+- **Monitor.** Temperatures use green, yellow, orange and red, with transitions at 65, 75 and 85 °C. RAM and SSD capacities match their percentage colors. RAM uses macOS memory pressure alongside usage.
+- **Brightness shortcuts.** Enable cursor-based brightness in Hardware → Displays and use ⌘F1 or ⌘F2 on the display under the pointer. Plain F1 and F2 are available to macOS.
+
+### Fixed
+- **Menu bar items.** The switches in Hardware → Monitor now align. Temperature updates automatically without a manual refresh button.
 
 ## 1.2.0 - 2026-11-27
 

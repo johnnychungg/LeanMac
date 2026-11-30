@@ -19,13 +19,13 @@ Charge limit, window snapping, a better ⌘Tab, live system stats, screenshots a
 
 <br>
 
-<img src="Docs/images/overview.png" alt="Overview: battery, system stats and displays" width="260">&nbsp;
+<img src="Docs/images/overview.png" alt="Overview: battery, quick actions and system metrics" width="260">&nbsp;
 <img src="Docs/images/tools.png" alt="Tools: keep awake, window snapping, switcher, screenshots" width="260">&nbsp;
-<img src="Docs/images/monitor.png" alt="Monitor: CPU, RAM, GPU, battery, SSD, fan and network" width="260">
+<img src="Docs/images/monitor.png" alt="Hardware Monitor: color-coded readings, fan speed and network" width="260">
 
 </div>
 
-## What is LeanMac?
+## About LeanMac
 
 LeanMac lives in your menu bar and replaces a handful of single-purpose utilities with one light app.
 It is **open source and free forever**: no ads, no account, no subscription, no "pro" tier, no telemetry.
@@ -60,7 +60,7 @@ are very welcome.
 
 ### 🖥️ Displays
 - Brightness, resolution and refresh rate for each connected display. Enable cursor-based brightness to use ⌘F1 / ⌘F2 on the display under the cursor.
-- **Display tuning**: compares your displays by UI points per inch, matches them to the built-in screen, picks each display's best refresh rate and tells you which modes macOS resizes. Changes are applied only after you confirm, and go back by themselves after 15 seconds.
+- **Display tuning**: compares your displays by UI points per inch, matches them to the built-in screen, picks each display's best refresh rate and tells you which modes macOS resizes. Changes revert automatically after 15 seconds unless you confirm them.
 
 ### 🧹 Cleaner
 - **Junk**: app caches, logs and crash reports, Trash and Xcode DerivedData, listed with sizes. Folders macOS owns are hidden instead of being shown locked.
@@ -126,7 +126,7 @@ swift test                            # needs full Xcode
 
 Requirements: macOS 14+, Xcode or the Command Line Tools, and OpenSSL 3 (`brew install openssl`) for the signing script.
 Logs go to `~/Library/Logs/LeanMac/leanmac.log`. Architecture overview: [Docs/ARCHITECTURE.md](Docs/ARCHITECTURE.md).
-Releasing: [Docs/releasing.md](Docs/releasing.md).
+The [release guide](Docs/releasing.md) covers release notes, README and demo updates, signing and publication.
 
 ## Contributing
 
