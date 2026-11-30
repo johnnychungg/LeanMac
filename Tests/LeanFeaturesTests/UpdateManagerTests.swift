@@ -75,12 +75,22 @@ struct UpdateManagerTests {
         await wait(r.manager) { if case .available = $0 { return true } else { return false } }
         guard case .available(let m) = r.manager.state else { Issue.record("not available: \(r.manager.state)"); return }
         #expect(m.version == "1.2.0")
+        #expect(r.defaults.string(forKey: "update_highest_verified_version") == "1.2.0")
     }
 
-    @Test func githubRawIsLimitedToTheConfiguredFeed() {
+    @Test func githubPagesIsLimitedToTheConfiguredFeed() {
         #expect(UpdateVerifier.isAllowed(UpdateConfig.feedURL))
-        let unrelated = URL(string: "https://raw.githubusercontent.com/other/project/main/stable.json")!
+        let unrelated = URL(string: "https://johnnychungg.github.io/OtherProject/stable.json")!
         #expect(!UpdateVerifier.isAllowed(unrelated))
+    }
+
+    @Test func previouslyVerifiedNewerVersionRejectsAnOlderSignedFeed() async {
+        let r = rig(version: "1.2.0")
+        r.defaults.set("1.3.0", forKey: "update_highest_verified_version")
+        r.manager.checkNow()
+        await wait(r.manager) { if case .failed = $0 { return true }; return false }
+        guard case .failed = r.manager.state else { Issue.record("Expected stale feed to be rejected"); return }
+        #expect(r.defaults.string(forKey: "update_highest_verified_version") == "1.3.0")
     }
 
     @Test func modifiedFeedManifestIsRejected() async {

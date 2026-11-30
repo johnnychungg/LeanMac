@@ -103,7 +103,7 @@ Path("dist/stable.json").write_text(json.dumps({
     "signature": signature,
 }, separators=(",", ":")) + "\n")
 PYTHON
-python3 Scripts/publish-update-feed.py dist/stable.json --verify-only
+python3 Scripts/publish-update-feed.py verify dist/stable.json
 
 echo ""
 echo "Release $VERSION (build $NEW_BUILD) is ready in dist/:"
@@ -112,5 +112,5 @@ echo ""
 echo "Next steps (nothing has been committed or published):"
 echo "  1. Follow Docs/releasing.md. Edit the generated changelog and save the notes for this version to a separate file."
 echo "  2. Commit App/Bundle/Info.plist and Docs/CHANGELOG.md, then tag and push main and v$VERSION."
-echo "  3. Attach $DMG and $ZIP. If this is a bridge release, also attach dist/update.json and dist/update.json.sig."
-echo "  4. Publish the GitHub draft as latest, then run python3 Scripts/publish-update-feed.py dist/stable.json."
+echo "  3. Add the signed feed to the release notes as described in Docs/releasing.md. Attach $DMG and $ZIP. If this is a bridge release, also attach dist/update.json and dist/update.json.sig."
+echo "  4. Publish the GitHub draft as latest and dispatch the update-feed workflow on main."

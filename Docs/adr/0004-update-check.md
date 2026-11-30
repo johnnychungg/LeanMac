@@ -8,14 +8,19 @@ LeanMac may contact GitHub for one purpose: to learn whether a newer release exi
 
 - **Check:** at most once a day (one check shortly after launch, one when the popover opens; no repeating timer).
   Turn it off in Settings > Updates. It sends no identifiers, only a generic User-Agent. The app reads the public
-  feed over HTTPS from the dedicated GitHub branch at `raw.githubusercontent.com` and downloads the ZIP only
-  through the existing GitHub Releases path. Redirects must stay on the HTTPS host allowlist.
+  feed over HTTPS at `https://johnnychungg.github.io/LeanMac/stable.json` and downloads the ZIP through the
+  existing GitHub Releases path. The feed URL is pinned and may not redirect. Archive redirects must stay on the HTTPS
+  release host allowlist.
 - **Trust:** `stable.json` contains the original manifest bytes and their Ed25519 signature in one response.
   The public key is compiled into the app (`UpdateConfig.publicKeyBase64`). The private key stays in the
   maintainer's keychain and never in this repository. An empty key switches the updater off.
-  Release assets retain the detached manifest and signature during the compatibility transition.
+  The release notes carry the signed envelope in an HTML comment. The owner dispatches deployment from protected
+  `main` after publishing. Actions validates the signature, release tag and published ZIP before Pages receives the
+  static feed. The workflow has no signing keys. Release assets retain the detached manifest and signature during the
+  compatibility transition.
 - **Policy:** a manifest is accepted only if its signature is valid, its version is strictly newer than the running
-  one (no rollback), the minimum macOS is met, and its URLs point into this repository's release path.
+  one (no rollback), the minimum macOS is met, and its URLs point into this repository's release path. A device that has
+  already verified a newer version rejects a replay of older metadata. A feed outage can delay detection of a release.
 - **Install (user level, never root, never the privileged helper):** download into a private cache folder, check the
   SHA-256 from the manifest, unpack, then require that the new bundle has our bundle ID, the announced version, and
   passes `SecStaticCodeCheckValidity` against the RUNNING app's designated requirement. For our self-signed
