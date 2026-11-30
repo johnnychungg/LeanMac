@@ -80,10 +80,6 @@ Scripts/package-dmg.sh build/LeanMac.app "$DMG"
 SHA="$(shasum -a 256 "$ZIP" | awk '{print $1}')"
 MINOS="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$PLIST")"
 
-# Include the unchanged bridge metadata for clients that use GitHub Latest.
-BRIDGE_DIR="dist/bridge-$VERSION"
-python3 Scripts/publish-update-feed.py bridge "$BRIDGE_DIR"
-
 # Keep the new manifest and signing key in private temporary files.
 umask 077
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/leanmac-release.XXXXXX")"
@@ -112,10 +108,10 @@ python3 Scripts/publish-update-feed.py verify dist/stable.json
 
 echo ""
 echo "Release $VERSION (build $NEW_BUILD) is ready in dist/:"
-ls -l "$DMG" "$ZIP" dist/stable.json "$BRIDGE_DIR/update.json" "$BRIDGE_DIR/update.json.sig"
+ls -l "$DMG" "$ZIP" dist/stable.json
 echo ""
 echo "Next steps (nothing has been committed or published):"
 echo "  1. Follow Docs/releasing.md. Edit the generated changelog and save the notes for this version to a separate file."
 echo "  2. Commit App/Bundle/Info.plist and Docs/CHANGELOG.md, then tag and push main and v$VERSION."
-echo "  3. Add the signed feed to the release notes and attach $DMG, $ZIP, and both assets from $BRIDGE_DIR."
+echo "  3. Add the signed feed to the release notes and attach $DMG and $ZIP."
 echo "  4. Publish with --latest and dispatch the update-feed workflow on main."

@@ -25,7 +25,7 @@ This release combines the improvements previously published in 1.2.3 and 1.2.4 w
 ### Compatibility and upgrade
 
 - Requires macOS 14 or later on Apple Silicon.
-- This is the bridge release for LeanMac 1.2.1 and earlier. Install 1.2.2 through the in-app updater, reopen LeanMac, then check for updates again.
+- This is the bridge release for LeanMac 1.2.1 and earlier. Install the 1.2.2 DMG manually, reopen LeanMac, then check for updates.
 - For manual installation, open the DMG and drag LeanMac to Applications.
 
 ## 1.2.1 - 2026-11-30
