@@ -522,3 +522,7 @@
 "Could not check old diagnostic reports" = "No se pudieron comprobar los informes de diagnóstico antiguos";
 "This is the same limit as System Settings → Battery. It works when LeanMac is closed." = "Es el mismo límite que en Ajustes del Sistema → Batería. Funciona con LeanMac cerrado.";
 "macOS did not apply the charge limit. Check Battery settings." = "macOS no aplicó el límite de carga. Revisa los ajustes de Batería.";
+"Hold around 70%%" = "Mantener cerca del 70%%";
+"Targets 68–72%% while awake. macOS takes over during sleep or when LeanMac quits." = "Mantiene el 68–72%% mientras el Mac está activo. macOS toma el control al entrar en reposo o al cerrar LeanMac.";
+"Set up charge helper" = "Configurar asistente de carga";
+"70%% hold paused. macOS is managing charging." = "Mantenimiento del 70%% pausado. macOS gestiona la carga.";

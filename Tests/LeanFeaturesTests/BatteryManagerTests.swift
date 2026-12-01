@@ -121,6 +121,79 @@ struct BatteryManagerTests {
     }
 }
 extension BatteryManagerTests {
+    @Test func chargeBandUsesBothThresholdsAndDoesNotOscillate() async {
+        guard BatteryManager.supportsSystemChargeLimit else { return }
+        let smc = FakeSMC(["CHIE": [0]])
+        let helper = FakeHelperGateway { command in
+            if command == .version { return ("HELPER_VERSION:\(PrivilegedHelper.requiredVersion)", 0) }
+            if command == .dischargeOn { smc.set("CHIE", [8]) }
+            if command == .dischargeOff { smc.set("CHIE", [0]) }
+            return ("OK", 0)
+        }
+        let ceiling = FakeChargeCeiling()
+        ceiling.isSupported = true
+        _ = ceiling.setLimit(80)
+        let reader = FakeBatteryReader(.snapshot(snapshot(level: 71)))
+        let manager = BatteryManager(services: .fake(reader: reader, smc: smc, helper: helper, ceiling: { ceiling }))
+        defer { manager.setLowChargeHold(false) }
+        let ready = await waitUntil { manager.isHelperInstalled }
+        guard ready else { Issue.record("Fake helper did not become ready"); return }
+
+        manager.setLowChargeHold(true)
+        #expect(!manager.isAdjustingChargeLimit)
+        #expect(!helper.commands.contains(.dischargeOn))
+
+        func sample(_ level: Int, pluggedIn: Bool, cableDetected: Bool = true) {
+            var reading = snapshot(level: level, plugged: pluggedIn, charging: pluggedIn)
+            reading.isAdapterPhysicallyConnected = pluggedIn
+            reading.adapterWatts = cableDetected ? 65 : nil
+            reader.result = .snapshot(reading)
+            manager.refreshBatteryInfo()
+            manager.evaluatePowerManagement()
+        }
+        sample(72, pluggedIn: true)
+        let disconnected = await waitUntil { smc.readKeyBytes("CHIE") == [8] }
+        #expect(disconnected)
+        sample(69, pluggedIn: false)
+        #expect(manager.isPowerCableConnected)
+        #expect(!helper.commands.contains(.dischargeOff))
+
+        sample(68, pluggedIn: false)
+        let restored = await waitUntil { !manager.isAdjustingChargeLimit && helper.commands.contains(.dischargeOff) }
+        #expect(restored)
+
+        sample(71, pluggedIn: true)
+        #expect(helper.commands.filter { $0 == .dischargeOn }.count == 1)
+        sample(72, pluggedIn: true)
+        let restarted = await waitUntil { helper.commands.filter { $0 == .dischargeOn }.count == 2 }
+        #expect(restarted)
+        sample(71, pluggedIn: false, cableDetected: false)
+        let unplugged = await waitUntil { !manager.isAdjustingChargeLimit }
+        #expect(unplugged)
+        #expect(helper.commands.filter { $0 == .dischargeOff }.count == 2)
+        #expect(ceiling.limits == [80])
+    }
+
+    @Test func chargeBandStopsRetryingWhenAdapterSwitchDoesNotHold() async {
+        guard BatteryManager.supportsSystemChargeLimit else { return }
+        let smc = FakeSMC(["CHIE": [0]])
+        let helper = FakeHelperGateway()
+        let ceiling = FakeChargeCeiling()
+        ceiling.isSupported = true
+        let reader = FakeBatteryReader(.snapshot(snapshot(level: 76)))
+        let manager = BatteryManager(services: .fake(reader: reader, smc: smc, helper: helper, ceiling: { ceiling }))
+        defer { manager.setLowChargeHold(false) }
+        let ready = await waitUntil { manager.isHelperInstalled }
+        guard ready else { Issue.record("Fake helper did not become ready"); return }
+
+        manager.setLowChargeHold(true)
+        let paused = await waitUntil { helper.commands.contains(.dischargeOff) && !manager.isAdjustingChargeLimit }
+        #expect(paused)
+        manager.evaluatePowerManagement()
+        #expect(helper.commands.filter { $0 == .dischargeOn }.count == 1)
+        #expect(manager.statusMessage == tr("70% hold paused. macOS is managing charging."))
+    }
+
     @Test func systemChargeLimitReadsAndWritesTheSameSetting() throws {
         guard BatteryManager.supportsSystemChargeLimit else { return }
         let ceiling = FakeChargeCeiling()

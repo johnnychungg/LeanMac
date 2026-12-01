@@ -525,3 +525,7 @@
 "Could not check old diagnostic reports" = "Không kiểm tra được báo cáo chẩn đoán cũ";
 "This is the same limit as System Settings → Battery. It works when LeanMac is closed." = "Đây là cùng giới hạn với Cài đặt hệ thống → Pin. Giới hạn vẫn hoạt động khi LeanMac đã đóng.";
 "macOS did not apply the charge limit. Check Battery settings." = "macOS chưa áp dụng giới hạn sạc. Hãy kiểm tra cài đặt Pin.";
+"Hold around 70%%" = "Giữ pin quanh 70%%";
+"Targets 68–72%% while awake. macOS takes over during sleep or when LeanMac quits." = "Giữ pin trong khoảng 68–72%% khi máy thức. macOS tiếp quản khi máy ngủ hoặc LeanMac thoát.";
+"Set up charge helper" = "Thiết lập trình hỗ trợ sạc";
+"70%% hold paused. macOS is managing charging." = "Đã tạm dừng giữ pin quanh 70%%. macOS đang quản lý sạc.";

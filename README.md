@@ -46,6 +46,7 @@ works with this release.
 
 ### 🔋 Battery
 - **Charge limit**: on supported Macs, LeanMac reads and changes the same 80–100% limit as **System Settings → Battery**. macOS keeps the setting when LeanMac closes and may occasionally charge to 100% to keep its battery-level estimate accurate. Macs without the system control can use LeanMac's helper-based limiter.
+- **Hold around 70%**: on Macs with adapter control, opt in under **Hardware → Battery**. LeanMac targets 68–72% while awake and returns control to macOS when the Mac sleeps or the app quits.
 - **Temporary 100 % top-up** for the days you need a full battery, then it locks again by itself.
 - **Battery calibration**, on demand or periodically.
 - Health, cycle count, battery temperature, adapter wattage and time remaining.

@@ -522,3 +522,7 @@
 "Could not check old diagnostic reports" = "古い診断レポートを確認できませんでした";
 "This is the same limit as System Settings → Battery. It works when LeanMac is closed." = "「システム設定」→「バッテリー」と同じ上限です。LeanMac を終了しても有効です。";
 "macOS did not apply the charge limit. Check Battery settings." = "macOS が充電上限を適用できませんでした。「バッテリー」の設定を確認してください。";
+"Hold around 70%%" = "70%% 前後を維持";
+"Targets 68–72%% while awake. macOS takes over during sleep or when LeanMac quits." = "Mac が起きている間は 68–72%% を目標にします。スリープ中や LeanMac の終了後は macOS が管理します。";
+"Set up charge helper" = "充電ヘルパーを設定";
+"70%% hold paused. macOS is managing charging." = "70%% の維持を一時停止しました。macOS が充電を管理しています。";

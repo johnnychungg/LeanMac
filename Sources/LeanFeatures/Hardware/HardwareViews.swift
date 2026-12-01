@@ -230,6 +230,27 @@ struct ChargeLockCard: View {
                         NSWorkspace.shared.open(url)
                     }
                 }
+                if batteryManager.supportsLowChargeHold || batteryManager.isLowChargeHoldEnabled {
+                    JDivider()
+                    JToggleRow(icon: "battery.75percent", title: tr("Hold around 70%"), isOn: Binding(
+                        get: { batteryManager.isLowChargeHoldEnabled },
+                        set: { batteryManager.setLowChargeHold($0) }
+                    ))
+                    .disabled(!batteryManager.isLowChargeHoldEnabled &&
+                              (!batteryManager.isHelperInstalled || batteryManager.isInstallingHelper))
+                    Text(tr("Targets 68–72% while awake. macOS takes over during sleep or when LeanMac quits."))
+                        .font(.caption).foregroundStyle(Pal.ink2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if !batteryManager.isHelperInstalled && batteryManager.supportsLowChargeHold {
+                        Button(tr("Set up charge helper")) { batteryManager.installHelper(enableChargeProtection: false) }
+                            .disabled(batteryManager.isInstallingHelper || batteryManager.isRemovingHelper)
+                    }
+                    if batteryManager.isLowChargeHoldEnabled {
+                        Text(batteryManager.statusMessage)
+                            .font(.caption).foregroundStyle(Pal.ink2)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
             } else {
             JToggleRow(
                 icon: "lock",
