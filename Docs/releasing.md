@@ -56,14 +56,25 @@ Use `## X.Y.Z - YYYY-MM-DD` as the changelog entry heading and its applicable ca
 ## 3. Sign off and publish
 
 1. Review the final plist and changelog. Verify the ZIP contains the expected version and build, verify the app's code signature against the previous release identity, and verify the manifest signature against the public key embedded in the app. Confirm the manifest SHA-256 matches the ZIP. Mount the DMG read-only and check its app, signature and Applications link.
-2. Commit the plist and changelog, create the annotated tag and push both refs. Save the reviewed GitHub notes from step 2 to a local file and set `NOTES_FILE` to its path. Include a direct DMG link at the top of the notes.
+2. Open a release PR for the plist and changelog, and merge it after the required checks pass. Then create the annotated tag on the resulting `main` commit. Save the reviewed GitHub notes from step 2 to a local file and set `NOTES_FILE` to its path. Include a direct DMG link at the top of the notes.
 
 ```bash
 VERSION=X.Y.Z
+git switch -c "codex/release-$VERSION"
 git add -- App/Bundle/Info.plist Docs/CHANGELOG.md
 git commit -m "Release $VERSION"
+git push --set-upstream origin "codex/release-$VERSION"
+gh pr create --base main --title "Release $VERSION" --body "Update the release version and changelog."
+```
+
+After the release PR merges:
+
+```bash
+git switch main
+git pull --ff-only origin main
+test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' App/Bundle/Info.plist)" = "$VERSION"
 git tag -a "v$VERSION" -m "LeanMac $VERSION"
-git push --atomic origin main "v$VERSION"
+git push origin "v$VERSION"
 gh release create "v$VERSION" "dist/LeanMac-$VERSION.dmg" "dist/LeanMac-$VERSION.zip" \
   dist/update.json dist/update.json.sig \
   --verify-tag --draft --title "LeanMac $VERSION" --notes-file "$NOTES_FILE"

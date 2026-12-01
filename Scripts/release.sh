@@ -104,6 +104,6 @@ ls -l "$DMG" "$ZIP" dist/update.json dist/update.json.sig
 echo ""
 echo "Next steps (nothing has been committed or published):"
 echo "  1. Follow Docs/releasing.md. Edit the generated changelog and save the notes for this version to a separate file."
-echo "  2. Commit App/Bundle/Info.plist and Docs/CHANGELOG.md, then tag and push main and v$VERSION."
+echo "  2. Open a release PR for App/Bundle/Info.plist and Docs/CHANGELOG.md. Tag the merged main commit v$VERSION."
 echo "  3. Attach $DMG, $ZIP, dist/update.json and dist/update.json.sig."
 echo "  4. Publish with --latest. Follow the one-time Pages migration step only for the transition release."
