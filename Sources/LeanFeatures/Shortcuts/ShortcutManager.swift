@@ -77,7 +77,7 @@ enum ShortcutAction: String, CaseIterable, Codable, Identifiable {
         let co: CGEventFlags = [.maskControl, .maskAlternate]
         let oc: CGEventFlags = [.maskAlternate, .maskCommand]
         switch self {
-        case .screenshot: return [.init(18, [.maskCommand, .maskShift]), .init(118, [])]
+        case .screenshot: return [.init(UInt16(kVK_ANSI_4), [.maskCommand, .maskShift]), .init(118, [])]
         case .switchWindows: return [.init(48, .maskCommand), .init(48, .maskAlternate)]
         case .leftHalf: return [.init(123, co)]
         case .rightHalf: return [.init(124, co)]
@@ -199,6 +199,8 @@ final class ShortcutManager: ObservableObject {
         if let data = defaults.data(forKey: Self.preferencesKey),
             let saved = try? JSONDecoder().decode([String: [ShortcutBinding]].self, from: data) {
             var candidate = loaded
+            let oldScreenshotDefaults = [ShortcutBinding(UInt16(kVK_ANSI_1), [.maskCommand, .maskShift]), .init(118, [])]
+            candidate.bindings[.screenshot] = oldScreenshotDefaults
             for action in ShortcutAction.allCases {
                 if let values = saved[action.rawValue], values.allSatisfy({ ShortcutConfiguration.invalidReason($0, action: action) == nil }) {
                     candidate.bindings[action] = values
@@ -219,6 +221,13 @@ final class ShortcutManager: ObservableObject {
                     candidate.bindings[.restoreWindow] = [restore]
                 }
             }
+            let screenshotDefaults = ShortcutAction.screenshot.defaults
+            var updatedScreenshot = false
+            if candidate.bindings[.screenshot] == oldScreenshotDefaults, let primary = screenshotDefaults.first,
+               candidate.conflict(for: primary, action: .screenshot, replacing: 0) == nil {
+                candidate.bindings[.screenshot] = screenshotDefaults
+                updatedScreenshot = true
+            }
             let valid = ShortcutAction.allCases.allSatisfy { action in
                 (candidate.bindings[action] ?? []).enumerated().allSatisfy {
                     candidate.conflict(for: $0.element, action: action, replacing: $0.offset) == nil
@@ -226,7 +235,7 @@ final class ShortcutManager: ObservableObject {
             }
             if valid {
                 loaded = candidate
-                if saved[ShortcutAction.restoreWindow.rawValue] == nil {
+                if updatedScreenshot || saved[ShortcutAction.restoreWindow.rawValue] == nil {
                     let updated = Dictionary(uniqueKeysWithValues: candidate.bindings.map { ($0.key.rawValue, $0.value) })
                     if let data = try? JSONEncoder().encode(updated) { defaults.set(data, forKey: Self.preferencesKey) }
                 }

@@ -506,3 +506,5 @@
 "LeanMac limit %@ %% while awake" = "Mac이 활성 상태일 때 LeanMac 한도 %@ %%";
 "Restoring adapter power" = "어댑터 전원 복구 중";
 "Selected %@ %% · Hardware limit %@ %%" = "선택 %@ %% · 하드웨어 한도 %@ %%";
+"macOS manages charging with the limit you choose in System Settings → Battery. That limit applies even when LeanMac is closed." = "macOS가 시스템 설정 → 배터리에서 선택한 한도에 따라 충전을 관리합니다. LeanMac을 종료해도 이 한도가 적용됩니다.";
+"LeanMac uses its helper to manage a 70%%, 80%%, or 90%% limit. Lowering the limit while plugged in uses the battery until it reaches the target. On Macs with an 80%% hardware minimum, LeanMac manages 70%% while it is open and the Mac is awake." = "LeanMac은 도우미를 사용하여 70%%, 80%% 또는 90%% 한도를 관리합니다. 전원을 연결한 상태에서 한도를 낮추면 목표에 도달할 때까지 배터리를 사용합니다. 하드웨어 최저 한도가 80%%인 Mac에서는 LeanMac이 실행 중이고 Mac이 깨어 있을 때 70%% 한도를 관리합니다.";

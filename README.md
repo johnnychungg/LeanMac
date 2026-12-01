@@ -25,7 +25,7 @@ Charge limit, window snapping, a better ⌘Tab, live system stats, screenshots a
 
 </div>
 
-The screenshots above show LeanMac 1.2.6.
+Tools shows LeanMac 1.3.1. Overview and Monitor show LeanMac 1.2.6.
 
 ## About LeanMac
 
@@ -40,6 +40,7 @@ are very welcome.
 
 Lower the charge limit in **Hardware → Battery** while plugged in. LeanMac shows the discharge status and restores
 adapter power when the battery reaches the selected limit. The existing LeanMac helper works with this release.
+The ⓘ buttons explain when macOS or LeanMac manages charging. Annotated screenshots now default to **⌘⇧4**.
 
 ## Features
 
@@ -54,7 +55,7 @@ adapter power when the battery reaches the selected limit. The existing LeanMac 
 ### 🧰 Tools
 - **Window snapping** with the keyboard: halves, corners, centre and maximize, plus **moving windows between displays**, either keeping the window size or scaling it to the destination display.
 - **Window switcher** on ⌘Tab: several rows with live thumbnails, grid navigation, quit or close from the switcher, and the option to show only windows on the current display.
-- **Annotated screenshots** (⇧⌘1): drag an area, draw with pen, highlighter and text, **pixelate** or cover sensitive areas with an **opaque redaction**, then copy to the clipboard or save to Downloads/Screenshots.
+- **Annotated screenshots** (⌘⇧4): drag an area, draw with pen, highlighter and text, **pixelate** or cover sensitive areas with an **opaque redaction**, then copy to the clipboard or save to Downloads/Screenshots. Existing custom shortcuts are preserved. If macOS still opens its own capture tool, disable **Save picture of selected area as a file** in System Settings → Keyboard → Keyboard Shortcuts → Screenshots.
 - **Finder cut and paste** (⌘X, ⌘V), which Finder never had.
 - **Keep awake** from 15 minutes to infinite, and an advanced **Reduce effects** option for turning off selected animations.
 - **Sleep Guard**: turns Bluetooth off when the lid closes and restores it on wake, so a sleeping Mac does not wake itself, and shows a report of the last sleep.

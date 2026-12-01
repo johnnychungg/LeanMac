@@ -2,6 +2,11 @@
 
 ## 1.3.1 - 2026-12-01
 
+### Changed
+
+- **Annotated screenshots.** The default shortcut is now ⌘⇧4. Existing custom bindings are preserved.
+- **Battery settings.** The ⓘ buttons in Hardware → Battery explain how the macOS and LeanMac charge limits work.
+
 ### Fixed
 
 - **Charge limit.** Lowering the limit in Hardware → Battery while plugged in now discharges the battery to the selected level and restores adapter power. The app shows progress while the battery drains.

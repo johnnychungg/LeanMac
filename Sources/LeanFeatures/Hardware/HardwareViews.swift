@@ -185,7 +185,8 @@ struct ChargeLockCard: View {
             if BatteryManager.supportsSystemChargeLimit {
                 JToggleRow(icon: "gearshape", title: tr("Use macOS charge limit"),
                            isOn: Binding(get: { batteryManager.followsSystemChargeLimit },
-                                         set: { batteryManager.setSystemChargeControl($0) }))
+                                         set: { batteryManager.setSystemChargeControl($0) }),
+                           trailing: AnyView(JInfoButton(text: tr("macOS manages charging with the limit you choose in System Settings → Battery. That limit applies even when LeanMac is closed."))))
                     .disabled(batteryManager.calibrationState != .idle)
             }
             if batteryManager.followsSystemChargeLimit {
@@ -208,7 +209,8 @@ struct ChargeLockCard: View {
                             batteryManager.isProtectionEnabled = newVal
                         }
                     }
-                )
+                ),
+                trailing: AnyView(JInfoButton(text: tr("LeanMac uses its helper to manage a 70%, 80%, or 90% limit. Lowering the limit while plugged in uses the battery until it reaches the target. On Macs with an 80% hardware minimum, LeanMac manages 70% while it is open and the Mac is awake.")))
             )
             if batteryManager.isProtectionEnabled {
                 JSegmented(items: ["70 %", "80 %", "90 %"], selection: Binding(

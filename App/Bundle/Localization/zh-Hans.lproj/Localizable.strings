@@ -506,3 +506,5 @@
 "LeanMac limit %@ %% while awake" = "Mac 唤醒时 LeanMac 上限为 %@ %%";
 "Restoring adapter power" = "正在恢复适配器供电";
 "Selected %@ %% · Hardware limit %@ %%" = "已选 %@ %% · 硬件上限 %@ %%";
+"macOS manages charging with the limit you choose in System Settings → Battery. That limit applies even when LeanMac is closed." = "macOS 根据您在系统设置 → 电池中选择的上限管理充电。退出 LeanMac 后，此上限仍然有效。";
+"LeanMac uses its helper to manage a 70%%, 80%%, or 90%% limit. Lowering the limit while plugged in uses the battery until it reaches the target. On Macs with an 80%% hardware minimum, LeanMac manages 70%% while it is open and the Mac is awake." = "LeanMac 使用辅助程序管理 70%%、80%% 或 90%% 的上限。在接入电源时降低上限，Mac 会改用电池，直至达到目标。对于硬件上限最低为 80%% 的 Mac，LeanMac 仅在应用运行且 Mac 处于唤醒状态时管理 70%% 上限。";
