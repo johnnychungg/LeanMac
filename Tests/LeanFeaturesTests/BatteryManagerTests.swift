@@ -146,15 +146,18 @@ extension BatteryManagerTests {
         #expect(started)
 
         var duringDischarge = snapshot(level: 75, plugged: false)
-        duringDischarge.isAdapterPhysicallyConnected = true
+        duringDischarge.isAdapterPhysicallyConnected = false
+        duringDischarge.adapterWatts = 65
         reader.result = .snapshot(duringDischarge)
         manager.refreshBatteryInfo()
         manager.evaluatePowerManagement()
         #expect(manager.isAdjustingChargeLimit)
+        #expect(manager.isPowerCableConnected)
         #expect(!helper.commands.contains(.dischargeOff))
 
         var stopReading = snapshot(level: unplugged ? 75 : 70, plugged: false)
-        stopReading.isAdapterPhysicallyConnected = !unplugged
+        stopReading.isAdapterPhysicallyConnected = false
+        stopReading.adapterWatts = unplugged ? nil : 65
         reader.result = .snapshot(stopReading)
         manager.refreshBatteryInfo()
         manager.evaluatePowerManagement()
@@ -164,7 +167,7 @@ extension BatteryManagerTests {
         #expect(finished)
     }
 
-    @Test func adapterFallbackUsesABandAfterReachingTheLimit() async {
+    @Test func adapterFallbackDoesNotStartAnotherCycleAfterReachingTheLimit() async {
         let helper = FakeHelperGateway()
         let smc = FakeSMC(["CHLT": [80, 5, 5]])
         let reader = FakeBatteryReader(.snapshot(snapshot(level: 70)))
@@ -176,19 +179,11 @@ extension BatteryManagerTests {
         manager.isProtectionEnabled = true
         manager.chargeLimit = 70
 
-        reader.result = .snapshot(snapshot(level: 71, charging: true))
+        reader.result = .snapshot(snapshot(level: 80, charging: true))
         manager.refreshBatteryInfo()
         manager.evaluatePowerManagement()
         #expect(!manager.isAdjustingChargeLimit)
-
-        reader.result = .snapshot(snapshot(level: 72, charging: true))
-        manager.refreshBatteryInfo()
-        manager.evaluatePowerManagement()
-        let started = await waitUntil { helper.commands.contains(.dischargeOn) }
-        #expect(started)
-        manager.isProtectionEnabled = false
-        let restored = await waitUntil { helper.commands.contains(.dischargeOff) }
-        #expect(restored)
+        #expect(!helper.commands.contains(.dischargeOn))
     }
 
     @Test func cancelRestoresAdapterWhenDischargeCommandIsInFlight() async {

@@ -210,7 +210,7 @@ struct ChargeLockCard: View {
                         }
                     }
                 ),
-                trailing: AnyView(JInfoButton(text: tr("LeanMac uses its helper to manage a 70%, 80%, or 90% limit. Lowering the limit while plugged in uses the battery until it reaches the target. On Macs with an 80% hardware minimum, LeanMac manages 70% while it is open and the Mac is awake.")))
+                trailing: AnyView(JInfoButton(text: tr("LeanMac uses its helper to manage a 70%, 80%, or 90% limit. Lowering the limit while plugged in uses the battery until it reaches the target. If the Mac cannot hold 70%, LeanMac drains to 70% once. The Mac may then charge to its built-in limit.")))
             )
             if batteryManager.isProtectionEnabled {
                 JSegmented(items: ["70 %", "80 %", "90 %"], selection: Binding(

@@ -71,7 +71,7 @@ struct OverviewTabView: View {
                     HStack {
                         Label(tr("Battery"), systemImage: "battery.75percent")
                         Spacer()
-                        Text(batteryManager.isPluggedIn ? tr("Plugged in") : tr("On battery"))
+                        Text(batteryManager.isPowerCableConnected ? tr("Plugged in") : tr("On battery"))
                     }.font(.caption)
                     HStack(alignment: .firstTextBaseline) {
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
