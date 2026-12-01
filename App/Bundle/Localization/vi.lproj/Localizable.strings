@@ -519,3 +519,4 @@
 "Memory pressure" = "Áp lực bộ nhớ";
 "Warning" = "Cảnh báo";
 "Critical" = "Nghiêm trọng";
+"Estimated as 100%% minus macOS system-wide available memory. Color follows the macOS pressure status." = "Ước tính bằng 100%% trừ tỷ lệ bộ nhớ khả dụng của toàn hệ thống. Màu biểu thị trạng thái áp lực bộ nhớ của macOS.";

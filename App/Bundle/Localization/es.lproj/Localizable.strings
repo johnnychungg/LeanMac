@@ -516,3 +516,4 @@
 "Memory pressure" = "Presión de memoria";
 "Warning" = "Advertencia";
 "Critical" = "Crítica";
+"Estimated as 100%% minus macOS system-wide available memory. Color follows the macOS pressure status." = "Se estima restando del 100%% la memoria disponible en todo el sistema. El color sigue el estado de presión de macOS.";

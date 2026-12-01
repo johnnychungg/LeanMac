@@ -82,6 +82,16 @@ struct MemoryStatsTests {
         #expect(MemoryPressure(sysctlLevel: 2) == .warning)
         #expect(MemoryPressure(sysctlLevel: 4) == .critical)
     }
+    @Test func pressureEstimateComplementsAvailableMemoryWithoutChangingSeverity() {
+        let sample = MemoryPressureSample(level: .normal, availablePercent: 50)
+        #expect(sample.estimatedPercent == 50)
+        #expect(sample.level == .normal)
+        #expect(MemoryPressureSample(level: .critical, availablePercent: 0).estimatedPercent == 100)
+        #expect(MemoryPressureSample(level: nil, availablePercent: 100).estimatedPercent == 0)
+        for unavailable in [nil, -1, 101] {
+            #expect(MemoryPressureSample(level: .warning, availablePercent: unavailable).estimatedPercent == nil)
+        }
+    }
 }
 
 @Suite("NetRate")

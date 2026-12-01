@@ -48,11 +48,18 @@ package struct MachSystemSampler: SystemSampling {
         return resultCores
     }
 
-    package func memoryPressure() -> MemoryPressure? {
-        var level: Int32 = 1
+    package func memoryPressure() -> MemoryPressureSample? {
+        let level = readMemoryStatus("kern.memorystatus_vm_pressure_level").flatMap(MemoryPressure.init(rawValue:))
+        let available = readMemoryStatus("kern.memorystatus_level")
+        guard level != nil || available != nil else { return nil }
+        return MemoryPressureSample(level: level, availablePercent: available)
+    }
+
+    private func readMemoryStatus(_ key: String) -> Int? {
+        var value: Int32 = 0
         var size = MemoryLayout<Int32>.size
-        guard sysctlbyname("kern.memorystatus_vm_pressure_level", &level, &size, nil, 0) == 0 else { return nil }
-        return MemoryPressure(rawValue: Int(level))
+        guard sysctlbyname(key, &value, &size, nil, 0) == 0, size == MemoryLayout<Int32>.size else { return nil }
+        return Int(value)
     }
 
     package func gpuUtilization() -> Double? {

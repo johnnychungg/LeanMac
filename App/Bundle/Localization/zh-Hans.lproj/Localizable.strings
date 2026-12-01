@@ -516,3 +516,4 @@
 "Memory pressure" = "内存压力";
 "Warning" = "警告";
 "Critical" = "严重";
+"Estimated as 100%% minus macOS system-wide available memory. Color follows the macOS pressure status." = "估算值为 100%% 减去 macOS 全系统的可用内存百分比。颜色跟随 macOS 的内存压力状态。";

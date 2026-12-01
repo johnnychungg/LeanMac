@@ -44,14 +44,11 @@ struct OverviewTabView: View {
         .buttonStyle(.plain)
     }
 
-    private func metric(_ title: String, _ value: String, _ level: MonLevel?, thermal: Bool = false,
-                        showsStatus: Bool = true) -> some View {
+    private func metric(_ title: String, _ value: String, _ level: MonLevel?, status: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).foregroundStyle(Pal.ink2)
             Text(value).font(.headline).monospacedDigit()
-            if showsStatus, value != "–", let level {
-                Text(thermal ? level.temperatureLabel : level.usageLabel)
-            }
+            if let status { Text(status).foregroundStyle(level?.color ?? Pal.ink2) }
         }
         .font(.caption).foregroundStyle(value == "–" ? Pal.ink3 : (level?.color ?? Pal.ink2))
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -124,10 +121,12 @@ struct OverviewTabView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(tr("Monitor")).font(.headline)
                     HStack(alignment: .top) {
-                        metric("CPU", monitor.cpuSampleAvailable ? pct(monitor.cpuUsagePercent) : "–", MonLevel.percent(monitor.cpuUsagePercent))
-                        metric("RAM", monitor.memoryPressure?.displayLabel ?? "–", MonLevel.pressure(monitor.memoryPressure),
-                               showsStatus: false).help(tr("Memory pressure"))
-                        metric(tr("Temperature"), temp(thermalManager.displayTemp), MonLevel.temp(thermalManager.displayTemp), thermal: true)
+                        let cpuLevel = monitor.cpuSampleAvailable ? MonLevel.percent(monitor.cpuUsagePercent) : nil
+                        let temperatureLevel = thermalManager.displayTemp > 0 ? MonLevel.temp(thermalManager.displayTemp) : nil
+                        metric("CPU", monitor.cpuSampleAvailable ? pct(monitor.cpuUsagePercent) : "–", cpuLevel, status: cpuLevel?.usageLabel)
+                        metric("RAM", monitor.memoryPressurePercentLabel ?? "–", MonLevel.pressure(monitor.memoryPressure),
+                               status: monitor.memoryPressure?.displayLabel).help(MemoryPressure.percentageHelp)
+                        metric(tr("Temperature"), temp(thermalManager.displayTemp), temperatureLevel, status: temperatureLevel?.temperatureLabel)
                     }
                 }
             }.onAppear { monitor.beginPreview() }.onDisappear { monitor.endPreview() }

@@ -66,7 +66,9 @@ public final class SystemMonitorManager: ObservableObject {
     }
     private var prevNet: [String: (rx: UInt32, tx: UInt32)] = [:]
     private var prevNetDate: Date?
-    @Published public private(set) var memoryPressure: MemoryPressure?
+    @Published private var memoryPressureSample: MemoryPressureSample?
+    public var memoryPressure: MemoryPressure? { memoryPressureSample?.level }
+    var memoryPressurePercentLabel: String? { memoryPressureSample?.estimatedPercent.map { "≈\($0) %" } }
     @Published public private(set) var cpuSampleAvailable = false
     @Published public private(set) var gpuSampleAvailable = false
     @Published public private(set) var gpuUsagePercent: Double = 0.0
@@ -156,8 +158,8 @@ public final class SystemMonitorManager: ObservableObject {
         if wantsCPU && cpuSampleAvailable {
             parts.append("CPU \(Int(cpuUsagePercent.rounded())) %")
         }
-        if wantsRAM, let memoryPressure {
-            parts.append("RAM \(memoryPressure.displayLabel)")
+        if wantsRAM, let reading = memoryPressurePercentLabel ?? memoryPressure?.displayLabel {
+            parts.append("RAM \(reading)")
         }
         if wantsGPU && gpuSampleAvailable {
             let gpu = Int(gpuUsagePercent.rounded())
@@ -232,7 +234,7 @@ public final class SystemMonitorManager: ObservableObject {
             prevSystemCoreTicks = cores
         }
         if wantsRAM || isPreviewing {
-            self.memoryPressure = SystemSamplingServices.current.memoryPressure()
+            memoryPressureSample = SystemSamplingServices.current.memoryPressure()
         }
 
         if wantsNetwork || isPreviewing {
@@ -314,6 +316,10 @@ public final class SystemMonitorManager: ObservableObject {
 }
 
 extension MemoryPressure {
+    static var percentageHelp: String {
+        tr("Estimated as 100% minus macOS system-wide available memory. Color follows the macOS pressure status.")
+    }
+
     var displayLabel: String {
         switch self {
         case .normal: return tr("Normal")

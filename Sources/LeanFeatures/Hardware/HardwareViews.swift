@@ -619,8 +619,9 @@ struct ThermalView: View {
                    secondary: t(thermalManager.cpuAvgTemp), secondaryLevel: MonLevel.temp(thermalManager.cpuAvgTemp),
                    status: cpuLevel?.usageLabel)
             JDivider().padding(.leading, 38)
-            MonRow(icon: "memorychip", title: tr("Memory pressure"), value: monitor.memoryPressure?.displayLabel ?? "–",
-                   valueLevel: memoryLevel)
+            MonRow(icon: "memorychip", title: tr("Memory pressure"), value: monitor.memoryPressurePercentLabel ?? "–",
+                   valueLevel: memoryLevel, status: monitor.memoryPressure?.displayLabel)
+                .help(MemoryPressure.percentageHelp)
             JDivider().padding(.leading, 38)
             MonRow(icon: "display", title: "GPU", value: monitor.gpuSampleAvailable ? pct(monitor.gpuUsagePercent) : "–",
                    valueLevel: gpuLevel, secondary: t(thermalManager.gpuAvgTemp),

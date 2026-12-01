@@ -516,3 +516,4 @@
 "Memory pressure" = "メモリプレッシャー";
 "Warning" = "警告";
 "Critical" = "危険";
+"Estimated as 100%% minus macOS system-wide available memory. Color follows the macOS pressure status." = "100%% から macOS 全体で利用可能なメモリの割合を引いた推定値です。色は macOS のメモリプレッシャー状態を示します。";
