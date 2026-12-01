@@ -8,7 +8,7 @@ LeanMac runs as the logged-in user. Its only network code is the update check (s
 
 - `/Library/PrivilegedHelperTools/com.local.leanmac.power` and `.smc`, invoked through a sudoers rule (`/etc/sudoers.d/leanmac_power`) limited to a single user.
 - Arguments reach the helper only through the typed `HelperCommand` (charge limit is clamped to 20...100). `PrivilegedHelper.sudoCommand` is the single place a sudo line is built; `Scripts/check-architecture.sh` and the unit tests enforce this.
-- RAM cleanup uses an argument-free helper verb that runs the fixed system executable `/usr/sbin/purge`. The app invokes it only from the RAM cleanup action.
+- Helper v3 includes an argument-free memory-cache verb for the fixed system executable `/usr/sbin/purge`.
 - Installation is explicit and user-initiated (`install-helper.sh`). The privileged payload (`smc`, `leanmac-power`, `install-helper.sh`) is read into memory by the app and passed inline (base64) inside the administrator-prompt command, then unpacked by root into a fresh `mktemp -d`; no user-writable staging folder exists, so it cannot be swapped between check and use. This closes the race against an unmodified app; a same-user attacker who rewrites the user-owned app bundle before install remains out of scope; a version check (`requiredVersion`) forces reinstall after helper changes.
 
 Out of scope: an attacker who already has code execution as the same user, or root.

@@ -133,12 +133,18 @@ extension BatteryManagerTests {
         let ceiling = FakeChargeCeiling()
         ceiling.isSupported = true
         _ = ceiling.setLimit(80)
-        let reader = FakeBatteryReader(.snapshot(snapshot(level: 71)))
+        let reader = FakeBatteryReader(.snapshot(snapshot(level: 61)))
         let manager = BatteryManager(services: .fake(reader: reader, smc: smc, helper: helper, ceiling: { ceiling }))
         defer { manager.setLowChargeHold(false) }
         let ready = await waitUntil { manager.isHelperInstalled }
         guard ready else { Issue.record("Fake helper did not become ready"); return }
 
+        for target in [50, 55, 65, 70, 60] {
+            manager.setLowChargeTarget(target)
+            #expect(manager.lowChargeBand == (target - 2)...(target + 2))
+        }
+        manager.setLowChargeTarget(56)
+        #expect(manager.lowChargeTarget == 60)
         manager.setLowChargeHold(true)
         #expect(!manager.isAdjustingChargeLimit)
         #expect(!helper.commands.contains(.dischargeOn))
@@ -151,23 +157,23 @@ extension BatteryManagerTests {
             manager.refreshBatteryInfo()
             manager.evaluatePowerManagement()
         }
-        sample(72, pluggedIn: true)
+        sample(62, pluggedIn: true)
         let disconnected = await waitUntil { smc.readKeyBytes("CHIE") == [8] }
         #expect(disconnected)
-        sample(69, pluggedIn: false)
+        sample(59, pluggedIn: false)
         #expect(manager.isPowerCableConnected)
         #expect(!helper.commands.contains(.dischargeOff))
 
-        sample(68, pluggedIn: false)
+        sample(58, pluggedIn: false)
         let restored = await waitUntil { !manager.isAdjustingChargeLimit && helper.commands.contains(.dischargeOff) }
         #expect(restored)
 
-        sample(71, pluggedIn: true)
+        sample(61, pluggedIn: true)
         #expect(helper.commands.filter { $0 == .dischargeOn }.count == 1)
-        sample(72, pluggedIn: true)
+        sample(62, pluggedIn: true)
         let restarted = await waitUntil { helper.commands.filter { $0 == .dischargeOn }.count == 2 }
         #expect(restarted)
-        sample(71, pluggedIn: false, cableDetected: false)
+        sample(61, pluggedIn: false, cableDetected: false)
         let unplugged = await waitUntil { !manager.isAdjustingChargeLimit }
         #expect(unplugged)
         #expect(helper.commands.filter { $0 == .dischargeOff }.count == 2)
@@ -186,12 +192,13 @@ extension BatteryManagerTests {
         let ready = await waitUntil { manager.isHelperInstalled }
         guard ready else { Issue.record("Fake helper did not become ready"); return }
 
+        manager.setLowChargeTarget(70)
         manager.setLowChargeHold(true)
         let paused = await waitUntil { helper.commands.contains(.dischargeOff) && !manager.isAdjustingChargeLimit }
         #expect(paused)
         manager.evaluatePowerManagement()
         #expect(helper.commands.filter { $0 == .dischargeOn }.count == 1)
-        #expect(manager.statusMessage == tr("70% hold paused. macOS is managing charging."))
+        #expect(manager.statusMessage == tr("\(70) % hold paused. macOS is managing charging."))
     }
 
     @Test func systemChargeLimitReadsAndWritesTheSameSetting() throws {

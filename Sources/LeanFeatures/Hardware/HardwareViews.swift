@@ -225,20 +225,21 @@ struct ChargeLockCard: View {
                         .font(.caption).foregroundStyle(Pal.warn)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Button(tr("Open Battery settings")) {
-                    if let url = URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension") {
-                        NSWorkspace.shared.open(url)
-                    }
-                }
                 if batteryManager.supportsLowChargeHold || batteryManager.isLowChargeHoldEnabled {
                     JDivider()
-                    JToggleRow(icon: "battery.75percent", title: tr("Hold around 70%"), isOn: Binding(
+                    JToggleRow(icon: "battery.75percent", title: tr("Hold around a level"), isOn: Binding(
                         get: { batteryManager.isLowChargeHoldEnabled },
                         set: { batteryManager.setLowChargeHold($0) }
                     ))
                     .disabled(!batteryManager.isLowChargeHoldEnabled &&
                               (!batteryManager.isHelperInstalled || batteryManager.isInstallingHelper))
-                    Text(tr("Targets 68–72% while awake. macOS takes over during sleep or when LeanMac quits."))
+                    let targets = BatteryManager.lowChargeTargets
+                    JSegmented(items: targets.map { "\($0) %" }, selection: Binding(
+                        get: { targets.firstIndex(of: batteryManager.lowChargeTarget) ?? targets.count - 1 },
+                        set: { batteryManager.setLowChargeTarget(targets[$0]) }
+                    ))
+                    let band = batteryManager.lowChargeBand
+                    Text(tr("Targets \(band.lowerBound)–\(band.upperBound) % while awake. macOS takes over during sleep or when LeanMac quits."))
                         .font(.caption).foregroundStyle(Pal.ink2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if !batteryManager.isHelperInstalled && batteryManager.supportsLowChargeHold {

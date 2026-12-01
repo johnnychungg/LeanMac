@@ -46,7 +46,7 @@ works with this release.
 
 ### 🔋 Battery
 - **Charge limit**: on supported Macs, LeanMac reads and changes the same 80–100% limit as **System Settings → Battery**. macOS keeps the setting when LeanMac closes and may occasionally charge to 100% to keep its battery-level estimate accurate. Macs without the system control can use LeanMac's helper-based limiter.
-- **Hold around 70%**: on Macs with adapter control, opt in under **Hardware → Battery**. LeanMac targets 68–72% while awake and returns control to macOS when the Mac sleeps or the app quits.
+- **Hold around a level**: on Macs with adapter control, opt in under **Hardware → Battery** and choose 50–70% in 5-point steps. LeanMac targets within two percentage points of the selected level while awake and returns control to macOS when the Mac sleeps or the app quits.
 - **Temporary 100 % top-up** for the days you need a full battery, then it locks again by itself.
 - **Battery calibration**, on demand or periodically.
 - Health, cycle count, battery temperature, adapter wattage and time remaining.
@@ -60,7 +60,6 @@ works with this release.
 - **Annotated screenshots** (⌘⇧4): drag an area, draw with pen, highlighter and text, **pixelate** or cover sensitive areas with an **opaque redaction**, then copy to the clipboard or save to Downloads/Screenshots. Existing custom shortcuts are preserved. If macOS still opens its own capture tool, disable **Save picture of selected area as a file** in System Settings → Keyboard → Keyboard Shortcuts → Screenshots.
 - **Finder cut and paste** (⌘X, ⌘V), which Finder never had.
 - **Keep awake** from 15 minutes to infinite, and an advanced **Reduce effects** option for turning off selected animations.
-- **Optimize Mac** in **Overview** moves user diagnostic reports older than 30 days to the Trash and clears the RAM file cache in one pass. RAM cleanup keeps apps open and uses the LeanMac helper after a one-time administrator approval.
 - **Sleep Guard**: turns Bluetooth off when the lid closes and restores it on wake, so a sleeping Mac does not wake itself, and shows a report of the last sleep.
 - **Startup items and processes**: manage LeanMac launch at login and Launch Agents, open macOS Login Items, and see which apps use the most energy.
 - **Customizable shortcuts**: change, add or disable any key combination, with warnings when one clashes with a macOS shortcut or another LeanMac action.

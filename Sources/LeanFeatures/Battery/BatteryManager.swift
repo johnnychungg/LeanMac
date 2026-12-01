@@ -42,9 +42,12 @@ public class BatteryManager: ObservableObject {
     @Published public private(set) var systemChargeLimitChangeFailed = false
     static let systemChargeLimits = [80, 85, 90, 95, 100]
     public var followsSystemChargeLimit: Bool { Self.supportsSystemChargeLimit && ceiling.isSupported }
-    static let lowChargeBand = 68...72
+    static let lowChargeTargets = [50, 55, 60, 65, 70]
     private static let lowChargeHoldKey = "battery_hold_around_70"
+    private static let lowChargeTargetKey = "battery_low_charge_target"
     @Published private(set) var isLowChargeHoldEnabled = false
+    @Published private(set) var lowChargeTarget = 70
+    var lowChargeBand: ClosedRange<Int> { (lowChargeTarget - 2)...(lowChargeTarget + 2) }
     var supportsLowChargeHold: Bool { followsSystemChargeLimit && services.smc.readKeyBytes("CHIE")?.count == 1 }
     @Published public private(set) var chargeHistory: [BatteryHistoryEntry] = []
     private var lastChargeCommandFailed = false
@@ -78,6 +81,16 @@ public class BatteryManager: ObservableObject {
         isLowChargeHoldEnabled = enabled
         UserDefaults.standard.set(enabled, forKey: Self.lowChargeHoldKey)
         if enabled { drainFailed = false }
+        refreshBatteryInfo()
+        evaluatePowerManagement()
+        syncPollingTimer()
+        updateAppNapProtection()
+    }
+
+    func setLowChargeTarget(_ target: Int) {
+        guard Self.lowChargeTargets.contains(target), target != lowChargeTarget else { return }
+        lowChargeTarget = target
+        UserDefaults.standard.set(target, forKey: Self.lowChargeTargetKey)
         refreshBatteryInfo()
         evaluatePowerManagement()
         syncPollingTimer()
@@ -375,6 +388,8 @@ public class BatteryManager: ObservableObject {
 
         self.isTopUpActive = UserDefaults.standard.bool(forKey: "battery_top_up_active")
         isLowChargeHoldEnabled = UserDefaults.standard.bool(forKey: Self.lowChargeHoldKey)
+        let savedLowTarget = UserDefaults.standard.integer(forKey: Self.lowChargeTargetKey)
+        if Self.lowChargeTargets.contains(savedLowTarget) { lowChargeTarget = savedLowTarget }
         drainRequested = isProtectionEnabled && chargeLimit < 80 && !isTopUpActive
         chargeHistory = UserDefaults.standard.data(forKey: historyKey)
             .flatMap { try? JSONDecoder().decode([BatteryHistoryEntry].self, from: $0) }
@@ -846,7 +861,7 @@ public class BatteryManager: ObservableObject {
         let enabled = hasBattery && !systemAsleep && !isRemovingHelper && calibrationState == .idle &&
             (holding ? isHelperInstalled && !drainFailed && supportsLowChargeHold
                      : !followsSystemChargeLimit && isProtectionEnabled && !isTopUpActive)
-        let target = holding ? Self.lowChargeBand.lowerBound : chargeLimit
+        let target = holding ? lowChargeBand.lowerBound : chargeLimit
         if isDrainingToChargeLimit {
             if holding && (level == nil || (adapterDisabledByApp && !adapterCommandInFlight &&
                 services.smc.readKeyBytes("CHIE") != [0x08])) {
@@ -868,7 +883,7 @@ public class BatteryManager: ObservableObject {
         }
         guard enabled, isPluggedIn, isAdapterPhysicallyConnected != false, let level else { return false }
         if !holding && level <= target { drainRequested = false }
-        let shouldStart = holding ? level >= Self.lowChargeBand.upperBound : drainRequested && level > target
+        let shouldStart = holding ? level >= lowChargeBand.upperBound : drainRequested && level > target
         if isHelperInstalled, !adapterCommandInFlight, !drainFailed,
            shouldStart {
             drainRequested = false
@@ -932,7 +947,7 @@ public class BatteryManager: ObservableObject {
         if followsSystemChargeLimit {
             recordChargeHistory()
             if isLowChargeHoldEnabled && (drainFailed || !isHelperInstalled || !supportsLowChargeHold) {
-                setIfChanged(&statusMessage, tr("70% hold paused. macOS is managing charging."))
+                setIfChanged(&statusMessage, tr("\(lowChargeTarget) % hold paused. macOS is managing charging."))
             } else {
                 setIfChanged(&statusMessage, isPluggedIn ? (isCharging ? tr("Charging") : tr("Not charging")) : tr("On battery"))
             }
