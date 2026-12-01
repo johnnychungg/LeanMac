@@ -431,11 +431,11 @@ enum MonLevel {
         return value >= ThermalManager.warmThreshold ? .warn : .normal
     }
 
-    static func pressure(_ value: MemoryPressure?, usedPercent: Double) -> MonLevel? {
+    static func pressure(_ value: MemoryPressure?) -> MonLevel? {
         switch value {
         case nil: return nil
         case .normal: return .normal
-        case .warning: return usedPercent >= 90 ? .elevated : .warn
+        case .warning: return .warn
         case .critical: return .danger
         }
     }
@@ -612,16 +612,15 @@ struct ThermalView: View {
 
         let cpuLevel = monitor.cpuSampleAvailable ? MonLevel.percent(monitor.cpuUsagePercent) : nil
         let gpuLevel = monitor.gpuSampleAvailable ? MonLevel.percent(monitor.gpuUsagePercent) : nil
-        let memoryLevel = monitor.memoryStats.flatMap { MonLevel.pressure(monitor.memoryPressure, usedPercent: $0.usedPercent) }
+        let memoryLevel = MonLevel.pressure(monitor.memoryPressure)
         let batteryLevel = battery.hasBattery ? MonLevel.charge(battery.currentLevel) : nil
         VStack(spacing: 0) {
             MonRow(icon: "cpu", title: "CPU", value: monitor.cpuSampleAvailable ? pct(monitor.cpuUsagePercent) : "–", valueLevel: cpuLevel,
                    secondary: t(thermalManager.cpuAvgTemp), secondaryLevel: MonLevel.temp(thermalManager.cpuAvgTemp),
                    status: cpuLevel?.usageLabel)
             JDivider().padding(.leading, 38)
-            MonRow(icon: "memorychip", title: "RAM", value: monitor.memoryStats == nil ? "–" : pct(monitor.ramUsagePercent),
-                   valueLevel: memoryLevel, secondary: monitor.memoryStats?.summary ?? "–", secondaryLevel: memoryLevel,
-                   status: memoryLevel?.usageLabel)
+            MonRow(icon: "memorychip", title: tr("Memory pressure"), value: monitor.memoryPressure?.displayLabel ?? "–",
+                   valueLevel: memoryLevel)
             JDivider().padding(.leading, 38)
             MonRow(icon: "display", title: "GPU", value: monitor.gpuSampleAvailable ? pct(monitor.gpuUsagePercent) : "–",
                    valueLevel: gpuLevel, secondary: t(thermalManager.gpuAvgTemp),
@@ -659,7 +658,7 @@ struct ThermalView: View {
             VStack(spacing: 0) {
                 menuBarToggle("CPU", icon: "cpu", isOn: $monitor.showCPUMenuBar)
                 JDivider()
-                menuBarToggle("RAM", icon: "memorychip", isOn: $monitor.showRAMMenuBar)
+                menuBarToggle(tr("Memory pressure"), icon: "memorychip", isOn: $monitor.showRAMMenuBar)
                 if monitor.hasGPU {
                     JDivider()
                     menuBarToggle("GPU", icon: "display", isOn: $monitor.showGPUMenuBar)

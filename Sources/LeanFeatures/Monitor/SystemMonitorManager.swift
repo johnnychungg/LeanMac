@@ -9,7 +9,7 @@ import LeanDomain
 import AppKit
 import Darwin
 
-/// Tracks CPU %, RAM % and GPU % (when the device supports it) with plain Mach and IOKit calls (no shell/Process).
+/// Tracks CPU, GPU and macOS memory pressure in process.
 /// The polling timer only runs while at least one menu bar option is on, to keep idle CPU at 0%.
 @MainActor
 public final class SystemMonitorManager: ObservableObject {
@@ -59,8 +59,6 @@ public final class SystemMonitorManager: ObservableObject {
     }
 
     @Published public private(set) var cpuUsagePercent: Double = 0.0
-    @Published public private(set) var ramUsagePercent: Double = 0.0
-    @Published public private(set) var memoryStats: MemoryStats? = nil
     @Published public private(set) var netDownBps: Double = 0
     @Published public private(set) var netUpBps: Double = 0
     @Published public var showNetMenuBar: Bool = UserDefaults.standard.bool(forKey: "show_menubar_net") {
@@ -158,8 +156,8 @@ public final class SystemMonitorManager: ObservableObject {
         if wantsCPU && cpuSampleAvailable {
             parts.append("CPU \(Int(cpuUsagePercent.rounded())) %")
         }
-        if wantsRAM && memoryStats != nil {
-            parts.append("RAM \(Int(ramUsagePercent.rounded())) %")
+        if wantsRAM, let memoryPressure {
+            parts.append("RAM \(memoryPressure.displayLabel)")
         }
         if wantsGPU && gpuSampleAvailable {
             let gpu = Int(gpuUsagePercent.rounded())
@@ -234,11 +232,6 @@ public final class SystemMonitorManager: ObservableObject {
             prevSystemCoreTicks = cores
         }
         if wantsRAM || isPreviewing {
-            let measured = SystemSamplingServices.current.memory()
-            self.memoryStats = measured
-            if let m = measured {
-                self.ramUsagePercent = m.usedPercent
-            }
             self.memoryPressure = SystemSamplingServices.current.memoryPressure()
         }
 
@@ -318,4 +311,14 @@ public final class SystemMonitorManager: ObservableObject {
     }
 
 
+}
+
+extension MemoryPressure {
+    var displayLabel: String {
+        switch self {
+        case .normal: return tr("Normal")
+        case .warning: return tr("Warning")
+        case .critical: return tr("Critical")
+        }
+    }
 }

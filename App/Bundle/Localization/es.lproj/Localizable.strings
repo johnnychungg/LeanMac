@@ -513,3 +513,6 @@
 "Hold around a level" = "Mantener cerca de un nivel";
 "Targets %@–%@ %% while awake. macOS takes over during sleep or when LeanMac quits." = "Mantiene el %@–%@ %% mientras el Mac está activo. macOS toma el control al entrar en reposo o al cerrar LeanMac.";
 "%@ %% hold paused. macOS is managing charging." = "Mantenimiento del %@ %% pausado. macOS gestiona la carga.";
+"Memory pressure" = "Presión de memoria";
+"Warning" = "Advertencia";
+"Critical" = "Crítica";

@@ -513,3 +513,6 @@
 "Hold around a level" = "지정한 수준 안팎 유지";
 "Targets %@–%@ %% while awake. macOS takes over during sleep or when LeanMac quits." = "Mac이 깨어 있는 동안 %@–%@ %%를 목표로 유지합니다. 잠자기 중이거나 LeanMac이 종료되면 macOS가 관리합니다.";
 "%@ %% hold paused. macOS is managing charging." = "%@ %% 유지가 일시 중지되었습니다. macOS가 충전을 관리합니다.";
+"Memory pressure" = "메모리 압력";
+"Warning" = "경고";
+"Critical" = "위험";

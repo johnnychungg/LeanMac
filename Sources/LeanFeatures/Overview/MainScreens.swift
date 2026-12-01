@@ -44,11 +44,12 @@ struct OverviewTabView: View {
         .buttonStyle(.plain)
     }
 
-    private func metric(_ title: String, _ value: String, _ level: MonLevel?, thermal: Bool = false) -> some View {
+    private func metric(_ title: String, _ value: String, _ level: MonLevel?, thermal: Bool = false,
+                        showsStatus: Bool = true) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).foregroundStyle(Pal.ink2)
             Text(value).font(.headline).monospacedDigit()
-            if value != "–", let level {
+            if showsStatus, value != "–", let level {
                 Text(thermal ? level.temperatureLabel : level.usageLabel)
             }
         }
@@ -122,9 +123,10 @@ struct OverviewTabView: View {
             linkCard({ go(1, sub: 2) }) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(tr("Monitor")).font(.headline)
-                    HStack {
+                    HStack(alignment: .top) {
                         metric("CPU", monitor.cpuSampleAvailable ? pct(monitor.cpuUsagePercent) : "–", MonLevel.percent(monitor.cpuUsagePercent))
-                        metric("RAM", monitor.memoryStats == nil ? "–" : pct(monitor.ramUsagePercent), MonLevel.pressure(monitor.memoryPressure, usedPercent: monitor.ramUsagePercent))
+                        metric("RAM", monitor.memoryPressure?.displayLabel ?? "–", MonLevel.pressure(monitor.memoryPressure),
+                               showsStatus: false).help(tr("Memory pressure"))
                         metric(tr("Temperature"), temp(thermalManager.displayTemp), MonLevel.temp(thermalManager.displayTemp), thermal: true)
                     }
                 }

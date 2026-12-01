@@ -30,11 +30,11 @@ extension ScreenshotAnnotationTests {
         #expect(ShortcutBinding(120, [.maskCommand, .maskAlternate]).cursorBrightnessDirection == nil)
     }
 
-    @Test func ramSeverityCombinesUsageWithSystemPressure() {
-        #expect(MonLevel.pressure(.normal, usedPercent: 95) == .normal)
-        #expect(MonLevel.pressure(.warning, usedPercent: 89.9) == .warn)
-        #expect(MonLevel.pressure(.warning, usedPercent: 90) == .elevated)
-        #expect(MonLevel.pressure(.critical, usedPercent: 75) == .danger)
+    @Test func ramSeverityFollowsSystemPressure() {
+        #expect(MonLevel.pressure(nil) == nil)
+        #expect(MonLevel.pressure(.normal) == .normal)
+        #expect(MonLevel.pressure(.warning) == .warn)
+        #expect(MonLevel.pressure(.critical) == .danger)
     }
     @Test func switchingReverseAndConflictReservation() {
         var config = ShortcutConfiguration()
