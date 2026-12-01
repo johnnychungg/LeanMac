@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import Foundation
 import Testing
 import LeanDomain
 import LeanTestSupport
@@ -18,17 +19,38 @@ struct CleanerAndMemoryTests {
         #expect(SystemCleanerManager.parseFinderTrashSummary("") == nil)
     }
 
-    @Test @MainActor func memoryReclaimUsesOnlyTheFixedHelperCommand() async {
-        let results: [(Int32, MemoryReclaimManager.State)] = [
-            (0, .completed), (1, .failed)
-        ]
-        for (code, state) in results {
+    @Test @MainActor func oneOptimizationRunReportsBothOperations() async {
+        for code: Int32 in [0, 1] {
             let helper = FakeHelperGateway { _ in ("", code) }
-            let manager = MemoryReclaimManager(helper: helper)
-            await manager.reclaim()
-            #expect(manager.state == state)
+            let manager = MacOptimizationManager(helper: helper)
+            let reports = SystemCleanerManager.ReportCleanup(moved: 3, failed: 1)
+            await manager.run {
+                #expect(helper.commands.isEmpty)
+                return reports
+            }
+            #expect(manager.state == .finished(.init(reports: reports, clearedMemoryCache: code == 0)))
             #expect(helper.commands == [.purgeMemoryCache])
         }
+    }
+
+    @Test func diagnosticSweepTargetsOnlyOldRegularReports() throws {
+        let fm = FileManager.default
+        let directory = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: directory, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: directory) }
+        let old = directory.appendingPathComponent("old.ips")
+        let fresh = directory.appendingPathComponent("fresh.crash")
+        let note = directory.appendingPathComponent("unrelated.txt")
+        let linked = directory.appendingPathComponent("linked.ips")
+        let cutoff = Date().addingTimeInterval(-60)
+        for file in [old, fresh, note] { try Data().write(to: file) }
+        for aged in [old, note] { try fm.setAttributes([.modificationDate: cutoff.addingTimeInterval(-60)], ofItemAtPath: aged.path) }
+        try fm.createSymbolicLink(at: linked, withDestinationURL: old)
+
+        #expect(SystemCleanerManager.isOldDiagnosticReport(old, cutoff: cutoff))
+        #expect(!SystemCleanerManager.isOldDiagnosticReport(fresh, cutoff: cutoff))
+        #expect(!SystemCleanerManager.isOldDiagnosticReport(note, cutoff: cutoff))
+        #expect(!SystemCleanerManager.isOldDiagnosticReport(linked, cutoff: cutoff))
     }
 
     @Test @MainActor func cpuDoesNotReplaceTheLastValueWhenTicksHaveNotAdvanced() {

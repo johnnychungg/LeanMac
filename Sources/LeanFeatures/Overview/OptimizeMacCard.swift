@@ -4,103 +4,124 @@ import LeanDomain
 import LeanDesignSystem
 
 @MainActor
-final class MemoryReclaimManager: ObservableObject {
-    static let shared = MemoryReclaimManager()
+final class MacOptimizationManager: ObservableObject {
+    static let shared = MacOptimizationManager()
 
-    enum State { case idle, running, completed, failed }
+    struct Result: Equatable {
+        let reports: SystemCleanerManager.ReportCleanup?
+        let clearedMemoryCache: Bool
+    }
+
+    enum State: Equatable {
+        case idle, settingUp, cleaningReports, clearingMemory, finished(Result)
+
+        var isRunning: Bool {
+            switch self {
+            case .settingUp, .cleaningReports, .clearingMemory: return true
+            case .idle, .finished: return false
+            }
+        }
+    }
+
     @Published private(set) var state: State = .idle
     private let helper: HelperGateway
 
-    init(helper: HelperGateway = BatteryServices.current.helper) {
-        self.helper = helper
+    init(helper: HelperGateway = BatteryServices.current.helper) { self.helper = helper }
+
+    func optimize(battery: BatteryManager, cleaner: SystemCleanerManager) async {
+        guard !state.isRunning, !battery.isInstallingHelper, !battery.isRemovingHelper else { return }
+        if !battery.isHelperInstalled {
+            state = .settingUp
+            let ready = await withCheckedContinuation { continuation in
+                battery.installHelper(enableChargeProtection: false) {
+                    continuation.resume(returning: $0)
+                }
+            }
+            guard ready else {
+                state = .idle
+                return
+            }
+        }
+        await run { await cleaner.moveOldDiagnosticReportsToTrash() }
     }
 
-    func reclaim() async {
-        guard state != .running else { return }
-        state = .running
-        let result = await Task.detached(priority: .userInitiated) { [helper] in
+    func run(cleanReports: () async -> SystemCleanerManager.ReportCleanup?) async {
+        state = .cleaningReports
+        let reports = await cleanReports()
+        state = .clearingMemory
+        let output = await Task.detached(priority: .utility) { [helper] in
             helper.run(.purgeMemoryCache)
         }.value
-        state = result.exitCode == 0 ? .completed : .failed
+        state = .finished(Result(reports: reports, clearedMemoryCache: output.exitCode == 0))
     }
 }
 
 struct OptimizeMacCard: View {
     @ObservedObject var battery: BatteryManager
-    @Binding var isExpanded: Bool
-    let scanStorage: () -> Void
-    let reviewStartup: () -> Void
-    @ObservedObject private var memory = MemoryReclaimManager.shared
+    @ObservedObject var cleaner: SystemCleanerManager
+    @ObservedObject private var optimization = MacOptimizationManager.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Button {
-                withAnimation(.easeInOut(duration: 0.18)) { isExpanded.toggle() }
+                Task { await optimization.optimize(battery: battery, cleaner: cleaner) }
             } label: {
                 HStack(spacing: 10) {
                     JIcon(name: "gauge.with.dots.needle.67percent")
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 3) {
                         Text(tr("Optimize Mac")).font(.headline).foregroundStyle(Pal.ink)
-                        Text(tr("Memory, storage and startup")).font(.caption).foregroundStyle(Pal.ink2)
+                        Text(tr("Clear RAM cache and move old diagnostic reports to Trash."))
+                            .font(.caption).foregroundStyle(Pal.ink2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    Spacer()
-                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                        .font(.caption.weight(.semibold)).foregroundStyle(Pal.ink3)
+                    Spacer(minLength: 4)
+                    if optimization.state.isRunning {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Image(systemName: "arrow.right").font(.caption.weight(.semibold)).foregroundStyle(Pal.accent)
+                    }
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .disabled(optimization.state.isRunning || battery.isInstallingHelper || battery.isRemovingHelper ||
+                      cleaner.isScanningJunk || cleaner.isCleaningJunk)
 
-            if isExpanded {
-                JDivider()
-                memoryRow
-                JDivider()
-                Button(action: scanStorage) {
-                    actionLabel(tr("Scan storage"), icon: "internaldrive")
-                }.buttonStyle(.plain)
-                JDivider()
-                Button(action: reviewStartup) {
-                    actionLabel(tr("Review startup items"), icon: "power")
-                }.buttonStyle(.plain)
-            }
+            statusView
         }
-        .controlSize(.small)
         .jCard()
     }
 
-    private var memoryRow: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                Label("RAM", systemImage: "memorychip")
-                JInfoButton(text: tr("Clears the file cache in RAM while keeping your apps open."))
-                Spacer()
-                if memory.state == .running || battery.isInstallingHelper { ProgressView().controlSize(.small) }
-                if battery.isHelperInstalled {
-                    Button(tr("Free up RAM")) { Task { await memory.reclaim() } }
-                        .disabled(memory.state == .running || battery.isRemovingHelper || battery.isInstallingHelper)
-                } else {
-                    Button(tr("Set up RAM cleanup")) { battery.installHelper(enableChargeProtection: false) }
-                        .disabled(battery.isInstallingHelper || battery.isRemovingHelper)
-                }
-            }
+    @ViewBuilder private var statusView: some View {
+        switch optimization.state {
+        case .idle:
             if !battery.isHelperInstalled {
-                Text(tr("One-time administrator approval for RAM cleanup."))
-                    .font(.caption).foregroundStyle(Pal.ink2)
-            } else if memory.state == .completed {
-                Text(tr("Memory file cache cleared")).font(.caption).foregroundStyle(Pal.ink2)
-            } else if memory.state == .failed {
-                Text(tr("Could not clear the memory file cache")).font(.caption).foregroundStyle(Pal.warn)
+                status(tr("One-time administrator approval for RAM cleanup."))
+            }
+        case .settingUp:
+            status(tr("Waiting for administrator approval…"))
+        case .cleaningReports:
+            status(tr("Checking old diagnostic reports…"))
+        case .clearingMemory:
+            status(tr("Clearing the RAM cache…"))
+        case .finished(let result):
+            JDivider()
+            status(result.clearedMemoryCache ? tr("Memory file cache cleared") : tr("Could not clear the memory file cache"),
+                   warning: !result.clearedMemoryCache)
+            if let reports = result.reports {
+                if reports.moved > 0 { status(tr("Moved \(reports.moved) old report(s) to Trash")) }
+                if reports.failed > 0 {
+                    status(tr("Could not move \(reports.failed) report(s)"), warning: true)
+                } else if reports.moved == 0 {
+                    status(tr("No old diagnostic reports to move"))
+                }
+            } else {
+                status(tr("Could not check old diagnostic reports"), warning: true)
             }
         }
     }
 
-    private func actionLabel(_ title: String, icon: String) -> some View {
-        HStack {
-            Label(title, systemImage: icon)
-            Spacer()
-            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Pal.ink3)
-        }
-        .padding(.vertical, 3)
-        .contentShape(Rectangle())
+    private func status(_ text: String, warning: Bool = false) -> some View {
+        Text(text).font(.caption).foregroundStyle(warning ? Pal.warn : Pal.ink2)
     }
 }

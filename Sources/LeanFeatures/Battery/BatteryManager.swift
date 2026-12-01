@@ -1294,8 +1294,7 @@ public class BatteryManager: ObservableObject {
     }
 
     public func installHelper(enableChargeProtection: Bool = true, completion: ((Bool) -> Void)? = nil) {
-        guard !isRemovingHelper else { completion?(false); return }
-        guard !isInstallingHelper else { return }
+        guard !isRemovingHelper, !isInstallingHelper else { completion?(false); return }
         isInstallingHelper = true
 
         let helper = services.helper

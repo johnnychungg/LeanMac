@@ -281,6 +281,57 @@ public class SystemCleanerManager: ObservableObject {
 
     // MARK: - SECTION 1: JUNK CLEANING
 
+    struct ReportCleanup: Equatable, Sendable {
+        var moved = 0
+        var failed = 0
+    }
+
+    /// The Overview action only handles stale diagnostic reports in the user's own log directory.
+    func moveOldDiagnosticReportsToTrash() async -> ReportCleanup? {
+        guard !isCleaningJunk, !isScanningJunk else { return nil }
+        isCleaningJunk = true
+        defer { isCleaningJunk = false }
+
+        let result = await Task.detached(priority: .utility) {
+            let fm = FileManager.default
+            let reports = fm.homeDirectoryForCurrentUser.resolvingSymlinksInPath()
+                .appendingPathComponent("Library/Logs/DiagnosticReports", isDirectory: true)
+            guard reports.resolvingSymlinksInPath().path == reports.path else { return nil as ReportCleanup? }
+            let files: [URL]
+            do {
+                files = try fm.contentsOfDirectory(at: reports, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
+            } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+                return ReportCleanup()
+            } catch {
+                return nil
+            }
+            let cutoff = Date().addingTimeInterval(-30 * 24 * 60 * 60)
+            var result = ReportCleanup()
+            for file in files where Self.isOldDiagnosticReport(file, cutoff: cutoff) {
+                do {
+                    try fm.trashItem(at: file, resultingItemURL: nil)
+                    result.moved += 1
+                } catch {
+                    result.failed += 1
+                }
+            }
+            return result
+        }.value
+        if let result, result.moved > 0 {
+            hasScannedJunk = false
+            lastCleanedTimestamp = Date()
+        }
+        return result
+    }
+
+    nonisolated static func isOldDiagnosticReport(_ file: URL, cutoff: Date) -> Bool {
+        guard ["ips", "crash", "diag", "hang", "spin"].contains(file.pathExtension.lowercased()),
+              let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .contentModificationDateKey]),
+              values.isRegularFile == true, values.isSymbolicLink == false,
+              let date = values.contentModificationDate else { return false }
+        return date < cutoff
+    }
+
     nonisolated static func parseFinderTrashSummary(_ output: String) -> (count: Int, bytes: Int64?)? {
         let fields = output.split(whereSeparator: \.isNewline)
         guard let countField = fields.first, let count = Int(countField), count >= 0 else { return nil }
