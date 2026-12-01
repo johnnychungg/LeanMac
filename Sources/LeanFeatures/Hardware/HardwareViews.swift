@@ -198,7 +198,6 @@ struct ChargeLockCard: View {
             JToggleRow(
                 icon: "lock",
                 title: tr("Charge limit"),
-                subtitle: tr("Bypass battery, no wear"),
                 isOn: Binding(
                     get: { batteryManager.isProtectionEnabled },
                     set: { newVal in
@@ -223,6 +222,11 @@ struct ChargeLockCard: View {
                         }
                     }
                 ))
+                if batteryManager.chargeLimit < 80 || batteryManager.isAdjustingChargeLimit {
+                    Text(batteryManager.statusMessage)
+                        .font(.caption).foregroundStyle(Pal.ink2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
             Button { batteryManager.isTopUpActive.toggle() } label: {
                 HStack(spacing: 6) {

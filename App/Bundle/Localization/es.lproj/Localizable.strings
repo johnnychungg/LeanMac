@@ -52,7 +52,6 @@
 "Bottom left" = "Abajo a la izquierda";
 "Bottom right" = "Abajo a la derecha";
 "Built-in" = "Integrada";
-"Bypass battery, no wear" = "Saltar la batería, sin desgaste";
 "Caches" = "Cachés";
 "Calibrate now" = "Calibrar ahora";
 "Calibration: complete" = "Calibración: completada";
@@ -501,3 +500,9 @@
 "Remove helper" = "Quitar el asistente";
 "Could not remove the helper" = "No se pudo quitar el asistente";
 "Remove the charge-control helper?" = "¿Quitar el asistente de control de carga?";
+"Could not discharge to %@ %%" = "No se pudo descargar hasta el %@ %%";
+"Could not restore adapter power" = "No se pudo restablecer la alimentación del adaptador";
+"Discharging to %@ %%" = "Descargando hasta el %@ %%";
+"LeanMac limit %@ %% while awake" = "Límite de LeanMac del %@ %% mientras el Mac está activo";
+"Restoring adapter power" = "Restableciendo la alimentación del adaptador";
+"Selected %@ %% · Hardware limit %@ %%" = "Seleccionado %@ %% · Límite del hardware %@ %%";

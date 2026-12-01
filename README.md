@@ -36,20 +36,15 @@ It is a **vibe-coded** project, built in the open for the Mac community. That ma
 [trust notes](#privacy-and-trust) below say plainly what it touches and what is still rough. Issues and pull requests
 are very welcome.
 
-## New in 1.3.0
+## New in 1.3.1
 
-Battery History keeps up to 120 status changes from the last seven days locally. Its entries include observed charge
-state, the selected LeanMac limit, and power adapter wattage when available. On supported Apple Silicon Macs, you
-can choose to let macOS manage the charge limit from its own Battery settings.
-
-Monitor has Icon only, Compact and Custom menu bar presets. Screenshots have an opaque Redact tool. Startup separates
-LeanMac's login toggle and Launch Agents from the macOS Login Items panel. Settings previews shareable diagnostics
-before copying them. Uninstall leaves related files unchecked until you review them.
+Lower the charge limit in **Hardware → Battery** while plugged in. LeanMac shows the discharge status and restores
+adapter power when the battery reaches the selected limit. The existing LeanMac helper works with this release.
 
 ## Features
 
 ### 🔋 Battery
-- **Charge limit** (70 / 80 / 90 %): limits charging while the Mac runs from the adapter. LeanMac shows when charging continues above the configured limit. macOS may occasionally charge to 100% to keep its battery-level estimate accurate.
+- **Charge limit** (70 / 80 / 90 %): with LeanMac's charge limit enabled, lowering the limit while plugged in uses the battery until it reaches the selected level, then restores adapter power. On Macs whose built-in limit starts at 80%, LeanMac manages the 70% setting while the app is running and the Mac is awake. In that mode, it resumes discharging at 72% to avoid switching the adapter repeatedly. LeanMac shows when charging continues above the configured limit. macOS may occasionally charge to 100% to keep its battery-level estimate accurate.
 - **Temporary 100 % top-up** for the days you need a full battery, then it locks again by itself.
 - **Battery calibration**, on demand or periodically.
 - Health, cycle count, battery temperature, adapter wattage and time remaining.

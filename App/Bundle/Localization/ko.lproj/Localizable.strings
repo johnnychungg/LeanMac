@@ -52,7 +52,6 @@
 "Bottom left" = "왼쪽 아래";
 "Bottom right" = "오른쪽 아래";
 "Built-in" = "내장";
-"Bypass battery, no wear" = "배터리 우회, 마모 없음";
 "Caches" = "캐시";
 "Calibrate now" = "지금 보정";
 "Calibration: complete" = "보정: 완료";
@@ -501,3 +500,9 @@
 "Remove helper" = "도우미 제거";
 "Could not remove the helper" = "도우미를 제거할 수 없습니다";
 "Remove the charge-control helper?" = "충전 제어 도우미를 제거할까요?";
+"Could not discharge to %@ %%" = "%@ %%까지 방전할 수 없습니다";
+"Could not restore adapter power" = "어댑터 전원을 복구할 수 없습니다";
+"Discharging to %@ %%" = "%@ %%까지 방전 중";
+"LeanMac limit %@ %% while awake" = "Mac이 활성 상태일 때 LeanMac 한도 %@ %%";
+"Restoring adapter power" = "어댑터 전원 복구 중";
+"Selected %@ %% · Hardware limit %@ %%" = "선택 %@ %% · 하드웨어 한도 %@ %%";

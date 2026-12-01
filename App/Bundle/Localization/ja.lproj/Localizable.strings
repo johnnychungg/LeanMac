@@ -52,7 +52,6 @@
 "Bottom left" = "左下";
 "Bottom right" = "右下";
 "Built-in" = "内蔵";
-"Bypass battery, no wear" = "バッテリーをバイパス、劣化なし";
 "Caches" = "キャッシュ";
 "Calibrate now" = "今すぐキャリブレーション";
 "Calibration: complete" = "キャリブレーション：完了";
@@ -501,3 +500,9 @@
 "Remove helper" = "ヘルパーを削除";
 "Could not remove the helper" = "ヘルパーを削除できませんでした";
 "Remove the charge-control helper?" = "充電制御ヘルパーを削除しますか？";
+"Could not discharge to %@ %%" = "%@ %%まで放電できませんでした";
+"Could not restore adapter power" = "アダプタの電源を復元できませんでした";
+"Discharging to %@ %%" = "%@ %%まで放電中";
+"LeanMac limit %@ %% while awake" = "スリープしていない間のLeanMac上限 %@ %%";
+"Restoring adapter power" = "アダプタの電源を復元中";
+"Selected %@ %% · Hardware limit %@ %%" = "選択 %@ %% · ハードウェア上限 %@ %%";

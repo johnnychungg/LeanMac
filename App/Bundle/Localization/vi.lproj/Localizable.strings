@@ -55,7 +55,6 @@
 "Bottom left" = "Góc dưới trái";
 "Bottom right" = "Góc dưới phải";
 "Built-in" = "Màn hình chính";
-"Bypass battery, no wear" = "Chạy điện trực tiếp, không chai pin";
 "Caches" = "Bộ nhớ đệm";
 "Calibrate now" = "Hiệu chuẩn ngay";
 "Calibration: complete" = "Hiệu chuẩn pin: hoàn tất";
@@ -504,3 +503,9 @@
 "Remove helper" = "Gỡ helper";
 "Could not remove the helper" = "Không gỡ được helper";
 "Remove the charge-control helper?" = "Gỡ helper điều khiển sạc?";
+"Could not discharge to %@ %%" = "Không xả được về %@ %%";
+"Could not restore adapter power" = "Không khôi phục được nguồn sạc";
+"Discharging to %@ %%" = "Đang xả pin về %@ %%";
+"LeanMac limit %@ %% while awake" = "LeanMac giữ mức %@ %% khi máy thức";
+"Restoring adapter power" = "Đang khôi phục nguồn sạc";
+"Selected %@ %% · Hardware limit %@ %%" = "Đã chọn %@ %% · Giới hạn phần cứng %@ %%";

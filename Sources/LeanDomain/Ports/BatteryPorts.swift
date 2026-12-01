@@ -13,6 +13,7 @@ public struct BatterySnapshot: Equatable, Sendable {
     public var cycleCount: Int?
     public var isCharging = false
     public var isExternalConnected = false
+    public var isAdapterPhysicallyConnected: Bool? = nil
     public var isFullyCharged = false
     public var timeRemaining = 0
     public var temperatureCelsius: Double?

@@ -27,6 +27,7 @@ public struct IOKitBatteryReader: BatteryReading {
         s.cycleCount = dict["CycleCount"] as? Int
         s.isCharging = dict["IsCharging"] as? Bool ?? false
         s.isExternalConnected = dict["ExternalConnected"] as? Bool ?? false
+        s.isAdapterPhysicallyConnected = dict["AppleRawExternalConnected"] as? Bool
         s.isFullyCharged = dict["FullyCharged"] as? Bool ?? false
         s.timeRemaining = dict["TimeRemaining"] as? Int ?? 0
 
