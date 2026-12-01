@@ -513,7 +513,10 @@
 "Hold around a level" = "지정한 수준 안팎 유지";
 "Targets %@–%@ %% while awake. macOS takes over during sleep or when LeanMac quits." = "Mac이 깨어 있는 동안 %@–%@ %%를 목표로 유지합니다. 잠자기 중이거나 LeanMac이 종료되면 macOS가 관리합니다.";
 "%@ %% hold paused. macOS is managing charging." = "%@ %% 유지가 일시 중지되었습니다. macOS가 충전을 관리합니다.";
-"Memory pressure" = "메모리 압력";
 "Warning" = "경고";
 "Critical" = "위험";
 "Estimated as 100%% minus macOS system-wide available memory. Color follows the macOS pressure status." = "100%%에서 macOS 시스템 전체의 사용 가능한 메모리 비율을 뺀 추정치입니다. 색상은 macOS 메모리 압력 상태를 나타냅니다.";
+"Pressure" = "압력";
+"Memory proximity" = "메모리 주변";
+"Memory temperature" = "메모리 온도";
+"RAM temperature sensor unavailable." = "RAM 온도 센서를 사용할 수 없습니다.";

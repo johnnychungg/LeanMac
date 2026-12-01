@@ -125,7 +125,7 @@ struct OverviewTabView: View {
                         let temperatureLevel = thermalManager.displayTemp > 0 ? MonLevel.temp(thermalManager.displayTemp) : nil
                         metric("CPU", monitor.cpuSampleAvailable ? pct(monitor.cpuUsagePercent) : "–", cpuLevel, status: cpuLevel?.usageLabel)
                         metric("RAM", monitor.memoryPressurePercentLabel ?? "–", MonLevel.pressure(monitor.memoryPressure),
-                               status: monitor.memoryPressure?.displayLabel).help(MemoryPressure.percentageHelp)
+                               status: tr("Pressure")).help(MemoryPressure.percentageHelp)
                         metric(tr("Temperature"), temp(thermalManager.displayTemp), temperatureLevel, status: temperatureLevel?.temperatureLabel)
                     }
                 }

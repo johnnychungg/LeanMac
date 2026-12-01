@@ -68,7 +68,7 @@ public final class SystemMonitorManager: ObservableObject {
     private var prevNetDate: Date?
     @Published private var memoryPressureSample: MemoryPressureSample?
     public var memoryPressure: MemoryPressure? { memoryPressureSample?.level }
-    var memoryPressurePercentLabel: String? { memoryPressureSample?.estimatedPercent.map { "≈\($0) %" } }
+    var memoryPressurePercentLabel: String? { memoryPressureSample?.estimatedPercent.map { "\($0) %" } }
     @Published public private(set) var cpuSampleAvailable = false
     @Published public private(set) var gpuSampleAvailable = false
     @Published public private(set) var gpuUsagePercent: Double = 0.0

@@ -513,7 +513,10 @@
 "Hold around a level" = "指定した残量の前後を維持";
 "Targets %@–%@ %% while awake. macOS takes over during sleep or when LeanMac quits." = "Mac が起きている間は %@–%@ %% を目標にします。スリープ中や LeanMac の終了後は macOS が管理します。";
 "%@ %% hold paused. macOS is managing charging." = "%@ %% の維持を一時停止しました。macOS が充電を管理しています。";
-"Memory pressure" = "メモリプレッシャー";
 "Warning" = "警告";
 "Critical" = "危険";
 "Estimated as 100%% minus macOS system-wide available memory. Color follows the macOS pressure status." = "100%% から macOS 全体で利用可能なメモリの割合を引いた推定値です。色は macOS のメモリプレッシャー状態を示します。";
+"Pressure" = "プレッシャー";
+"Memory proximity" = "メモリ近傍";
+"Memory temperature" = "メモリ温度";
+"RAM temperature sensor unavailable." = "RAM 温度センサーを利用できません。";

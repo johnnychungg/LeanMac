@@ -613,15 +613,19 @@ struct ThermalView: View {
         let cpuLevel = monitor.cpuSampleAvailable ? MonLevel.percent(monitor.cpuUsagePercent) : nil
         let gpuLevel = monitor.gpuSampleAvailable ? MonLevel.percent(monitor.gpuUsagePercent) : nil
         let memoryLevel = MonLevel.pressure(monitor.memoryPressure)
+        let memoryTemperature = thermalManager.memoryTemperature
         let batteryLevel = battery.hasBattery ? MonLevel.charge(battery.currentLevel) : nil
         VStack(spacing: 0) {
             MonRow(icon: "cpu", title: "CPU", value: monitor.cpuSampleAvailable ? pct(monitor.cpuUsagePercent) : "–", valueLevel: cpuLevel,
                    secondary: t(thermalManager.cpuAvgTemp), secondaryLevel: MonLevel.temp(thermalManager.cpuAvgTemp),
                    status: cpuLevel?.usageLabel)
             JDivider().padding(.leading, 38)
-            MonRow(icon: "memorychip", title: tr("Memory pressure"), value: monitor.memoryPressurePercentLabel ?? "–",
-                   valueLevel: memoryLevel, status: monitor.memoryPressure?.displayLabel)
-                .help(MemoryPressure.percentageHelp)
+            MonRow(icon: "memorychip", title: "RAM", value: monitor.memoryPressurePercentLabel ?? "–",
+                   valueLevel: memoryLevel, secondary: memoryTemperature.map(t) ?? "–",
+                   secondaryLevel: memoryTemperature.map(MonLevel.temp), status: tr("Pressure"))
+                .help(memoryTemperature == nil
+                      ? MemoryPressure.percentageHelp + "\n" + tr("RAM temperature sensor unavailable.")
+                      : MemoryPressure.percentageHelp)
             JDivider().padding(.leading, 38)
             MonRow(icon: "display", title: "GPU", value: monitor.gpuSampleAvailable ? pct(monitor.gpuUsagePercent) : "–",
                    valueLevel: gpuLevel, secondary: t(thermalManager.gpuAvgTemp),
@@ -659,7 +663,8 @@ struct ThermalView: View {
             VStack(spacing: 0) {
                 menuBarToggle("CPU", icon: "cpu", isOn: $monitor.showCPUMenuBar)
                 JDivider()
-                menuBarToggle(tr("Memory pressure"), icon: "memorychip", isOn: $monitor.showRAMMenuBar)
+                menuBarToggle("RAM", icon: "memorychip", isOn: $monitor.showRAMMenuBar)
+                    .help(MemoryPressure.percentageHelp)
                 if monitor.hasGPU {
                     JDivider()
                     menuBarToggle("GPU", icon: "display", isOn: $monitor.showGPUMenuBar)

@@ -66,7 +66,7 @@ works with this release.
 
 ### 📊 Monitor
 - Show CPU, RAM, GPU, temperature or network rates alongside the LeanMac icon using the Icon only, Compact or Custom preset.
-- The RAM reading estimates Memory Pressure as 100% minus macOS system-wide available memory. Its status and color follow the kernel's Normal, Warning or Critical state. CPU and GPU display utilization.
+- The RAM reading estimates Memory Pressure as 100% minus macOS system-wide available memory. Its color follows the kernel's Normal, Warning or Critical state. Hardware Monitor shows RAM temperature when the Mac exposes a supported sensor. CPU and GPU display utilization.
 - The Monitor tab shows battery status, SSD space, network speed, read-only fan speed and a searchable, paginated temperature sensor list.
 
 ### 🖥️ Displays

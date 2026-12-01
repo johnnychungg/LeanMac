@@ -137,7 +137,7 @@ private class AppleSiliconHIDReader {
 // MARK: - AppleSMC Core Temperature Reader
 
 private struct SMCSensorKey {
-    enum Group { case cpu, gpu, battery, nand, hotspot }
+    enum Group { case cpu, gpu, memory, battery, nand, hotspot }
     let code: UInt32
     let name: String
     let label: String
@@ -239,7 +239,8 @@ private final class SMCTempReader {
             return SMCSensorKey(code: code, name: name, label: label, group: group)
         }
 
-        let cat = Self.catalog(for: Self.chipGeneration())
+        let generation = Self.chipGeneration()
+        let cat = Self.catalog(for: generation)
         var found: [SMCSensorKey] = cat.cpu.compactMap { probe($0.key, $0.label, .cpu) }
         var gpuIndex = 0
         for key in cat.gpu {
@@ -247,6 +248,16 @@ private final class SMCTempReader {
                 found.append(k)
                 gpuIndex += 1
             }
+        }
+        // Verified memory-area sensors on M4 models that expose them (Stats sensor catalog).
+        if generation == 4 {
+            for key in ["Tm0p", "Tm1p", "Tm2p"] {
+                if let sensor = probe(key, tr("Memory proximity"), .memory) { found.append(sensor) }
+            }
+        }
+        // Verified LPDDR5 sensor on M2 models that expose it (MacMonitor's measurements).
+        if generation == 2, let sensor = probe("Tm0B", tr("Memory temperature"), .memory) {
+            found.append(sensor)
         }
         if let k = probe("TB0T", "Battery", .battery) { found.append(k) }
         if let k = probe("TH0x", "NAND", .nand) { found.append(k) }
@@ -256,9 +267,9 @@ private final class SMCTempReader {
     }
 
     /// Reads CPU, GPU and auxiliary sensor temperatures from the SMC (M1–M5 Air/Pro/Max/Ultra).
-    func read() -> (cpu: [SensorReading], gpu: [SensorReading], battery: Double, nand: Double, hotspot: Double) {
+    func read() -> SMCTemperatures {
         if keys == nil { keys = discover() }
-        var cpu: [SensorReading] = [], gpu: [SensorReading] = []
+        var cpu: [SensorReading] = [], gpu: [SensorReading] = [], memory: [SensorReading] = []
         var bat: Double = 0, nand: Double = 0, hot: Double = 0
 
         for k in keys ?? [] {
@@ -276,6 +287,8 @@ private final class SMCTempReader {
                 cpu.append(SensorReading(name: k.name, displayName: "\(k.label) (\(k.name))", temp: t, category: "CPU"))
             case .gpu:
                 gpu.append(SensorReading(name: k.name, displayName: "\(k.label) (\(k.name))", temp: t, category: "GPU"))
+            case .memory:
+                memory.append(SensorReading(name: k.name, displayName: "\(k.label) (\(k.name))", temp: t, category: "RAM"))
             case .battery:
                 bat = t
             case .nand:
@@ -284,7 +297,7 @@ private final class SMCTempReader {
                 hot = max(hot, t)
             }
         }
-        return (cpu, gpu, bat, nand, hot)
+        return (cpu, gpu, memory, bat, nand, hot)
     }
 }
 

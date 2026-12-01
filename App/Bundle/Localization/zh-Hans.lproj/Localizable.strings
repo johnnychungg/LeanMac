@@ -513,7 +513,10 @@
 "Hold around a level" = "维持在选定电量附近";
 "Targets %@–%@ %% while awake. macOS takes over during sleep or when LeanMac quits." = "Mac 唤醒时维持在 %@–%@ %%。睡眠或 LeanMac 退出时，由 macOS 接管。";
 "%@ %% hold paused. macOS is managing charging." = "已暂停维持 %@ %%。目前由 macOS 管理充电。";
-"Memory pressure" = "内存压力";
 "Warning" = "警告";
 "Critical" = "严重";
 "Estimated as 100%% minus macOS system-wide available memory. Color follows the macOS pressure status." = "估算值为 100%% 减去 macOS 全系统的可用内存百分比。颜色跟随 macOS 的内存压力状态。";
+"Pressure" = "压力";
+"Memory proximity" = "内存附近";
+"Memory temperature" = "内存温度";
+"RAM temperature sensor unavailable." = "RAM 温度传感器不可用。";

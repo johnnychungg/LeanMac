@@ -516,7 +516,10 @@
 "Hold around a level" = "Giữ pin quanh một mức";
 "Targets %@–%@ %% while awake. macOS takes over during sleep or when LeanMac quits." = "Giữ pin trong khoảng %@–%@ %% khi máy thức. macOS tiếp quản khi máy ngủ hoặc LeanMac thoát.";
 "%@ %% hold paused. macOS is managing charging." = "Đã tạm dừng giữ pin quanh %@ %%. macOS đang quản lý sạc.";
-"Memory pressure" = "Áp lực bộ nhớ";
 "Warning" = "Cảnh báo";
 "Critical" = "Nghiêm trọng";
 "Estimated as 100%% minus macOS system-wide available memory. Color follows the macOS pressure status." = "Ước tính bằng 100%% trừ tỷ lệ bộ nhớ khả dụng của toàn hệ thống. Màu biểu thị trạng thái áp lực bộ nhớ của macOS.";
+"Pressure" = "Áp lực";
+"Memory proximity" = "Gần bộ nhớ";
+"Memory temperature" = "Nhiệt độ bộ nhớ";
+"RAM temperature sensor unavailable." = "Không đọc được cảm biến nhiệt độ RAM.";
