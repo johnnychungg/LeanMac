@@ -7,14 +7,14 @@
 **One small menu bar app for the things your Mac should have done for you.**
 Charge limit, window snapping, a better ⌘Tab, live system stats, screenshots and a safe cleaner, in plain Swift.
 
-[![Stable release 1.3.1](https://img.shields.io/badge/release-1.3.1-2ea88c?style=flat-square)](https://github.com/johnnychungg/LeanMac/releases/tag/v1.3.1)
+[![Stable release 1.3.2](https://img.shields.io/badge/release-1.3.2-2ea88c?style=flat-square)](https://github.com/johnnychungg/LeanMac/releases/tag/v1.3.2)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
 [![macOS 14+](https://img.shields.io/badge/macOS-14%2B-black?style=flat-square&logo=apple)](#install)
 [![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-native-black?style=flat-square&logo=apple)](#install)
 [![Swift](https://img.shields.io/badge/Swift-5.9-F05138?style=flat-square&logo=swift&logoColor=white)](Package.swift)
 [![No telemetry](https://img.shields.io/badge/telemetry-none-2ea88c?style=flat-square)](#privacy-and-trust)
 
-[**Download LeanMac 1.3.1**](https://github.com/johnnychungg/LeanMac/releases/tag/v1.3.1) ·
+[**Download LeanMac 1.3.2**](https://github.com/johnnychungg/LeanMac/releases/tag/v1.3.2) ·
 [Features](#features) · [Install](#install) · [Build from source](#build-from-source) · [Contributing](#contributing)
 
 <br>
@@ -36,11 +36,11 @@ It is a **vibe-coded** project, built in the open for the Mac community. That ma
 [trust notes](#privacy-and-trust) below say plainly what it touches and what is still rough. Issues and pull requests
 are very welcome.
 
-## New in 1.3.1
+## New in 1.3.2
 
-Lower the charge limit in **Hardware → Battery** while plugged in. LeanMac shows the discharge status and restores
-adapter power when the battery reaches the selected limit. The existing LeanMac helper works with this release.
-The ⓘ buttons explain when macOS or LeanMac manages charging. Annotated screenshots now default to **⌘⇧4**.
+LeanMac keeps a controlled discharge active when macOS reports the adapter as disconnected. This fixes repeated
+adapter switching at the 70% setting and prevents false external-display battery alerts. The existing helper
+works with this release.
 
 ## Features
 
@@ -92,7 +92,7 @@ On first launch LeanMac follows your macOS language; changing it in Settings app
 
 ## Install
 
-1. Download and open the DMG from the [current stable release](https://github.com/johnnychungg/LeanMac/releases/tag/v1.3.1).
+1. Download and open the DMG from the [current stable release](https://github.com/johnnychungg/LeanMac/releases/tag/v1.3.2).
 2. Drag **LeanMac.app** onto the **Applications** shortcut in the disk image.
 3. **First launch.** LeanMac is signed with a self-signed identity and is **not notarized** (there is no paid Apple Developer account behind it), so macOS blocks the first start. Open **System Settings > Privacy & Security**, scroll down and press **Open Anyway**. If you prefer the terminal:
    ```bash

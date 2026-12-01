@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.2 - 2026-12-01
+
+### Fixed
+
+- **70% charge limit.** LeanMac keeps a controlled discharge active when macOS reports a power-source change while the adapter is still attached. It restores adapter power at the selected level or on unplug and avoids starting another cycle as the charge level rises.
+- **External-display notifications.** LeanMac suppresses false on-battery alerts during a controlled discharge and rate-limits alerts across power-source changes.
+
+### Compatibility and upgrade
+
+- On Macs whose built-in limit starts at 80%, LeanMac can drain to 70% once. macOS may charge back to its built-in limit when the adapter is restored.
+- The existing LeanMac helper works with this release.
+
 ## 1.3.1 - 2026-12-01
 
 ### Changed
