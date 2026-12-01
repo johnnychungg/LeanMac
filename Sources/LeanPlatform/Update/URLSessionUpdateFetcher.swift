@@ -21,8 +21,7 @@ public final class URLSessionUpdateFetcher: NSObject, UpdateFetching, URLSession
 
     public func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                            newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
-        if let original = task.originalRequest?.url, let next = request.url,
-           original != UpdateConfig.feedURL, next != UpdateConfig.feedURL, UpdateVerifier.isAllowed(next) {
+        if let next = request.url, UpdateVerifier.isAllowed(next) {
             completionHandler(request)
         } else {
             completionHandler(nil)

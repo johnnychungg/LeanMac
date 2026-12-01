@@ -67,4 +67,12 @@ public struct HelperInstaller: HelperInstalling {
     }
 
     public static func isSafeUserName(_ user: String) -> Bool { HelperInstallCommand.isSafeUserName(user) }
+
+    public func uninstall() -> Bool {
+        var error: NSDictionary?
+        guard let script = NSAppleScript(source: HelperInstallCommand.appleScript(for: HelperInstallCommand.uninstallShellCommand))
+        else { return false }
+        _ = script.executeAndReturnError(&error)
+        return error == nil && !FileManager.default.fileExists(atPath: PrivilegedHelper.powerPath)
+    }
 }

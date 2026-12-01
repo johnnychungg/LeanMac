@@ -7,7 +7,6 @@
 import Foundation
 import LeanDomain
 import AppKit
-import IOKit
 import Darwin
 
 /// Tracks CPU %, RAM % and GPU % (when the device supports it) with plain Mach and IOKit calls (no shell/Process).
@@ -16,23 +15,27 @@ import Darwin
 public final class SystemMonitorManager: ObservableObject {
     public static let shared = SystemMonitorManager()
 
+    enum MenuBarPreset: Int { case icon, compact, custom }
+
+    @Published var menuBarPreset = MenuBarPreset(rawValue: UserDefaults.standard.object(forKey: "menu_bar_preset") as? Int ?? 2) ?? .custom {
+        didSet {
+            UserDefaults.standard.set(menuBarPreset.rawValue, forKey: "menu_bar_preset")
+            syncPollingState()
+            ThermalManager.shared.refreshMenuBarPreset()
+        }
+    }
+
+    private var wantsCPU: Bool { menuBarPreset == .compact || (menuBarPreset == .custom && showCPUMenuBar) }
+    private var wantsRAM: Bool { menuBarPreset == .custom && showRAMMenuBar }
+    private var wantsGPU: Bool { menuBarPreset == .custom && showGPUMenuBar }
+    private var wantsNetwork: Bool { menuBarPreset == .custom && showNetMenuBar }
+
     private enum Keys {
         package static let legacyCPURAM = "show_menubar_cpu_ram"
         package static let showCPU = "show_menubar_cpu"
         package static let showRAM = "show_menubar_ram"
         package static let showGPU = "show_menubar_gpu"
     }
-
-    /// Caches the host port and the kernel page size once:
-    /// Every `mach_host_self()` call adds a Mach send right, so not caching it would leak ports.
-    private static let machHostPort: mach_port_t = mach_host_self()
-    private static let hostPageSizeBytes: UInt64 = {
-        var size: vm_size_t = 0
-        if host_page_size(machHostPort, &size) == KERN_SUCCESS, size > 0 {
-            return UInt64(size)
-        }
-        return UInt64(vm_kernel_page_size)
-    }()
 
     @Published public var showCPUMenuBar: Bool {
         didSet {
@@ -65,20 +68,15 @@ public final class SystemMonitorManager: ObservableObject {
     }
     private var prevNet: [String: (rx: UInt32, tx: UInt32)] = [:]
     private var prevNetDate: Date?
-    @Published public private(set) var memoryPressure: MemoryPressure = .normal
+    @Published public private(set) var memoryPressure: MemoryPressure?
+    @Published public private(set) var cpuSampleAvailable = false
+    @Published public private(set) var gpuSampleAvailable = false
     @Published public private(set) var gpuUsagePercent: Double = 0.0
     @Published public private(set) var hasGPU: Bool = false
 
     public var onStatsUpdate: (() -> Void)?
 
-    private struct CoreTicks {
-        package let user: UInt32
-        package let sys: UInt32
-        package let idle: UInt32
-        package let nice: UInt32
-    }
-
-    private var prevCoreTicks: [CoreTicks]?
+    private var prevSystemCoreTicks: [SystemCoreTicks]?
     private var pollTimer: Timer?
     /// Display/system is asleep (lid closed, sleep): do not sample, so the CPU is not woken for nothing.
     private var displaysAsleep = false
@@ -108,9 +106,10 @@ public final class SystemMonitorManager: ObservableObject {
         self.showRAMMenuBar = defaults.object(forKey: Keys.showRAM) != nil ? defaults.bool(forKey: Keys.showRAM) : legacy
         self.showGPUMenuBar = UserDefaults.standard.bool(forKey: Keys.showGPU)
 
-        if let initialGPU = Self.readGPUUtilization() {
+        if let initialGPU = SystemSamplingServices.current.gpuUtilization() {
             self.hasGPU = true
             self.gpuUsagePercent = initialGPU
+            self.gpuSampleAvailable = true
         } else {
             self.hasGPU = false
         }
@@ -136,7 +135,7 @@ public final class SystemMonitorManager: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self, self.displaysAsleep else { return }
                 self.displaysAsleep = false
-                self.prevCoreTicks = nil
+                self.prevSystemCoreTicks = nil
                 self.syncPollingState()
             }
         })
@@ -155,17 +154,17 @@ public final class SystemMonitorManager: ObservableObject {
     /// Summary string shown in the menu bar for the options that are on.
     public func formattedMenuBarSummary() -> String? {
         var parts: [String] = []
-        if showCPUMenuBar {
-            parts.append("CPU \(Int(cpuUsagePercent.rounded()))%")
+        if wantsCPU && cpuSampleAvailable {
+            parts.append("CPU \(Int(cpuUsagePercent.rounded())) %")
         }
-        if showRAMMenuBar {
-            parts.append("RAM \(Int(ramUsagePercent.rounded()))%")
+        if wantsRAM && memoryStats != nil {
+            parts.append("RAM \(Int(ramUsagePercent.rounded())) %")
         }
-        if showGPUMenuBar && hasGPU {
+        if wantsGPU && gpuSampleAvailable {
             let gpu = Int(gpuUsagePercent.rounded())
-            parts.append("GPU \(gpu)%")
+            parts.append("GPU \(gpu) %")
         }
-        if showNetMenuBar {
+        if wantsNetwork {
             parts.append("↓\(NetRate.format(netDownBps, compact: true)) ↑\(NetRate.format(netUpBps, compact: true))")
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
@@ -177,8 +176,8 @@ public final class SystemMonitorManager: ObservableObject {
     }
 
     private func handleSystemWake() {
-        prevCoreTicks = nil
-        if showCPUMenuBar || showRAMMenuBar || showGPUMenuBar || isPreviewing {
+        prevSystemCoreTicks = nil
+        if wantsCPU || wantsRAM || wantsGPU || isPreviewing {
             syncPollingState()
         }
     }
@@ -187,22 +186,22 @@ public final class SystemMonitorManager: ObservableObject {
         initialDeltaWork?.cancel()
         initialDeltaWork = nil
 
-        let shouldPoll = !displaysAsleep && (showCPUMenuBar || showRAMMenuBar || showGPUMenuBar || showNetMenuBar || isPreviewing)
+        let shouldPoll = !displaysAsleep && (wantsCPU || wantsRAM || wantsGPU || wantsNetwork || isPreviewing)
         guard shouldPoll else {
             pollTimer?.invalidate()
             pollTimer = nil
-            prevCoreTicks = nil
+            prevSystemCoreTicks = nil
             onStatsUpdate?()
             return
         }
 
-        let needsInitialCPUDelta = (showCPUMenuBar || isPreviewing) && (prevCoreTicks == nil)
+        let needsInitialCPUDelta = (wantsCPU || isPreviewing) && (prevSystemCoreTicks == nil)
         sampleMetrics()
 
         if needsInitialCPUDelta {
             let work = DispatchWorkItem { [weak self] in
                 Task { @MainActor [weak self] in
-                    guard let self, self.showCPUMenuBar || self.isPreviewing else { return }
+                    guard let self, self.wantsCPU || self.isPreviewing else { return }
                     self.sampleMetrics()
                 }
             }
@@ -223,30 +222,35 @@ public final class SystemMonitorManager: ObservableObject {
     }
 
     private func sampleMetrics() {
-        if showCPUMenuBar || isPreviewing {
-            if let cores = Self.readCoreTicks() {
-                if let prev = prevCoreTicks, prev.count == cores.count {
+        if wantsCPU || isPreviewing {
+            cpuSampleAvailable = false
+            if let cores = SystemSamplingServices.current.coreTicks() {
+                if let prev = prevSystemCoreTicks, prev.count == cores.count {
+                    cpuSampleAvailable = true
                     self.cpuUsagePercent = Self.computeCPUDelta(from: prev, to: cores)
                 }
-                prevCoreTicks = cores
+                prevSystemCoreTicks = cores
             }
         }
-        if showRAMMenuBar || isPreviewing {
-            if let m = Self.readMemoryStats() {
-                self.memoryStats = m
+        if wantsRAM || isPreviewing {
+            let measured = SystemSamplingServices.current.memory()
+            self.memoryStats = measured
+            if let m = measured {
                 self.ramUsagePercent = m.usedPercent
             }
-            self.memoryPressure = Self.readMemoryPressure()
+            self.memoryPressure = SystemSamplingServices.current.memoryPressure()
         }
 
-        if showNetMenuBar || isPreviewing {
+        if wantsNetwork || isPreviewing {
             sampleNetwork()
         } else {
             prevNet.removeAll(); prevNetDate = nil
         }
 
-        if showGPUMenuBar || isPreviewing || !hasGPU {
-            if let gpu = Self.readGPUUtilization() {
+        if wantsGPU || isPreviewing {
+            let measured = SystemSamplingServices.current.gpuUtilization()
+            gpuSampleAvailable = measured != nil
+            if let gpu = measured {
                 self.hasGPU = true
                 self.gpuUsagePercent = gpu
             }
@@ -257,45 +261,8 @@ public final class SystemMonitorManager: ObservableObject {
 
     // MARK: - Low-Level Mach & IOKit Samplers
 
-    private static func readCoreTicks() -> [CoreTicks]? {
-        var numCPUs: natural_t = 0
-        var cpuInfo: processor_info_array_t?
-        var numCpuInfo: mach_msg_type_number_t = 0
-
-        let result = host_processor_info(
-            machHostPort,
-            PROCESSOR_CPU_LOAD_INFO,
-            &numCPUs,
-            &cpuInfo,
-            &numCpuInfo
-        )
-        guard result == KERN_SUCCESS, let info = cpuInfo else { return nil }
-
-        defer {
-            let byteSize = vm_size_t(numCpuInfo) * vm_size_t(MemoryLayout<integer_t>.stride)
-            vm_deallocate(mach_task_self_, vm_address_t(UInt(bitPattern: info)), byteSize)
-        }
-
-        guard numCPUs > 0 else { return nil }
-
-        var resultCores: [CoreTicks] = []
-        resultCores.reserveCapacity(Int(numCPUs))
-        info.withMemoryRebound(to: processor_cpu_load_info_data_t.self, capacity: Int(numCPUs)) { loads in
-            for i in 0..<Int(numCPUs) {
-                let t = loads[i].cpu_ticks
-                resultCores.append(CoreTicks(
-                    user: UInt32(t.0),
-                    sys: UInt32(t.1),
-                    idle: UInt32(t.2),
-                    nice: UInt32(t.3)
-                ))
-            }
-        }
-        return resultCores
-    }
-
     /// Wrapping subtraction (`&-`) per core on `UInt32` avoids a 100% CPU spike when a counter wraps past 2^32 ticks after a long uptime.
-    private static func computeCPUDelta(from prev: [CoreTicks], to curr: [CoreTicks]) -> Double {
+    private static func computeCPUDelta(from prev: [SystemCoreTicks], to curr: [SystemCoreTicks]) -> Double {
         var totalActive: UInt64 = 0
         var totalTicks: UInt64 = 0
 
@@ -312,26 +279,6 @@ public final class SystemMonitorManager: ObservableObject {
 
         guard totalTicks > 0 else { return 0.0 }
         return min(max(Double(totalActive) / Double(totalTicks) * 100.0, 0.0), 100.0)
-    }
-
-    /// Reads RAM with the Activity Monitor formula (the maths lives in LeanDomain's MemoryStats).
-    private static func readMemoryStats() -> MemoryStats? {
-        let totalBytes = ProcessInfo.processInfo.physicalMemory
-        guard totalBytes > 0, hostPageSizeBytes > 0 else { return nil }
-
-        var stats = vm_statistics64_data_t()
-        var count = mach_msg_type_number_t(
-            MemoryLayout<vm_statistics64_data_t>.stride / MemoryLayout<integer_t>.stride
-        )
-        let kr = withUnsafeMutablePointer(to: &stats) {
-            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                host_statistics64(machHostPort, HOST_VM_INFO64, $0, &count)
-            }
-        }
-        guard kr == KERN_SUCCESS else { return nil }
-        return MemoryStats(internalPages: UInt64(stats.internal_page_count), purgeablePages: UInt64(stats.purgeable_count),
-                           wiredPages: UInt64(stats.wire_count), compressedPages: UInt64(stats.compressor_page_count),
-                           pageSize: hostPageSizeBytes, totalBytes: totalBytes)
     }
 
     private func sampleNetwork() {
@@ -368,52 +315,5 @@ public final class SystemMonitorManager: ObservableObject {
         prevNetDate = now
     }
 
-    private static func readMemoryPressure() -> MemoryPressure {
-        var level: Int32 = 1
-        var size = MemoryLayout<Int32>.size
-        sysctlbyname("kern.memorystatus_vm_pressure_level", &level, &size, nil, 0)
-        return MemoryPressure(sysctlLevel: Int(level))
-    }
 
-    private static func readGPUUtilization() -> Double? {
-        var iterator: io_iterator_t = 0
-        guard IOServiceGetMatchingServices(
-            kIOMainPortDefault,
-            IOServiceMatching("IOAccelerator"),
-            &iterator
-        ) == KERN_SUCCESS else {
-            return nil
-        }
-        defer { IOObjectRelease(iterator) }
-
-        let gpuKeys = ["Device Utilization %", "GPU Activity(%)", "Renderer Utilization %", "GPU Activity"]
-        var bestUtil: Double?
-
-        while case let service = IOIteratorNext(iterator), service != 0 {
-            defer { IOObjectRelease(service) }
-            var props: Unmanaged<CFMutableDictionary>?
-            guard IORegistryEntryCreateCFProperties(service, &props, kCFAllocatorDefault, 0) == KERN_SUCCESS,
-                  let dict = props?.takeRetainedValue() as? [String: Any] else {
-                continue
-            }
-
-            if let agc = dict["AGCInfo"] as? [String: Any],
-               (agc["poweredOffByAGC"] as? NSNumber)?.intValue == 1 {
-                continue
-            }
-
-            guard let perf = dict["PerformanceStatistics"] as? [String: Any] else {
-                continue
-            }
-
-            for key in gpuKeys {
-                if let value = (perf[key] as? NSNumber)?.doubleValue {
-                    let clamped = min(max(value, 0.0), 100.0)
-                    bestUtil = max(bestUtil ?? 0.0, clamped)
-                    break
-                }
-            }
-        }
-        return bestUtil
-    }
 }

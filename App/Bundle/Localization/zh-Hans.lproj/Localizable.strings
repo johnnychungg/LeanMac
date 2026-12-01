@@ -12,7 +12,6 @@
 "4. Bluetooth (Sleep Guard)" = "4. 蓝牙（睡眠守护）";
 "About %@h%@m left" = "剩余约 %@小时%@分钟";
 "Accessibility" = "辅助功能";
-"Accessibility missing, shortcuts are off" = "缺少辅助功能权限，快捷键已关闭";
 "Adapter" = "电源适配器";
 "Add shortcut" = "添加快捷键";
 "Add shortcut for %@" = "为 %@ 添加快捷键";
@@ -95,7 +94,6 @@
 "Could not change display mode (code %@). Try again." = "无法更改显示模式（代码 %@）。请重试。";
 "Could not move %@ file(s)" = "无法移动 %@ 个文件";
 "Could not prepare blur. Select Blur to retry." = "无法准备模糊。请选择模糊重试。";
-"Could not remove: %@ (admin rights needed). Freed %@." = "无法移除：%@（需要管理员权限）。已释放 %@。";
 "Critical (Heavy Throttling!)" = "严重（严重降频！）";
 "Customize shortcuts" = "自定义快捷键";
 "Customize…" = "自定义…";
@@ -250,7 +248,6 @@
 "Recharging up to %@%% (%@%%)" = "正在补充充电至 %@%% (%@%%)";
 "Reclaimable" = "可回收";
 "Rectangle" = "Rectangle";
-"Reduce effects (save battery)" = "减少动态效果（省电）";
 "Refresh rate: only modes supported by macOS at this resolution are listed." = "刷新率：仅列出 macOS 在此分辨率下支持的模式。";
 "Reinstall" = "重新安装";
 "Release ⌘ Select" = "松开 ⌘ 选择";
@@ -269,7 +266,6 @@
 "Runs at login" = "登录时运行";
 "SMC Helper not installed" = "未安装 SMC 辅助工具";
 "SMC Helper required for calibration" = "校准需要 SMC 辅助工具";
-"SMC Helper update required" = "需要更新 SMC 辅助工具";
 "SMC Helper update required (v%@)" = "需要更新 SMC 辅助工具 (v%@)";
 "SMC power (charge limit)" = "SMC 电源（充电上限）";
 "Save" = "存储";
@@ -339,7 +335,6 @@
 "Total %@, recoverable from the Trash:\n\n%@%@" = "共 %@，可从废纸篓恢复：\n\n%@%@";
 "Trash" = "废纸篓";
 "Turn off Bluetooth on lid close" = "合盖时关闭蓝牙";
-"Turn off “Optimized Battery Charging” in System Settings so macOS doesn't charge to 100%%." = "请在系统设置中关闭“优化电池充电”，这样 macOS 才不会充电到 100%%。";
 "UI resolution; HiDPI provides sharper text." = "界面分辨率；HiDPI 可让文字更清晰。";
 "Unauthenticated or skipped permissions detected!" = "检测到未验证或已跳过的权限！";
 "Undo annotation (⌘Z)" = "撤销标注 (⌘Z)";
@@ -428,7 +423,6 @@
 "Reference: other displays are matched to this size." = "基准：其他显示器会调整到与此一致的大小。";
 "Already the closest this panel can get: it has too few pixels for a larger match." = "已是此面板能达到的最接近设置：像素不足，无法匹配更大的尺寸。";
 "This mode is resized by macOS, so text is slightly softer. Sharpest option: %@, but the UI changes size." = "此模式会被 macOS 缩放，因此文字略微发虚。最清晰的选项：%@，但界面大小会改变。";
-"Could not change a display (code %@). Everything was put back." = "无法更改某个显示器（代码 %@）。已全部恢复。";
 "Display" = "显示器";
 "%@ changes suggested" = "建议 %@ 项更改";
 "All displays are set up well" = "所有显示器均已设置良好";
@@ -475,3 +469,35 @@
 "Spinning" = "转动中";
 "Fans stopped" = "已停转";
 "Fan speed unavailable" = "无法读取转速";
+
+/* 1.3 update */
+"Available" = "可用";
+"Battery history" = "电池历史";
+"Bluetooth" = "蓝牙";
+"Charge control failed" = "充电控制失败";
+"Clear history" = "清除历史";
+"Compact" = "紧凑";
+"Copy diagnostics" = "复制诊断信息";
+"Could not change this startup item" = "无法更改此启动项";
+"Could not move to the Trash: %@" = "无法移到废纸篓：%@";
+"Could not restore display mode" = "无法恢复显示模式";
+"Could not save display mode" = "无法保存显示模式";
+"Custom" = "自定义";
+"Diagnostics" = "诊断信息";
+"Icon only" = "仅图标";
+"Limit %@ %%" = "上限 %@ %%";
+"Matches app name" = "匹配应用名称";
+"Matches bundle identifier" = "匹配包标识符";
+"No readings yet" = "暂无读数";
+"Open Battery settings" = "打开电池设置";
+"Open macOS Login Items" = "打开 macOS 登录项";
+"Quit this app?" = "退出此应用？";
+"Redact — cover an area" = "遮盖区域";
+"Reduce effects" = "减少效果";
+"Screen Recording" = "屏幕录制";
+"Some changes could not be applied" = "部分更改无法应用";
+"Unavailable" = "不可用";
+"Use macOS charge limit" = "使用 macOS 充电上限";
+"Remove helper" = "移除助手";
+"Could not remove the helper" = "无法移除助手";
+"Remove the charge-control helper?" = "移除充电控制助手？";

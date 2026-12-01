@@ -12,7 +12,6 @@
 "4. Bluetooth (Sleep Guard)" = "4. Bluetooth (Sleep Guard)";
 "About %@h%@m left" = "Quedan unos %@h %@min";
 "Accessibility" = "Accesibilidad";
-"Accessibility missing, shortcuts are off" = "Falta el permiso de Accesibilidad; los atajos están desactivados";
 "Adapter" = "Adaptador";
 "Add shortcut" = "Añadir atajo";
 "Add shortcut for %@" = "Añadir atajo para %@";
@@ -95,7 +94,6 @@
 "Could not change display mode (code %@). Try again." = "No se pudo cambiar el modo de pantalla (código %@). Inténtalo de nuevo.";
 "Could not move %@ file(s)" = "No se pudieron mover %@ archivo(s)";
 "Could not prepare blur. Select Blur to retry." = "No se pudo preparar el desenfoque. Selecciona Desenfoque para reintentar.";
-"Could not remove: %@ (admin rights needed). Freed %@." = "No se pudo eliminar: %@ (se necesitan permisos de administrador). Liberados %@.";
 "Critical (Heavy Throttling!)" = "Crítico (¡limitación fuerte!)";
 "Customize shortcuts" = "Personalizar atajos";
 "Customize…" = "Personalizar…";
@@ -250,7 +248,6 @@
 "Recharging up to %@%% (%@%%)" = "Recargando hasta el %@%% (%@%%)";
 "Reclaimable" = "Recuperable";
 "Rectangle" = "Rectangle";
-"Reduce effects (save battery)" = "Reducir efectos (ahorrar batería)";
 "Refresh rate: only modes supported by macOS at this resolution are listed." = "Frecuencia de actualización: solo se muestran los modos que macOS admite con esta resolución.";
 "Reinstall" = "Reinstalar";
 "Release ⌘ Select" = "Suelta ⌘ para seleccionar";
@@ -269,7 +266,6 @@
 "Runs at login" = "Se ejecuta al iniciar sesión";
 "SMC Helper not installed" = "Asistente SMC no instalado";
 "SMC Helper required for calibration" = "Se necesita el asistente SMC para calibrar";
-"SMC Helper update required" = "Hay que actualizar el asistente SMC";
 "SMC Helper update required (v%@)" = "Hay que actualizar el asistente SMC (v%@)";
 "SMC power (charge limit)" = "Energía SMC (límite de carga)";
 "Save" = "Guardar";
@@ -339,7 +335,6 @@
 "Total %@, recoverable from the Trash:\n\n%@%@" = "Total %@, recuperable desde la Papelera:\n\n%@%@";
 "Trash" = "Papelera";
 "Turn off Bluetooth on lid close" = "Desactivar el Bluetooth al cerrar la tapa";
-"Turn off “Optimized Battery Charging” in System Settings so macOS doesn't charge to 100%%." = "Desactiva «Carga optimizada de la batería» en Ajustes del Sistema para que macOS no cargue hasta el 100%%.";
 "UI resolution; HiDPI provides sharper text." = "Resolución de la interfaz; HiDPI da un texto más nítido.";
 "Unauthenticated or skipped permissions detected!" = "¡Se detectaron permisos sin autenticar u omitidos!";
 "Undo annotation (⌘Z)" = "Deshacer anotación (⌘Z)";
@@ -428,7 +423,6 @@
 "Reference: other displays are matched to this size." = "Referencia: las demás pantallas se ajustan a este tamaño.";
 "Already the closest this panel can get: it has too few pixels for a larger match." = "Ya es lo más cercano que puede ofrecer este panel: no tiene píxeles suficientes para un ajuste mayor.";
 "This mode is resized by macOS, so text is slightly softer. Sharpest option: %@, but the UI changes size." = "macOS reescala este modo, así que el texto se ve algo más suave. Opción más nítida: %@, pero cambia el tamaño de la interfaz.";
-"Could not change a display (code %@). Everything was put back." = "No se pudo cambiar una pantalla (código %@). Todo se restauró.";
 "Display" = "Pantalla";
 "%@ changes suggested" = "%@ cambios sugeridos";
 "All displays are set up well" = "Todas las pantallas están bien configuradas";
@@ -475,3 +469,35 @@
 "Spinning" = "En marcha";
 "Fans stopped" = "En reposo";
 "Fan speed unavailable" = "Velocidad no disponible";
+
+/* 1.3 update */
+"Available" = "Disponible";
+"Battery history" = "Historial de batería";
+"Bluetooth" = "Bluetooth";
+"Charge control failed" = "Falló el control de carga";
+"Clear history" = "Borrar historial";
+"Compact" = "Compacto";
+"Copy diagnostics" = "Copiar diagnóstico";
+"Could not change this startup item" = "No se pudo cambiar este elemento de inicio";
+"Could not move to the Trash: %@" = "No se pudo mover a la Papelera: %@";
+"Could not restore display mode" = "No se pudo restaurar el modo de pantalla";
+"Could not save display mode" = "No se pudo guardar el modo de pantalla";
+"Custom" = "Personalizado";
+"Diagnostics" = "Diagnóstico";
+"Icon only" = "Solo icono";
+"Limit %@ %%" = "Límite %@ %%";
+"Matches app name" = "Coincide con el nombre de la app";
+"Matches bundle identifier" = "Coincide con el identificador de la app";
+"No readings yet" = "Todavía no hay datos";
+"Open Battery settings" = "Abrir los ajustes de batería";
+"Open macOS Login Items" = "Abrir ítems de inicio de macOS";
+"Quit this app?" = "¿Salir de esta app?";
+"Redact — cover an area" = "Ocultar una zona";
+"Reduce effects" = "Reducir efectos";
+"Screen Recording" = "Grabación de pantalla";
+"Some changes could not be applied" = "No se pudieron aplicar algunos cambios";
+"Unavailable" = "No disponible";
+"Use macOS charge limit" = "Usar el límite de carga de macOS";
+"Remove helper" = "Quitar el asistente";
+"Could not remove the helper" = "No se pudo quitar el asistente";
+"Remove the charge-control helper?" = "¿Quitar el asistente de control de carga?";

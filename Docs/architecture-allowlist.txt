@@ -19,6 +19,4 @@ features-import-platform  Sources/LeanFeatures/Display/DisplayManager.swift     
 features-import-platform  Sources/LeanFeatures/Overview/MainScreens.swift               # LaunchAtLoginManager (needs a LaunchAtLogin port)
 
 features-import-iokit     Sources/LeanFeatures/Display/DisplayManager.swift             # display name lookup through the IORegistry
-features-import-iokit     Sources/LeanFeatures/Monitor/SystemMonitorManager.swift       # CPU/GPU samplers (move to Platform behind a SystemSampling port)
-features-import-iokit     Sources/LeanFeatures/Thermal/ThermalManager.swift             # SMC/HID temperature sensors
 features-import-iokit     Sources/LeanFeatures/Battery/CaffeinateManager.swift          # IOPMAssertion (needs a SleepAssertion port)

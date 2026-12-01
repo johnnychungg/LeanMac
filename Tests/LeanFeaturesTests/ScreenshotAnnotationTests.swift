@@ -51,12 +51,12 @@ struct ScreenshotAnnotationTests {
             let m = setup()
             m.beginText(at: CGPoint(x: 80, y: 70))
             #expect(m.isEditingText)
-            #expect(gIsScreenshotEditingText)
+            #expect(KeyboardInteractionState.shared.screenshotEditingText)
             m.textDraft = "Khóa sạc 90% — Tiếng Việt\nDòng thứ hai"
             m.textFontSize = 28
             m.commitTextEditing()
             #expect((m.strokes.count) == (1))
-            #expect(!(gIsScreenshotEditingText))
+            #expect(!(KeyboardInteractionState.shared.screenshotEditingText))
             let original = m.strokes[0]
             #expect((original.fontSize) == (28))
             m.beginText(at: CGPoint(x: 82, y: 72))
@@ -155,6 +155,32 @@ struct ScreenshotAnnotationTests {
         }
     }
 
+    @Test(arguments: [1, 2])
+    func solidRedactionReplacesSourcePixelsAtTheEdge(scale: Int) throws {
+        let width = 12 * scale
+        let ctx = try #require(CGContext(data: nil, width: width, height: width, bitsPerComponent: 8,
+            bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        ctx.setFillColor(NSColor.white.cgColor)
+        ctx.fill(CGRect(x: 0, y: 0, width: width, height: width))
+        ctx.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
+        let mask = DrawnStroke(tool: .redact, points: [CGPoint(x: 0, y: 0), CGPoint(x: 4.6, y: 12)],
+                              colorHex: "#FFFFFF", lineWidth: 0)
+        let annotation = DrawnStroke(tool: .blur, points: [.zero, CGPoint(x: 12, y: 12)],
+                                    colorHex: "#FFFFFF", lineWidth: 0)
+        #expect(ScreenshotAnnotationRenderer.paintOrder([mask, annotation]) == [annotation, mask])
+        ScreenshotAnnotationRenderer.draw(mask, in: ctx, blurredImage: nil, scale: CGFloat(scale))
+        let exported = bytes(try #require(ctx.makeImage()))
+        let coveredWidth = Int(ceil(4.6 * Double(scale)))
+        for y in 0..<width {
+            for x in 0..<width {
+                let index = (y * width + x) * 4
+                let expected: UInt8 = x < coveredWidth ? 0 : 255
+                #expect(Array(exported[index..<index + 4]) == [expected, expected, expected, 255])
+            }
+        }
+    }
+
     @Test func testTextMosaicMatchesReferenceStyle() async throws {
         try await MainActor.run {
             let ctx = try #require(CGContext(data: nil, width: 900, height: 240, bitsPerComponent: 8,
@@ -198,7 +224,7 @@ struct ScreenshotAnnotationTests {
             m.textDraft = "Đang nhập"
             m.cancelCapture()
             #expect(m.textAnchor == nil)
-            #expect(!(gIsScreenshotEditingText))
+            #expect(!(KeyboardInteractionState.shared.screenshotEditingText))
             #expect(!(m.canUndoAnnotations))
         }
     }

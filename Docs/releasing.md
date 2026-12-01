@@ -15,14 +15,14 @@ Releases are built on the maintainer's Mac with the fixed signing identity, neve
 1. Review the changes since the last published tag. Use a patch for backward-compatible fixes, a minor release for backward-compatible features, and a major release for breaking changes.
 2. Review the README against the release candidate. Update affected feature descriptions, keyboard shortcuts, setup steps, requirements and compatibility notes. Update the stable version in the README badge and download links to the new tag.
 3. Review each screenshot or demo that shows an affected screen or workflow. Replace it if navigation, controls, labels, layout or appearance are visibly different. Capture the candidate app using demo data or hide personal information. For README screenshots, keep the overview, tools and monitor crops comparable and update alt text when the content changes. A release with no visible difference can reuse its images.
-4. Smoke-test changed flows in the packaged app before publication. For UI changes, check the affected screens in Light and Dark. Check shortcut changes with the actual key combinations on macOS and record any hardware or manual checks still pending.
+4. Smoke-test changed flows in the packaged app before publication. For charge-helper changes, complete code-owner review and verify installation, upgrading from the previous helper, unplug/sleep/wake, calibration cancellation, and removal on supported real hardware. For updater changes, verify a successful restart and a failed launch recovery in a disposable user environment. For UI changes, check the affected screens in Light and Dark. Check shortcut changes with the actual key combinations on macOS and record any hardware or manual checks still pending.
 5. Commit the reviewed changes, including any required docs and assets. Start the release script from clean `main` on the maintainer's Mac with full Xcode, the signing identity and the updater key.
 
 ```bash
 Scripts/release.sh X.Y.Z
 ```
 
-The script runs the test suite and repository checks, increments the build number, generates a draft changelog entry from commit subjects and creates a DMG for manual installs, a signed app ZIP for automatic updates, and a signed update feed. Repeat the smoke test against the packaged candidate if the contents changed.
+The script runs the test suite and repository checks, increments the build number, generates a draft changelog entry from commit subjects and creates a DMG for manual installs, a signed app ZIP for automatic updates, and the signed metadata pair, `update.json` and `update.json.sig`. Repeat the smoke test against the packaged candidate if the contents changed.
 
 ## 2. Write the release notes
 
@@ -56,34 +56,75 @@ Use `## X.Y.Z - YYYY-MM-DD` as the changelog entry heading and its applicable ca
 ## 3. Sign off and publish
 
 1. Review the final plist and changelog. Verify the ZIP contains the expected version and build, verify the app's code signature against the previous release identity, and verify the manifest signature against the public key embedded in the app. Confirm the manifest SHA-256 matches the ZIP. Mount the DMG read-only and check its app, signature and Applications link.
-2. Commit the plist and changelog, create the annotated tag and push both refs. Save the reviewed GitHub notes from step 2 to a local file and set `NOTES_FILE` to its path. Append the signed metadata after the last edit to the notes.
+2. Open a release PR for the plist and changelog, and merge it after the required checks pass. Then create the annotated tag on the resulting `main` commit. Save the reviewed GitHub notes from step 2 to a local file and set `NOTES_FILE` to its path. Include a direct DMG link at the top of the notes.
 
 ```bash
 VERSION=X.Y.Z
+git switch -c "codex/release-$VERSION"
 git add -- App/Bundle/Info.plist Docs/CHANGELOG.md
 git commit -m "Release $VERSION"
-git tag -a "v$VERSION" -m "LeanMac $VERSION"
-git push --atomic origin main "v$VERSION"
-python3 Scripts/publish-update-feed.py notes dist/stable.json "$NOTES_FILE" dist/signed-release-notes.md
-gh release create "v$VERSION" "dist/LeanMac-$VERSION.dmg" "dist/LeanMac-$VERSION.zip" \
-  --verify-tag --draft --title "LeanMac $VERSION" --notes-file dist/signed-release-notes.md
+git push --set-upstream origin "codex/release-$VERSION"
+gh pr create --base main --title "Release $VERSION" --body "Update the release version and changelog."
 ```
 
-3. Put a direct link to the DMG at the top of the release notes. Review the DMG and ZIP as the only uploaded assets. Publish the new stable release with GitHub's Latest designation.
+After the release PR merges:
+
+```bash
+git switch main
+git pull --ff-only origin main
+test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' App/Bundle/Info.plist)" = "$VERSION"
+git tag -a "v$VERSION" -m "LeanMac $VERSION"
+git push origin "v$VERSION"
+gh release create "v$VERSION" "dist/LeanMac-$VERSION.dmg" "dist/LeanMac-$VERSION.zip" \
+  dist/update.json dist/update.json.sig \
+  --verify-tag --draft --title "LeanMac $VERSION" --notes-file "$NOTES_FILE"
+```
+
+3. Confirm that the draft has the DMG, the ZIP and both metadata files before publication. Publish the new stable release with GitHub's Latest designation.
 
 ```bash
 gh release edit "v$VERSION" --draft=false --latest
 test "$(gh api repos/johnnychungg/LeanMac/releases/latest --jq .tag_name)" = "v$VERSION"
-gh workflow run update-feed.yml --ref main
 ```
 
-4. Wait for the **Publish signed update feed** workflow to succeed. Download [the live Pages feed](https://johnnychungg.github.io/LeanMac/stable.json), compare it with `dist/stable.json`, and verify the downloaded file using `python3 Scripts/publish-update-feed.py verify`. Confirm that 1.2.2 detects the new version via Pages and that the newly published app reports itself up to date.
+4. Verify the public files through the same Latest URLs used by the app. Confirm that the published app reports itself up to date.
 
-## Update feed transition
+```bash
+VERIFY_DIR="$(mktemp -d)"
+BASE=https://github.com/johnnychungg/LeanMac/releases/latest/download
+curl -fsSL "$BASE/update.json" -o "$VERIFY_DIR/update.json"
+curl -fsSL "$BASE/update.json.sig" -o "$VERIFY_DIR/update.json.sig"
+curl -fsSL "$BASE/LeanMac-$VERSION.zip" -o "$VERIFY_DIR/LeanMac-$VERSION.zip"
+cmp dist/update.json "$VERIFY_DIR/update.json"
+python3 Scripts/update-metadata.py verify "$VERIFY_DIR/update.json" "$VERIFY_DIR/update.json.sig" "$VERIFY_DIR/LeanMac-$VERSION.zip"
+```
 
-The signed envelope is embedded as an HTML comment in the release notes. Keep that comment when editing notes. GitHub Actions reads the version and build from the app plist on protected `main`, checks that GitHub Latest matches, verifies the signed envelope and published ZIP checksum, and rejects legacy metadata assets. The maintainer dispatches the workflow, which deploys only `stable.json` to Pages through the LeanMac environment restricted to `main`. App clients read the public Pages file without a GitHub API token.
+## One-time migration from GitHub Pages
 
-LeanMac 1.2.2 and later use Pages for in-app updates. Users on 1.2.1 or earlier can install the [1.2.2 DMG](https://github.com/johnnychungg/LeanMac/releases/download/v1.2.2/LeanMac-1.2.2.dmg) manually and then continue through the app. Keep that DMG available for the transition.
+LeanMac 1.2.2 through 1.2.6 check only [the Pages feed](https://johnnychungg.github.io/LeanMac/stable.json).
+For the first release that uses `update.json` again, publish its tagged assets as Latest, then dispatch the
+**Publish legacy updater migration feed** workflow on protected `main`:
+
+```bash
+gh workflow run update-feed.yml --ref main -f migration_tag="v$VERSION"
+```
+
+The workflow validates the tagged release, the app version and build on `main`, the signature and the public ZIP
+checksum, then repackages the same signed bytes for older clients. Wait for success and check that the public Pages
+file offers the migration release to both 1.2.2 and 1.2.6. Keep that feed and the migration release
+ZIP available so users on these versions can migrate later. Leave the feed pointing to the migration release.
+Subsequent releases use GitHub Release assets and require no Pages deployment.
+
+LeanMac 1.2.1 and earlier builds with the signed Releases updater can read the restored Latest assets directly.
+Users can also upgrade manually with the latest DMG.
+
+## Supported macOS verification
+
+- On macOS 14 and the latest supported macOS, check Light and Dark, optional permissions, and the menu bar.
+- On an Apple Silicon MacBook, check native/system-managed charging and the LeanMac limiter on the hardware that supports each.
+- With an external display, check brightness shortcuts, safe preview, reopen after sleep, and switching/mirroring displays.
+- Verify app launch and update behavior using the shipping DMG and ZIP. GitHub-hosted macOS checks build and test source, while this checklist covers hardware and TCC permissions.
+- Refresh README screenshots from the candidate with demo data before publication if the visible flows differ.
 
 ## Notes
 - The first download is quarantined by macOS ("unidentified developer": right-click, Open). Later updates installed by the

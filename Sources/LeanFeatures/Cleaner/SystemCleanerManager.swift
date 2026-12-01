@@ -50,6 +50,7 @@ public struct LeftoverFileItem: Identifiable, Equatable, Sendable {
     public let categoryName: String
     public let url: URL
     public let sizeBytes: Int64
+    public let matchesBundleID: Bool
     public var isSelected: Bool
 
     public var sizeFormatted: String { SystemCleanerManager.formatBytes(sizeBytes) }
@@ -63,7 +64,7 @@ public struct LeftoverFileItem: Identifiable, Equatable, Sendable {
 }
 
 public struct InstalledAppItem: Identifiable, Equatable, Sendable {
-    public let id: String // Bundle ID or name
+    public var id: String { appURL.standardizedFileURL.path }
     public let name: String
     public let bundleID: String
     public let appURL: URL
@@ -483,7 +484,7 @@ public class SystemCleanerManager: ObservableObject {
                     ?? url.deletingPathExtension().lastPathComponent
                 let bid = bundle?.bundleIdentifier ?? "unknown.\(url.deletingPathExtension().lastPathComponent)"
                 if bid == "com.apple.finder" || bid == "com.apple.Safari" || bid == "com.apple.SystemPreferences" { continue }
-                list.append(InstalledAppItem(id: bid, name: name, bundleID: bid, appURL: url, appSizeBytes: sizes[i]))
+                list.append(InstalledAppItem(name: name, bundleID: bid, appURL: url, appSizeBytes: sizes[i]))
             }
             list.sort { $0.appSizeBytes > $1.appSizeBytes }
 
@@ -543,10 +544,9 @@ public class SystemCleanerManager: ObservableObject {
             var leftovers: [LeftoverFileItem] = []
             let appSubname = app.bundleID.split(separator: ".").last.map(String.init)?.lowercased() ?? appName
             let hasRealBundleID = !bid.hasPrefix("unknown.") && bid.contains(".")
-            // A bundle ID match is certain (pre-selected); a name match is a guess (not pre-selected)
             func isStrongMatch(name: String) -> Bool {
                 let lower = name.lowercased()
-                guard hasRealBundleID, lower.contains(bid) else { return false }
+                guard hasRealBundleID, lower == bid || lower == bid + ".plist" || lower == bid + ".savedstate" else { return false }
                 return !otherBundleIDs.contains { lower.contains($0) }
             }
             func checkMatch(name: String) -> Bool {
@@ -560,19 +560,21 @@ public class SystemCleanerManager: ObservableObject {
             for target in searchDirs { autoreleasepool {
                 guard let contents = try? fm.contentsOfDirectory(at: target.dir, includingPropertiesForKeys: nil) else { return }
                 for url in contents {
+                    guard url.standardizedFileURL.path == url.resolvingSymlinksInPath().standardizedFileURL.path else { continue }
                     let last = url.lastPathComponent
                     if checkMatch(name: last) {
                         leftovers.append(LeftoverFileItem(categoryName: target.name, url: url,
                                                           sizeBytes: Self.calculateSize(at: url),
-                                                          isSelected: isStrongMatch(name: last)))
+                                                          matchesBundleID: isStrongMatch(name: last), isSelected: false))
                     } else if target.dir.lastPathComponent == "Application Support" || target.dir.lastPathComponent == "Caches" {
                         var isDir: ObjCBool = false
                         if fm.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue,
                            let sub = try? fm.contentsOfDirectory(at: url, includingPropertiesForKeys: nil) {
                             for subUrl in sub where checkMatch(name: subUrl.lastPathComponent) {
+                                guard subUrl.standardizedFileURL.path == subUrl.resolvingSymlinksInPath().standardizedFileURL.path else { continue }
                                 leftovers.append(LeftoverFileItem(categoryName: "\(target.name)/\(last)", url: subUrl,
                                                                   sizeBytes: Self.calculateSize(at: subUrl),
-                                                                  isSelected: isStrongMatch(name: subUrl.lastPathComponent)))
+                                                                  matchesBundleID: isStrongMatch(name: subUrl.lastPathComponent), isSelected: false))
                             }
                         }
                     }
@@ -608,7 +610,7 @@ public class SystemCleanerManager: ObservableObject {
         }
 
         let leftoverCount = apps.reduce(0) { $0 + $1.leftovers.filter { $0.isSelected }.count }
-        let names = apps.prefix(10).map { "• \($0.name) (\($0.totalSizeFormatted))" }.joined(separator: "\n")
+        let names = apps.prefix(10).map { "• \(($0.appURL.path as NSString).abbreviatingWithTildeInPath) (\($0.totalSizeFormatted))" }.joined(separator: "\n")
         let more = apps.count > 10 ? "\n" + tr("… and \(apps.count - 10) more apps") : ""
         guard confirm(
             tr("Uninstall \(apps.count) app(s)?"),
@@ -625,14 +627,19 @@ public class SystemCleanerManager: ObservableObject {
             var failed: [String] = []
 
             for app in apps {
-                for leftover in app.leftovers where leftover.isSelected {
-                    if Self.trash(leftover.url) { freed += leftover.sizeBytes }
-                }
                 if Self.trash(app.appURL) {
                     freed += app.appSizeBytes
                     removedIDs.append(app.id)
+                    for leftover in app.leftovers where leftover.isSelected {
+                        let path = leftover.url.standardizedFileURL.path
+                        if path == leftover.url.resolvingSymlinksInPath().standardizedFileURL.path && Self.trash(leftover.url) {
+                            freed += leftover.sizeBytes
+                        } else {
+                            failed.append((path as NSString).abbreviatingWithTildeInPath)
+                        }
+                    }
                 } else {
-                    failed.append(app.name)
+                    failed.append((app.appURL.path as NSString).abbreviatingWithTildeInPath)
                     appLog("⚠️ Could not trash app bundle: \(app.appURL.path)")
                 }
             }
@@ -646,7 +653,7 @@ public class SystemCleanerManager: ObservableObject {
                 if failed.isEmpty {
                     self.uninstallMessage = tr("Removed \(removedIDs.count) app(s), freed \(freedStr)")
                 } else {
-                    self.uninstallMessage = tr("Could not remove: \(failed.joined(separator: ", ")) (admin rights needed). Freed \(freedStr).")
+                    self.uninstallMessage = tr("Could not move to the Trash: \(failed.joined(separator: "\n"))")
                 }
                 appLog("✨ AppUninstaller: removed \(removedIDs.count), failed \(failed.count)")
             }

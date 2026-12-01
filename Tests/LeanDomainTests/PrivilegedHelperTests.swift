@@ -11,7 +11,7 @@ struct PrivilegedHelperTests {
         #expect(PrivilegedHelper.powerPath == "/Library/PrivilegedHelperTools/com.local.leanmac.power")
         #expect(PrivilegedHelper.smcPath == "/Library/PrivilegedHelperTools/com.local.leanmac.smc")
         #expect(PrivilegedHelper.sudoersPath == "/etc/sudoers.d/leanmac_power")
-        #expect(PrivilegedHelper.requiredVersion == 1)
+        #expect(PrivilegedHelper.requiredVersion == 2)
     }
 
     @Test func chargeLimitAcceptsOnlyHelperRange() {
@@ -27,12 +27,13 @@ struct PrivilegedHelperTests {
 
     @Test func commandsBuildExactCommandLines() {
         let p = PrivilegedHelper.powerPath
+        let pid = ProcessInfo.processInfo.processIdentifier
         let eighty = ChargeLimit(clamping: 80)
         #expect(PrivilegedHelper.sudoCommand(.version) == "sudo -n \(p) version")
         #expect(PrivilegedHelper.sudoCommand(.status) == "sudo -n \(p) status")
-        #expect(PrivilegedHelper.sudoCommand(.chargeOff(eighty)) == "sudo -n \(p) charge-off 80")
+        #expect(PrivilegedHelper.sudoCommand(.chargeOff(eighty)) == "sudo -n \(p) charge-off 80 \(pid)")
         #expect(PrivilegedHelper.sudoCommand(.chargeOn(eighty)) == "sudo -n \(p) charge-on 80")
-        #expect(PrivilegedHelper.sudoCommand(.dischargeOn) == "sudo -n \(p) discharge-on")
+        #expect(PrivilegedHelper.sudoCommand(.dischargeOn) == "sudo -n \(p) discharge-on \(pid)")
         #expect(PrivilegedHelper.sudoCommand(.dischargeOff) == "sudo -n \(p) discharge-off")
     }
 

@@ -183,9 +183,6 @@ struct ShortcutConfiguration {
 
 // Both the session event tap and UI updates run on the main run loop. This snapshot
 // avoids actor hops, UserDefaults reads and blocking operations inside the event tap.
-var gShortcutConfiguration = ShortcutConfiguration()
-var gIsRecordingShortcut = false
-var gIsWindowSnapEnabled = true
 
 @MainActor
 final class ShortcutManager: ObservableObject {
@@ -236,7 +233,7 @@ final class ShortcutManager: ObservableObject {
             }
         }
         configuration = loaded
-        if publishRuntime { gShortcutConfiguration = loaded }
+        if publishRuntime { KeyboardInteractionState.shared.shortcutConfiguration = loaded }
     }
     func title(_ action: ShortcutAction) -> String {
         let values = configuration.bindings[action] ?? []
@@ -247,7 +244,7 @@ final class ShortcutManager: ObservableObject {
     }
     func error(for binding: ShortcutBinding, action: ShortcutAction, index: Int?) -> String? {
         if let reason = ShortcutConfiguration.invalidReason(binding, action: action) { return reason }
-        if gIsCursorBasedBrightnessEnabled && binding.cursorBrightnessDirection != nil {
+        if KeyboardInteractionState.shared.cursorBrightnessEnabled && binding.cursorBrightnessDirection != nil {
             return tr("⌘F1 / ⌘F2 are used for display brightness.")
         }
         if let other = configuration.conflict(for: binding, action: action, replacing: index) {
@@ -289,7 +286,7 @@ final class ShortcutManager: ObservableObject {
         let saved = Dictionary(uniqueKeysWithValues: configuration.bindings.map { ($0.key.rawValue, $0.value) })
         if let data = try? JSONEncoder().encode(saved) { defaults.set(data, forKey: Self.preferencesKey) }
         if publishRuntime {
-            gShortcutConfiguration = configuration
+            KeyboardInteractionState.shared.shortcutConfiguration = configuration
             NotificationCenter.default.post(name: .jmacShortcutsChanged, object: nil)
         }
     }

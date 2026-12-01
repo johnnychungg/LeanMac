@@ -34,7 +34,34 @@ struct BundleUpdateInstallerTests {
         Shell.runner = ProcessShellRunner()
         #expect(throws: UpdateError.self) {
             try BundleUpdateInstaller().prepare(archive: dir.appendingPathComponent("a.zip"),
-                                                expectedVersion: SemanticVersion(1, 0, 0), workDirectory: dir)
+                                                expectedVersion: SemanticVersion(1, 0, 0), expectedBuild: 1, workDirectory: dir)
         }
+    }
+
+    @Test(arguments: ["stage", "launch", "timeout"])
+    func failedUpdateKeepsThePriorApp(failure: String) throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let installed = root.appendingPathComponent("Installed.app")
+        let candidate = root.appendingPathComponent("Updated.app")
+        let contents = Data("original".utf8)
+        try FileManager.default.createDirectory(at: installed, withIntermediateDirectories: false)
+        try contents.write(to: installed.appendingPathComponent("fixture"))
+        if failure != "stage" { try FileManager.default.createDirectory(at: candidate, withIntermediateDirectories: false) }
+        let script = root.appendingPathComponent("test-swap.sh")
+        let controlled = BundleUpdateInstaller.scriptSource
+            .replacingOccurrences(of: "/usr/bin/open", with: failure == "timeout" ? "/usr/bin/true" : "/usr/bin/false")
+            .replacingOccurrences(of: "/bin/sleep", with: "/usr/bin/true")
+        try controlled.write(to: script, atomically: true, encoding: .utf8)
+
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/bash")
+        process.arguments = [script.path, String(Int32.max), candidate.path, installed.path, root.path, UUID().uuidString]
+        process.environment = ["HOME": root.path]
+        try process.run()
+        process.waitUntilExit()
+        #expect(process.terminationStatus != 0)
+        #expect(try Data(contentsOf: installed.appendingPathComponent("fixture")) == contents)
     }
 }

@@ -105,6 +105,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
         // Register for display reconfiguration
         CGDisplayRegisterReconfigurationCallback(displayReconfigCallback, nil)
+        DispatchQueue.main.async { BundleUpdateInstaller.acknowledgeLaunch() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {

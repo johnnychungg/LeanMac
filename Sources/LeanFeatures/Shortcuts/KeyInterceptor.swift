@@ -9,20 +9,31 @@ private let NX_SYSDEFINED: UInt32 = 14
 private let NX_KEYTYPE_BRIGHTNESS_UP: Int32 = 2
 private let NX_KEYTYPE_BRIGHTNESS_DOWN: Int32 = 3
 
-// Fast lock-free flags for eventTapCallback
-public var gIsAltTabEnabled: Bool = true
-public var gIsAltTabVisible: Bool = false
-public var gIsCursorBasedBrightnessEnabled: Bool = true
-public var gIsScreenshotEnabled: Bool = true
-public var gIsScreenshotActive: Bool = false
-public var gIsScreenshotEditingText: Bool = false
-public var gIsSpacePressed: Bool = false
-private var gActiveModifierMask: CGEventFlags? = nil
-private var gCurrentTap: CFMachPort? = nil
-private var gLastSnapArrowKey: Int64 = 0
-private var gLastSnapArrowTime: TimeInterval = 0
+// The tap runs on the main run loop, where the feature managers also mutate this state.
+@MainActor
+final class KeyboardInteractionState {
+    static let shared = KeyboardInteractionState()
 
+    var altTabEnabled = true
+    var altTabVisible = false
+    var cursorBrightnessEnabled = true
+    var screenshotEnabled = true
+    var screenshotActive = false
+    var screenshotEditingText = false
+    var spacePressed = false
+    var activeModifierMask: CGEventFlags?
+    var tap: CFMachPort?
+    var lastSnapArrowKey: Int64 = 0
+    var lastSnapArrowTime: TimeInterval = 0
+    var finderCutPasteEnabled = true
+    var finderCutActive = false
+    var synthesizingEvent = false
+    var shortcutConfiguration = ShortcutConfiguration()
+    var recordingShortcut = false
+    var windowSnapEnabled = true
 
+    private init() {}
+}
 
 // MARK: - Event Tap Callback (Session level, zero main-sync)
 //
@@ -36,8 +47,15 @@ private func eventTapCallback(
     event: CGEvent,
     refcon: UnsafeMutableRawPointer?
 ) -> Unmanaged<CGEvent>? {
+    guard Thread.isMainThread else { return Unmanaged.passUnretained(event) }
+    return MainActor.assumeIsolated { handleKeyboardEvent(type: type, event: event) }
+}
+
+@MainActor
+private func handleKeyboardEvent(type: CGEventType, event: CGEvent) -> Unmanaged<CGEvent>? {
+    let state = KeyboardInteractionState.shared
     // 0. Synthetic event bypass: allow LeanMac-synthesized events (e.g. Cmd+C, Opt+Cmd+V) to pass through without interception
-    if gIsSynthesizingEvent {
+    if state.synthesizingEvent {
         return Unmanaged.passUnretained(event)
     }
 
@@ -55,21 +73,21 @@ private func eventTapCallback(
 
     if type == .tapDisabledByTimeout {
         // Timeout from macOS -> Re-enable safely
-        if let tap = gCurrentTap {
+        if let tap = state.tap {
             CGEvent.tapEnable(tap: tap, enable: true)
         }
         // Key-up events may have been missed while the tap was off: drop any half-finished HUD interaction
         // so the switcher cannot stay open waiting for a modifier release that already happened.
-        if gIsAltTabVisible {
-            gIsAltTabVisible = false
-            gActiveModifierMask = nil
+        if state.altTabVisible {
+            state.altTabVisible = false
+            state.activeModifierMask = nil
             DispatchQueue.main.async { WindowManager.shared.cancel() }
         }
         return Unmanaged.passUnretained(event)
     }
 
     // Recording owns keyboard events before any global shortcuts or HUD navigation.
-    if gIsRecordingShortcut {
+    if state.recordingShortcut {
         if type == .keyDown {
             let code = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
             let flags = event.flags
@@ -82,7 +100,7 @@ private func eventTapCallback(
 
     // Let the native text editor receive typing, Space, IME, clipboard and undo keys.
     // Escape/Return are handled by the editor; mouse events still follow the normal tap path.
-    if gIsScreenshotActive && gIsScreenshotEditingText &&
+    if state.screenshotActive && state.screenshotEditingText &&
         (type == .keyDown || type == .keyUp || type == .flagsChanged) {
         return Unmanaged.passUnretained(event)
     }
@@ -90,13 +108,13 @@ private func eventTapCallback(
     if type == .flagsChanged {
         let flags = event.flags
         if !flags.contains(.maskControl) || !flags.contains(.maskAlternate) {
-            gLastSnapArrowKey = 0
-            gLastSnapArrowTime = 0
+            state.lastSnapArrowKey = 0
+            state.lastSnapArrowTime = 0
         }
     }
 
     // Cursor brightness owns its exact chord while enabled. Other function keys pass through.
-    if type == .keyDown && !gIsScreenshotActive && !gIsAltTabVisible && gIsCursorBasedBrightnessEnabled {
+    if type == .keyDown && !state.screenshotActive && !state.altTabVisible && state.cursorBrightnessEnabled {
         let binding = ShortcutBinding(UInt16(event.getIntegerValueField(.keyboardEventKeycode)), event.flags)
         if let isUp = binding.cursorBrightnessDirection {
             DispatchQueue.main.async { _ = DisplayManager.shared.handleBrightnessKey(isUp: isUp) }
@@ -105,28 +123,28 @@ private func eventTapCallback(
     }
 
     // One shared, exact-match registry drives all configurable global shortcuts.
-    if type == .keyDown && !gIsScreenshotActive,
+    if type == .keyDown && !state.screenshotActive,
        let match = configuredShortcutMatch(UInt16(event.getIntegerValueField(.keyboardEventKeycode)), flags: event.flags) {
         if match.action == .switchWindows {
-            gActiveModifierMask = match.binding.holdFlags
-            gIsAltTabVisible = true
+            state.activeModifierMask = match.binding.holdFlags
+            state.altTabVisible = true
             DispatchQueue.main.async { WindowManager.shared.handleShortcut(isShift: match.reversed) }
         } else {
             var action = match.action
             let key = Int64(match.binding.keyCode)
-            if gShortcutConfiguration.usesDefaultArrowChords && (123...126).contains(key) &&
+            if state.shortcutConfiguration.usesDefaultArrowChords && (123...126).contains(key) &&
                 match.binding.flags == [.maskControl, .maskAlternate] {
                 let now = Date().timeIntervalSince1970
-                if now - gLastSnapArrowTime <= 0.65 && gLastSnapArrowKey != key {
-                    let pair = Set([gLastSnapArrowKey, key])
+                if now - state.lastSnapArrowTime <= 0.65 && state.lastSnapArrowKey != key {
+                    let pair = Set([state.lastSnapArrowKey, key])
                     if pair == Set([123,126]) { action = .topLeft }
                     else if pair == Set([124,126]) { action = .topRight }
                     else if pair == Set([123,125]) { action = .bottomLeft }
                     else if pair == Set([124,125]) { action = .bottomRight }
                 }
-                gLastSnapArrowKey = action == match.action ? key : 0
-                gLastSnapArrowTime = now
-            } else { gLastSnapArrowKey = 0 }
+                state.lastSnapArrowKey = action == match.action ? key : 0
+                state.lastSnapArrowTime = now
+            } else { state.lastSnapArrowKey = 0 }
             // Holding a trigger should not repeatedly toggle a panel on/off.
             let repeats = event.getIntegerValueField(.keyboardEventAutorepeat) != 0
             if !repeats || action.snapAction != nil {
@@ -138,16 +156,16 @@ private func eventTapCallback(
     }
 
     // 3. AltTab Window Switching (Command + Tab or Option + Tab)
-    if gIsAltTabEnabled && !gIsScreenshotActive {
+    if state.altTabEnabled && !state.screenshotActive {
         if type == .flagsChanged {
             let flags = event.flags
-            if let activeMask = gActiveModifierMask {
+            if let activeMask = state.activeModifierMask {
                 let isStillHeld = flags.intersection(activeMask) == activeMask
 
                 if !isStillHeld {
-                    gActiveModifierMask = nil
-                    if gIsAltTabVisible {
-                        gIsAltTabVisible = false
+                    state.activeModifierMask = nil
+                    if state.altTabVisible {
+                        state.altTabVisible = false
                         DispatchQueue.main.async {
                             WindowManager.shared.handleModifierReleased()
                         }
@@ -160,10 +178,10 @@ private func eventTapCallback(
             let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
 
             // Keyboard navigation when AltTab HUD is active
-            if gIsAltTabVisible {
+            if state.altTabVisible {
                 if keyCode == 53 { // Esc
-                    gIsAltTabVisible = false
-                    gActiveModifierMask = nil
+                    state.altTabVisible = false
+                    state.activeModifierMask = nil
                     DispatchQueue.main.async {
                         WindowManager.shared.cancel()
                     }
@@ -220,7 +238,7 @@ private func eventTapCallback(
             let keyFlags = (data1 & 0x0000FFFF)
             let keyState = (((keyFlags & 0xFF00) >> 8)) == 0x0A
 
-            if keyState && gIsCursorBasedBrightnessEnabled && !gIsScreenshotActive && !gIsAltTabVisible,
+            if keyState && state.cursorBrightnessEnabled && !state.screenshotActive && !state.altTabVisible,
                event.flags.intersection(ShortcutBinding.modifierMask) == .maskCommand,
                keyCode == NX_KEYTYPE_BRIGHTNESS_UP || keyCode == NX_KEYTYPE_BRIGHTNESS_DOWN {
                 let isUp = keyCode == NX_KEYTYPE_BRIGHTNESS_UP
@@ -235,13 +253,13 @@ private func eventTapCallback(
         let keycode = event.getIntegerValueField(.keyboardEventKeycode)
         if keycode == 49 { // Space
             let isDown = (type == .keyDown)
-            if gIsSpacePressed != isDown {
-                gIsSpacePressed = isDown
+            if state.spacePressed != isDown {
+                state.spacePressed = isDown
                 DispatchQueue.main.async {
                     ScreenshotManager.shared.isSpaceHeld = isDown
                 }
             }
-            if gIsScreenshotActive {
+            if state.screenshotActive {
                 return nil // Swallow Space in screenshot mode
             }
         }
@@ -253,7 +271,7 @@ private func eventTapCallback(
         let flags = event.flags
 
         // Screenshot Active Hotkeys (LightShot Mode: Esc to cancel, ⌘C to copy, ⌘V/⌘S to save, ⌘Z to undo)
-        if gIsScreenshotActive {
+        if state.screenshotActive {
             let hasCmd = flags.contains(.maskCommand)
             let hasCtrl = flags.contains(.maskControl)
             let hasAlt = flags.contains(.maskAlternate)
@@ -312,14 +330,14 @@ private func eventTapCallback(
         }
 
         // Finder Cut & Paste (Windows-style ⌘X ➔ ⌘V)
-        if gIsFinderCutPasteEnabled {
+        if state.finderCutPasteEnabled {
             let hasCmd = flags.contains(.maskCommand)
             let hasCtrl = flags.contains(.maskControl)
             let hasAlt = flags.contains(.maskAlternate)
             let hasShift = flags.contains(.maskShift)
 
             // Esc (keycode 53) -> Cancel pending cut in Finder
-            if keycode == 53 && gIsFinderCutActive && !hasCmd && !hasCtrl && !hasAlt {
+            if keycode == 53 && state.finderCutActive && !hasCmd && !hasCtrl && !hasAlt {
                 if FinderCutPasteManager.isFinderFrontmost() {
                     DispatchQueue.main.async {
                         FinderCutPasteManager.shared.cancelCut(quiet: false)
@@ -343,7 +361,7 @@ private func eventTapCallback(
                 }
 
                 // ⌘V (keycode 9) -> Paste/Move cut file(s) in Finder
-                if keycode == 9 && gIsFinderCutActive {
+                if keycode == 9 && state.finderCutActive {
                     if FinderCutPasteManager.isFinderFrontmost() {
                         if !FinderCutPasteManager.isFinderEditingText() {
                             DispatchQueue.main.async {
@@ -355,7 +373,7 @@ private func eventTapCallback(
                 }
 
                 // ⌘C (keycode 8) -> Manual copy cancels any cut state
-                if keycode == 8 && gIsFinderCutActive {
+                if keycode == 8 && state.finderCutActive {
                     DispatchQueue.main.async {
                         FinderCutPasteManager.shared.cancelCut(quiet: true)
                     }
@@ -369,13 +387,14 @@ private func eventTapCallback(
 }
 
 // Kept separate from dispatch so matching/feature toggles can be tested without moving windows.
+@MainActor
 func configuredShortcutMatch(_ key: UInt16, flags: CGEventFlags) -> ShortcutMatch? {
-    guard let match = gShortcutConfiguration.match(key, flags: flags) else { return nil }
+    guard let match = KeyboardInteractionState.shared.shortcutConfiguration.match(key, flags: flags) else { return nil }
     let enabled: Bool
     switch match.action {
-    case .screenshot: enabled = gIsScreenshotEnabled
-    case .switchWindows: enabled = gIsAltTabEnabled
-    default: enabled = gIsWindowSnapEnabled
+    case .screenshot: enabled = KeyboardInteractionState.shared.screenshotEnabled
+    case .switchWindows: enabled = KeyboardInteractionState.shared.altTabEnabled
+    default: enabled = KeyboardInteractionState.shared.windowSnapEnabled
     }
     return enabled ? match : nil
 }
@@ -396,12 +415,12 @@ public class KeyInterceptor {
     private init() {}
 
     public func updateSettings() {
-        gIsAltTabEnabled = (UserDefaults.standard.object(forKey: "alttab_enabled") as? Bool) ?? true
-        gIsFinderCutPasteEnabled = (UserDefaults.standard.object(forKey: "finder_cut_paste_enabled") as? Bool) ?? true
-        gShortcutConfiguration = ShortcutManager.shared.configuration
-        gIsWindowSnapEnabled = (UserDefaults.standard.object(forKey: "window_snap_enabled") as? Bool) ?? true
-        gIsCursorBasedBrightnessEnabled = (UserDefaults.standard.object(forKey: "cursor_based_brightness") as? Bool) ?? true
-        gIsScreenshotEnabled = (UserDefaults.standard.object(forKey: "screenshot_enabled") as? Bool) ?? true
+        KeyboardInteractionState.shared.altTabEnabled = (UserDefaults.standard.object(forKey: "alttab_enabled") as? Bool) ?? true
+        KeyboardInteractionState.shared.finderCutPasteEnabled = (UserDefaults.standard.object(forKey: "finder_cut_paste_enabled") as? Bool) ?? true
+        KeyboardInteractionState.shared.shortcutConfiguration = ShortcutManager.shared.configuration
+        KeyboardInteractionState.shared.windowSnapEnabled = (UserDefaults.standard.object(forKey: "window_snap_enabled") as? Bool) ?? true
+        KeyboardInteractionState.shared.cursorBrightnessEnabled = (UserDefaults.standard.object(forKey: "cursor_based_brightness") as? Bool) ?? true
+        KeyboardInteractionState.shared.screenshotEnabled = (UserDefaults.standard.object(forKey: "screenshot_enabled") as? Bool) ?? true
     }
 
     private var tapRetryCount = 0
@@ -445,7 +464,7 @@ public class KeyInterceptor {
 
         tapRetryCount = 0
         self.eventTap = validTap
-        gCurrentTap = validTap
+        KeyboardInteractionState.shared.tap = validTap
         let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, validTap, 0)
         self.runLoopSource = source
 
@@ -462,7 +481,7 @@ public class KeyInterceptor {
             }
             self.eventTap = nil
             self.runLoopSource = nil
-            gCurrentTap = nil
+            KeyboardInteractionState.shared.tap = nil
             appLog("⏹ KeyInterceptor stopped.")
         }
     }

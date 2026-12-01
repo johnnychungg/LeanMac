@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-only
-# LeanMac Power & Battery SMC Management Helper (v1: adds discharging while plugged in, for calibration)
+# LeanMac Power & Battery SMC Management Helper (v2)
 
 # Runs as root through sudo: it never trusts the caller's $PATH and only uses an smc that is a regular, root-owned file
 # next to the helper (installed by install-helper.sh). It never looks for smc in a user-writable folder.
@@ -15,7 +15,7 @@ fi
 # Valid charge limit: an integer 20..100 only. It must be checked BEFORE it reaches $(( )) / printf
 # because bash evaluates arithmetic even for strings like 'a[$(command)]'.
 valid_limit() {
-    case "$1" in ''|*[!0-9]*) return 1 ;; esac
+    case "$1" in ''|0*|*[!0-9]*) return 1 ;; esac
     [ "$1" -ge 20 ] && [ "$1" -le 100 ]
 }
 
@@ -29,7 +29,7 @@ watchdog_alive() {
     pid=$(cat "$WD_PIDFILE" 2>/dev/null)
     case "$pid" in ''|*[!0-9]*) return 1 ;; esac
     # Only treat it as alive if it really is this helper process (avoids a reused PID)
-    ps -p "$pid" -o command= 2>/dev/null | grep -q "leanmac.power"
+    ps -p "$pid" -o uid= -o command= 2>/dev/null | grep -Eq '^[[:space:]]*0[[:space:]]+/bin/bash /Library/PrivilegedHelperTools/com[.]local[.]leanmac[.]power watchdog '
 }
 
 stop_watchdog() {
@@ -39,9 +39,18 @@ stop_watchdog() {
     rm -f "$WD_PIDFILE"
 }
 
+client_identity() {
+    case "$1" in ''|0*|*[!0-9]*) return 1 ;; esac
+    [ "$1" -gt 1 ] 2>/dev/null || return 1
+    local uid
+    uid=$(ps -p "$1" -o uid= 2>/dev/null | awk '{print $1}')
+    [ -n "${SUDO_UID:-}" ] && [ "$uid" = "$SUDO_UID" ] || return 1
+    ps -p "$1" -o lstart= 2>/dev/null
+}
+
 start_watchdog() {
     watchdog_alive && return 0
-    nohup /bin/bash "$0" watchdog "$1" </dev/null >/dev/null 2>&1 &
+    nohup /bin/bash "$0" watchdog "$1" "$2" "$3" </dev/null >/dev/null 2>&1 &
     echo $! > "$WD_PIDFILE"
 }
 
@@ -119,6 +128,9 @@ case "$1" in
     charge-off)
         LIMIT="${2:-80}"
         valid_limit "$LIMIT" || { echo "ERROR: invalid limit"; exit 2; }
+        CLIENT_PID="${3:-}"
+        CLIENT_START=$(client_identity "$CLIENT_PID") || { echo "ERROR: invalid client"; exit 2; }
+        [ -n "$CLIENT_START" ] || exit 2
         HANDLED=0
 
         # Method 1: Apple Silicon bfF0 / bfD0 / bfE0 (Firmware Limit for M3, M4, M5 / modern firmware)
@@ -154,7 +166,7 @@ case "$1" in
         fi
 
         if [ "$HANDLED" -eq 1 ]; then
-            start_watchdog "$LIMIT"
+            start_watchdog "$LIMIT" "$CLIENT_PID" "$CLIENT_START"
             echo "CHARGE_OFF_OK"
             exit 0
         else
@@ -213,12 +225,15 @@ case "$1" in
         fi
         ;;
     discharge-on)
+        CLIENT_PID="${2:-}"
+        CLIENT_START=$(client_identity "$CLIENT_PID") || { echo "ERROR: invalid client"; exit 2; }
+        [ -n "$CLIENT_START" ] || exit 2
         if ! check_key_exists "CHIE"; then
             echo "ERROR: adapter disable not supported"
             exit 1
         fi
         if "$SMC" -k CHIE -w 08 >/dev/null 2>&1; then
-            start_watchdog 100
+            start_watchdog 100 "$CLIENT_PID" "$CLIENT_START"
             echo "DISCHARGE_ON_OK"
             exit 0
         fi
@@ -235,10 +250,13 @@ case "$1" in
     watchdog)
         LIMIT="${2:-100}"
         valid_limit "$LIMIT" || exit 2
+        CLIENT_PID="${3:-}"
+        CLIENT_START="${4:-}"
+        [ -n "$CLIENT_START" ] || exit 2
         MISSING=0
         while true; do
             sleep 15
-            if pgrep -x LeanMac >/dev/null 2>&1; then
+            if [ "$(client_identity "$CLIENT_PID")" = "$CLIENT_START" ]; then
                 MISSING=0
             else
                 MISSING=$((MISSING + 1))
@@ -251,10 +269,10 @@ case "$1" in
         done
         ;;
     version)
-        echo "HELPER_VERSION:1"
+        echo "HELPER_VERSION:2"
         ;;
     *)
-        echo "Usage: $0 {status|charge-off [limit]|charge-on [limit]|discharge-on|discharge-off|version}"
+        echo "Usage: $0 {status|charge-off limit pid|charge-on [limit]|discharge-on pid|discharge-off|version}"
         exit 1
         ;;
 esac

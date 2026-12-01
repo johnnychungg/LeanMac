@@ -34,6 +34,16 @@ It is a **vibe-coded** project, built in the open for the Mac community. That ma
 [trust notes](#privacy-and-trust) below say plainly what it touches and what is still rough. Issues and pull requests
 are very welcome.
 
+## In development for 1.3.0
+
+Battery History keeps up to 120 status changes from the last seven days locally. Its entries include observed charge
+state, the selected LeanMac limit, and power adapter wattage when available. On supported Apple Silicon Macs, you
+can choose to let macOS manage the charge limit from its own Battery settings.
+
+Monitor has Icon only, Compact and Custom menu bar presets. Screenshots have an opaque Redact tool. Startup separates
+LeanMac's login toggle and Launch Agents from the macOS Login Items panel. Settings previews shareable diagnostics
+before copying them. Uninstall leaves related files unchecked until you review them.
+
 ## Features
 
 ### 🔋 Battery
@@ -55,7 +65,7 @@ are very welcome.
 - **Customizable shortcuts**: change, add or disable any key combination, with warnings when one clashes with a macOS shortcut or another LeanMac action.
 
 ### 📊 Monitor
-- CPU, RAM, GPU and temperature, each as its **own item in the menu bar** (pin only the ones you want).
+- CPU, RAM, GPU and temperature, each as its **own item in the menu bar** (choose which metrics appear alongside the LeanMac icon).
 - CPU, RAM and GPU readings pair color with a status label. RAM severity follows macOS memory pressure.
 - The Monitor tab shows battery status, SSD space, network speed, read-only fan speed and a searchable, paginated temperature sensor list.
 
@@ -92,7 +102,7 @@ On first launch LeanMac follows your macOS language; changing it in Settings app
    ```
 4. Grant the permissions you want (below). Everything is optional; a feature without its permission simply stays off.
 
-**Updating an existing installation:** If you use LeanMac 1.2.1 or earlier, download the [1.2.2 DMG](https://github.com/johnnychungg/LeanMac/releases/download/v1.2.2/LeanMac-1.2.2.dmg) and install it manually. Reopen LeanMac and check for updates. LeanMac 1.2.2 and later use the signed GitHub Pages feed.
+**Updating an existing installation:** Open Settings → Updates in LeanMac, or install the DMG from the latest release. Versions 1.2.2 through 1.2.6 use GitHub Pages to find a one-time migration update. After installing it, LeanMac checks the signed assets on the release marked Latest.
 
 **Requirements:** macOS 14 Sonoma or newer, Apple Silicon.
 

@@ -15,7 +15,6 @@
 "4. Bluetooth (Sleep Guard)" = "4. Quyền Bluetooth (Sleep Guard)";
 "About %@h%@m left" = "Còn khoảng %1$@h%2$@m";
 "Accessibility" = "Trợ năng (Accessibility)";
-"Accessibility missing, shortcuts are off" = "Thiếu quyền Trợ năng, phím tắt chưa hoạt động";
 "Adapter" = "Củ sạc";
 "Add shortcut" = "Thêm phím";
 "Add shortcut for %@" = "Thêm phím cho %1$@";
@@ -98,7 +97,6 @@
 "Could not change display mode (code %@). Try again." = "Không đổi được chế độ màn hình (mã %1$@). Hãy thử lại.";
 "Could not move %@ file(s)" = "Không chuyển được %1$@ tệp";
 "Could not prepare blur. Select Blur to retry." = "Không tạo được vùng làm mờ. Chọn Làm mờ để thử lại.";
-"Could not remove: %@ (admin rights needed). Freed %@." = "Không gỡ được: %1$@ (cần quyền quản trị). Đã giải phóng %2$@.";
 "Critical (Heavy Throttling!)" = "Rất nóng (Thermal Throttling tối đa!)";
 "Customize shortcuts" = "Tự gán phím";
 "Customize…" = "Tùy chỉnh…";
@@ -253,7 +251,6 @@
 "Recharging up to %@%% (%@%%)" = "Đang sạc bù lên %1$@%% (%2$@%%)";
 "Reclaimable" = "Có thể dọn";
 "Rectangle" = "Khung viền";
-"Reduce effects (save battery)" = "Giảm hiệu ứng (tiết kiệm pin)";
 "Refresh rate: only modes supported by macOS at this resolution are listed." = "Tần số quét: chỉ hiện Hz được macOS hỗ trợ ở độ phân giải này.";
 "Reinstall" = "Cài lại";
 "Release ⌘ Select" = "Thả ⌘ Chọn";
@@ -272,7 +269,6 @@
 "Runs at login" = "Sẽ chạy khi đăng nhập";
 "SMC Helper not installed" = "Chưa cài Helper SMC";
 "SMC Helper required for calibration" = "Cần cấp quyền SMC để hiệu chuẩn pin";
-"SMC Helper update required" = "Cần cập nhật Helper SMC";
 "SMC Helper update required (v%@)" = "Cần cập nhật Helper SMC lên v%1$@";
 "SMC power (charge limit)" = "Nguồn SMC (khóa sạc)";
 "Save" = "Lưu";
@@ -342,7 +338,6 @@
 "Total %@, recoverable from the Trash:\n\n%@%@" = "Tổng %1$@, có thể khôi phục từ Thùng rác:\n\n%2$@%3$@";
 "Trash" = "Thùng rác";
 "Turn off Bluetooth on lid close" = "Tự ngắt Bluetooth khi gập máy";
-"Turn off “Optimized Battery Charging” in System Settings so macOS doesn't charge to 100%%." = "Tắt “Sạc pin tối ưu hoá” trong Cài đặt hệ thống để macOS không tự sạc lên 100%%.";
 "UI resolution; HiDPI provides sharper text." = "Độ phân giải giao diện; HiDPI giúp chữ sắc nét hơn.";
 "Unauthenticated or skipped permissions detected!" = "Phát hiện quyền chưa được cấp hoặc bị Bỏ qua!";
 "Undo annotation (⌘Z)" = "Hoàn tác chú thích (⌘Z)";
@@ -431,7 +426,6 @@
 "Reference: other displays are matched to this size." = "Chuẩn: các màn hình khác được chỉnh cho khớp kích thước này.";
 "Already the closest this panel can get: it has too few pixels for a larger match." = "Đã gần nhất có thể: panel này không đủ điểm ảnh để khớp to hơn.";
 "This mode is resized by macOS, so text is slightly softer. Sharpest option: %@, but the UI changes size." = "Mode này bị macOS co giãn nên chữ hơi mềm. Lựa chọn nét nhất: %@, nhưng giao diện sẽ đổi kích thước.";
-"Could not change a display (code %@). Everything was put back." = "Không đổi được một màn hình (mã %@). Mọi thứ đã được trả lại.";
 "Display" = "Màn hình";
 "%@ changes suggested" = "Gợi ý %@ thay đổi";
 "All displays are set up well" = "Các màn hình đã được thiết lập tốt";
@@ -478,3 +472,35 @@
 "Spinning" = "Đang quay";
 "Fans stopped" = "Đang dừng";
 "Fan speed unavailable" = "Chưa có số đo";
+
+/* 1.3 update */
+"Available" = "Khả dụng";
+"Battery history" = "Lịch sử pin";
+"Bluetooth" = "Bluetooth";
+"Charge control failed" = "Không điều khiển được sạc";
+"Clear history" = "Xóa lịch sử";
+"Compact" = "Gọn";
+"Copy diagnostics" = "Sao chép chẩn đoán";
+"Could not change this startup item" = "Không đổi được mục khởi động này";
+"Could not move to the Trash: %@" = "Không chuyển được vào Thùng rác: %@";
+"Could not restore display mode" = "Không khôi phục được chế độ màn hình";
+"Could not save display mode" = "Không lưu được chế độ màn hình";
+"Custom" = "Tùy chỉnh";
+"Diagnostics" = "Chẩn đoán";
+"Icon only" = "Chỉ biểu tượng";
+"Limit %@ %%" = "Giới hạn %@ %%";
+"Matches app name" = "Khớp tên ứng dụng";
+"Matches bundle identifier" = "Khớp mã định danh ứng dụng";
+"No readings yet" = "Chưa có số liệu";
+"Open Battery settings" = "Mở cài đặt Pin";
+"Open macOS Login Items" = "Mở Mục đăng nhập của macOS";
+"Quit this app?" = "Thoát ứng dụng này?";
+"Redact — cover an area" = "Che kín vùng ảnh";
+"Reduce effects" = "Giảm hiệu ứng";
+"Screen Recording" = "Ghi màn hình";
+"Some changes could not be applied" = "Một số thay đổi chưa áp dụng được";
+"Unavailable" = "Không khả dụng";
+"Use macOS charge limit" = "Dùng giới hạn sạc của macOS";
+"Remove helper" = "Gỡ helper";
+"Could not remove the helper" = "Không gỡ được helper";
+"Remove the charge-control helper?" = "Gỡ helper điều khiển sạc?";

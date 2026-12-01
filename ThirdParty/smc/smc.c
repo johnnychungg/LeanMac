@@ -392,7 +392,7 @@ kern_return_t SMCReadKey2(UInt32Char_t key, SMCVal_t *val,io_connect_t conn)
     memset(val, 0, sizeof(SMCVal_t));
     
     inputStructure.key = _strtoul(key, 4, 16);
-    sprintf(val->key, key);
+    memcpy(val->key, key, 4);
     
     result = SMCGetKeyInfo(inputStructure.key, &outputStructure.keyInfo, conn);
     if (result != kIOReturnSuccess)
@@ -401,6 +401,8 @@ kern_return_t SMCReadKey2(UInt32Char_t key, SMCVal_t *val,io_connect_t conn)
     }
     
     val->dataSize = outputStructure.keyInfo.dataSize;
+    if (val->dataSize == 0 || val->dataSize > sizeof(val->bytes))
+        return kIOReturnBadArgument;
     _ultostr(val->dataType, outputStructure.keyInfo.dataType);
     inputStructure.keyInfo.dataSize = val->dataSize;
     inputStructure.data8 = SMC_CMD_READ_BYTES;
@@ -466,7 +468,7 @@ kern_return_t SMCWriteKey2(SMCVal_t writeVal, io_connect_t conn)
     
     if (result != kIOReturnSuccess)
         return result;
-    return kIOReturnSuccess;
+    return outputStructure.result == 0 ? kIOReturnSuccess : kIOReturnError;
 }
 
 kern_return_t SMCWriteKey(SMCVal_t writeVal)
@@ -653,24 +655,33 @@ void usage(char* prog)
     printf("\n");
 }
 
-kern_return_t SMCWriteSimple(UInt32Char_t key, char *wvalue, io_connect_t conn)
+static int parseWriteValue(const char *value, SMCVal_t *output)
 {
-    kern_return_t result;
-    SMCVal_t   val;
-    int i;
-    char c[3];
-    for (i = 0; i < strlen(wvalue); i++)
+    size_t length = strlen(value);
+    if (length == 0 || length % 2 != 0 || length / 2 > sizeof(output->bytes))
+        return 0;
+    if (strspn(value, "0123456789abcdefABCDEF") != length)
+        return 0;
+
+    output->dataSize = length / 2;
+    for (size_t index = 0; index < output->dataSize; index++)
     {
-        sprintf(c, "%c%c", wvalue[i * 2], wvalue[(i * 2) + 1]);
-        val.bytes[i] = (int) strtol(c, NULL, 16);
+        char pair[] = { value[index * 2], value[index * 2 + 1], '\0' };
+        output->bytes[index] = (unsigned char)strtoul(pair, NULL, 16);
     }
-    val.dataSize = i / 2;
-    sprintf(val.key, key);
-    result = SMCWriteKey2(val, conn);
+    return 1;
+}
+
+kern_return_t SMCWriteSimple(UInt32Char_t key, char *value, io_connect_t conn)
+{
+    SMCVal_t val = { 0 };
+    if (!parseWriteValue(value, &val))
+        return kIOReturnBadArgument;
+
+    memcpy(val.key, key, 4);
+    kern_return_t result = SMCWriteKey2(val, conn);
     if (result != kIOReturnSuccess)
         printf("Error: SMCWriteKey() = %08x\n", result);
-	
-    
     return result;
 }
 
@@ -679,10 +690,10 @@ int main(int argc, char *argv[])
     int c;
     extern char   *optarg;
     
-    kern_return_t result;
+    kern_return_t result = kIOReturnSuccess;
     int           op = OP_NONE;
     UInt32Char_t  key = { 0 };
-    SMCVal_t      val;
+    SMCVal_t      val = { 0 };
     
     while ((c = getopt(argc, argv, "fthk:lrw:v")) != -1)
     {
@@ -695,8 +706,12 @@ int main(int argc, char *argv[])
                 op = OP_READ_TEMPS;
                 break;
             case 'k':
-                strncpy(key, optarg, sizeof(key));   //fix for buffer overflow
-                key[sizeof(key) - 1] = '\0';
+                if (strlen(optarg) != 4)
+                {
+                    fprintf(stderr, "Error: specify a four-character key\n");
+                    return 1;
+                }
+                memcpy(key, optarg, 4);
                 break;
             case 'l':
                 op = OP_LIST;
@@ -710,21 +725,11 @@ int main(int argc, char *argv[])
                 break;
             case 'w':
                 op = OP_WRITE;
-            {
-                int i;
-                char c[3];
-                for (i = 0; i < strlen(optarg); i++)
+                if (!parseWriteValue(optarg, &val))
                 {
-                    sprintf(c, "%c%c", optarg[i * 2], optarg[(i * 2) + 1]);
-                    val.bytes[i] = (int) strtol(c, NULL, 16);
-                }
-                val.dataSize = i / 2;
-                if ((val.dataSize * 2) != strlen(optarg))
-                {
-                    printf("Error: value is not valid\n");
+                    fprintf(stderr, "Error: value must be 1–32 hexadecimal bytes\n");
                     return 1;
                 }
-            }
                 break;
             case 'h':
             case '?':
@@ -739,8 +744,15 @@ int main(int argc, char *argv[])
         return 1;
     }
     
-    smc_init();
-    
+    if ((op == OP_READ || op == OP_WRITE) && strlen(key) != 4)
+    {
+        fprintf(stderr, "Error: specify a four-character key\n");
+        return 1;
+    }
+
+    if (SMCOpen(&g_conn) != kIOReturnSuccess)
+        return 1;
+
     switch(op)
     {
         case OP_LIST:
@@ -775,7 +787,7 @@ int main(int argc, char *argv[])
         case OP_WRITE:
             if (strlen(key) > 0)
             {
-                sprintf(val.key, key);
+                memcpy(val.key, key, 4);
                 result = SMCWriteKey(val);
                 if (result != kIOReturnSuccess)
                     printf("Error: SMCWriteKey() = %08x\n", result);
@@ -788,7 +800,7 @@ int main(int argc, char *argv[])
     }
     
     smc_close();
-    return 0;
+    return result == kIOReturnSuccess ? 0 : 1;
 }
 #endif //#ifdef CMD_TOOL
 

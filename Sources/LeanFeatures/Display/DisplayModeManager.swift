@@ -25,6 +25,7 @@ final class DisplayModeManager: ObservableObject {
 
     struct PendingRevert: Equatable {
         let originals: [CGDirectDisplayID: DisplayModeOption]
+        let targets: [CGDirectDisplayID: DisplayModeOption]
         var secondsLeft: Int
     }
     private let backend: any DisplayModeBackend
@@ -72,19 +73,25 @@ final class DisplayModeManager: ObservableObject {
             var applied: [(CGDirectDisplayID, DisplayModeOption)] = []
             var failure: CGError = .success
             for (id, old, new) in changes {
-                let r = backend.apply(new, to: id)
+                let r = backend.apply(new, to: id, persist: false)
                 if r == .success { applied.append((id, old)) } else { failure = r; break }
             }
-            if failure != .success { for (id, old) in applied.reversed() { _ = backend.apply(old, to: id) } }
+            var restoreFailures: [CGDirectDisplayID] = []
+            if failure != .success {
+                for (id, old) in applied.reversed() where backend.apply(old, to: id, persist: false) != .success {
+                    restoreFailures.append(id)
+                }
+            }
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.applyingDisplay = nil
                 self.refresh(displays: Array(self.connectedIDs))
                 if failure != .success {
-                    self.batchError = tr("Could not change a display (code \(failure.rawValue)). Everything was put back.")
+                    self.batchError = tr("Could not change display mode (code \(failure.rawValue)). Try again.")
+                    for id in restoreFailures { self.errors[id] = tr("Could not restore display mode") }
                     return
                 }
-                self.pendingRevert = PendingRevert(originals: Dictionary(uniqueKeysWithValues: applied), secondsLeft: Self.confirmSeconds)
+                self.pendingRevert = PendingRevert(originals: Dictionary(uniqueKeysWithValues: applied), targets: Dictionary(uniqueKeysWithValues: changes.map { ($0.0, $0.2) }), secondsLeft: Self.confirmSeconds)
                 self.runCheckAfterChange()
                 self.startCountdown()
             }
@@ -109,8 +116,22 @@ final class DisplayModeManager: ObservableObject {
     }
 
     func keepChanges() {
+        guard let pending = pendingRevert else { return }
         countdown?.cancel(); countdown = nil
         pendingRevert = nil
+        let backend = self.backend
+        applyingDisplay = pending.targets.keys.first
+        queue.async { [weak self] in
+            let failures = pending.targets.compactMap { id, mode in
+                backend.apply(mode, to: id, persist: true) == .success ? nil : id
+            }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.applyingDisplay = nil
+                for id in failures { self.errors[id] = tr("Could not save display mode") }
+                self.refresh(displays: Array(self.connectedIDs))
+            }
+        }
     }
 
     func revertNow(wait: Bool = false) {
@@ -119,13 +140,18 @@ final class DisplayModeManager: ObservableObject {
         pendingRevert = nil
         let backend = self.backend
         for id in pending.originals.keys { previous[id] = nil }
-        let work = { for (id, old) in pending.originals { _ = backend.apply(old, to: id) } }
-        if wait { work(); return }
+        let work = {
+            pending.originals.compactMap { id, old in
+                backend.apply(old, to: id, persist: false) == .success ? nil : id
+            }
+        }
+        if wait { _ = work(); return }
         applyingDisplay = pending.originals.keys.first
         queue.async { [weak self] in
-            work()
+            let failures = work()
             DispatchQueue.main.async {
                 self?.applyingDisplay = nil
+                for id in failures { self?.errors[id] = tr("Could not restore display mode") }
                 self?.refresh(displays: Array(self?.connectedIDs ?? []))
             }
         }
@@ -153,7 +179,7 @@ final class DisplayModeManager: ObservableObject {
         errors[display] = nil
         let backend = self.backend
         queue.async { [weak self] in
-            let result = backend.apply(option, to: display)
+            let result = backend.apply(option, to: display, persist: undoing)
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.applyingDisplay = nil
@@ -163,7 +189,7 @@ final class DisplayModeManager: ObservableObject {
                    actual.resolution == option.resolution && actual.milliHertz == option.milliHertz {
                     self.previous[display] = !undoing && self.catalogs[display]?.modes.contains(original) == true ? original : nil
                     if !undoing {
-                        self.pendingRevert = PendingRevert(originals: [display: original], secondsLeft: Self.confirmSeconds)
+                        self.pendingRevert = PendingRevert(originals: [display: original], targets: [display: option], secondsLeft: Self.confirmSeconds)
                         self.startCountdown()
                     }
                 } else {

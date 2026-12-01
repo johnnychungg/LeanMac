@@ -26,10 +26,18 @@ struct HardwareTabView: View {
             case 2: ThermalView(thermalManager: thermalManager)
             default:
                 SMCPowerView(batteryManager: batteryManager)
-                heading("Sleep Guard")
-                SleepGuardView(batteryManager: batteryManager)
-                heading(tr("Battery calibration"))
-                CalibrationView(batteryManager: batteryManager)
+                if batteryManager.calibrationState != .idle {
+                    heading(tr("Battery calibration"))
+                    CalibrationView(batteryManager: batteryManager)
+                }
+                DisclosureGroup(tr("Advanced")) {
+                    heading("Sleep Guard")
+                    SleepGuardView(batteryManager: batteryManager)
+                    if !batteryManager.followsSystemChargeLimit && batteryManager.calibrationState == .idle {
+                        heading(tr("Battery calibration"))
+                        CalibrationView(batteryManager: batteryManager)
+                    }
+                }.jCard()
             }
         }
     }
@@ -88,7 +96,7 @@ struct SMCPowerView: View {
     }
 
     var body: some View {
-        if !batteryManager.isHelperInstalled {
+        if !batteryManager.followsSystemChargeLimit && !batteryManager.isHelperInstalled {
             let old = batteryManager.helperVersion > 0 && batteryManager.helperVersion != PrivilegedHelper.requiredVersion
             JBanner(
                 icon: "exclamationmark.shield",
@@ -139,9 +147,29 @@ struct SMCPowerView: View {
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
 
-        Text(tr("Turn off “Optimized Battery Charging” in System Settings so macOS doesn't charge to 100%."))
-            .font(.system(size: 12)).foregroundStyle(Pal.ink3)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        DisclosureGroup(tr("Battery history")) {
+            if batteryManager.chargeHistory.isEmpty {
+                Text(tr("No readings yet")).foregroundStyle(Pal.ink2)
+            }
+            ForEach(Array(batteryManager.chargeHistory.suffix(20).reversed())) { entry in
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack {
+                        Text(entry.date, format: .dateTime.month().day().hour().minute())
+                        Spacer()
+                        Text("\(entry.status.percent) %").monospacedDigit()
+                    }
+                    HStack {
+                        Text(entry.status.pluggedIn ? (entry.status.charging ? tr("Charging") : tr("Not charging")) : tr("On battery"))
+                        if let limit = entry.status.limit { Text("· " + tr("Limit \(limit) %")) }
+                        if entry.status.adapterWatts > 0 { Text("· \(entry.status.adapterWatts) W") }
+                        if entry.status.failed { Image(systemName: "exclamationmark.triangle").accessibilityLabel(tr("Charge control failed")) }
+                    }.foregroundStyle(Pal.ink2)
+                }.font(.caption).padding(.vertical, 4)
+            }
+            if !batteryManager.chargeHistory.isEmpty {
+                Button(tr("Clear history")) { batteryManager.clearChargeHistory() }
+            }
+        }.jCard()
     }
 }
 
@@ -154,6 +182,19 @@ struct ChargeLockCard: View {
 
     var body: some View {
         VStack(spacing: 10) {
+            if BatteryManager.supportsSystemChargeLimit {
+                JToggleRow(icon: "gearshape", title: tr("Use macOS charge limit"),
+                           isOn: Binding(get: { batteryManager.followsSystemChargeLimit },
+                                         set: { batteryManager.setSystemChargeControl($0) }))
+                    .disabled(batteryManager.calibrationState != .idle)
+            }
+            if batteryManager.followsSystemChargeLimit {
+                Button(tr("Open Battery settings")) {
+                    if let url = URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension") {
+                        NSWorkspace.shared.open(url)
+                    }
+                }
+            } else {
             JToggleRow(
                 icon: "lock",
                 title: tr("Charge limit"),
@@ -190,6 +231,7 @@ struct ChargeLockCard: View {
                 }
             }
             .buttonStyle(JButtonStyle(kind: .ghost))
+            }
         }
         .jCard()
     }
@@ -326,8 +368,9 @@ enum MonLevel {
         return value >= ThermalManager.warmThreshold ? .warn : .normal
     }
 
-    static func pressure(_ value: MemoryPressure, usedPercent: Double) -> MonLevel {
+    static func pressure(_ value: MemoryPressure?, usedPercent: Double) -> MonLevel? {
         switch value {
+        case nil: return nil
         case .normal: return .normal
         case .warning: return usedPercent >= 90 ? .elevated : .warn
         case .critical: return .danger
@@ -504,20 +547,20 @@ struct ThermalView: View {
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
 
-        let cpuLevel = MonLevel.percent(monitor.cpuUsagePercent)
-        let gpuLevel = monitor.hasGPU ? MonLevel.percent(monitor.gpuUsagePercent) : nil
-        let memoryLevel = monitor.memoryStats.map { MonLevel.pressure(monitor.memoryPressure, usedPercent: $0.usedPercent) }
+        let cpuLevel = monitor.cpuSampleAvailable ? MonLevel.percent(monitor.cpuUsagePercent) : nil
+        let gpuLevel = monitor.gpuSampleAvailable ? MonLevel.percent(monitor.gpuUsagePercent) : nil
+        let memoryLevel = monitor.memoryStats.flatMap { MonLevel.pressure(monitor.memoryPressure, usedPercent: $0.usedPercent) }
         let batteryLevel = battery.hasBattery ? MonLevel.charge(battery.currentLevel) : nil
         VStack(spacing: 0) {
-            MonRow(icon: "cpu", title: "CPU", value: pct(monitor.cpuUsagePercent), valueLevel: cpuLevel,
+            MonRow(icon: "cpu", title: "CPU", value: monitor.cpuSampleAvailable ? pct(monitor.cpuUsagePercent) : "–", valueLevel: cpuLevel,
                    secondary: t(thermalManager.cpuAvgTemp), secondaryLevel: MonLevel.temp(thermalManager.cpuAvgTemp),
-                   status: cpuLevel.usageLabel)
+                   status: cpuLevel?.usageLabel)
             JDivider().padding(.leading, 38)
             MonRow(icon: "memorychip", title: "RAM", value: monitor.memoryStats == nil ? "–" : pct(monitor.ramUsagePercent),
                    valueLevel: memoryLevel, secondary: monitor.memoryStats?.summary ?? "–", secondaryLevel: memoryLevel,
                    status: memoryLevel?.usageLabel)
             JDivider().padding(.leading, 38)
-            MonRow(icon: "display", title: "GPU", value: monitor.hasGPU ? pct(monitor.gpuUsagePercent) : "–",
+            MonRow(icon: "display", title: "GPU", value: monitor.gpuSampleAvailable ? pct(monitor.gpuUsagePercent) : "–",
                    valueLevel: gpuLevel, secondary: t(thermalManager.gpuAvgTemp),
                    secondaryLevel: MonLevel.temp(thermalManager.gpuAvgTemp), status: gpuLevel?.usageLabel)
             JDivider().padding(.leading, 38)
@@ -545,6 +588,11 @@ struct ThermalView: View {
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
         DisclosureGroup {
+            JSegmented(items: [tr("Icon only"), tr("Compact"), tr("Custom")], selection: Binding(
+                get: { monitor.menuBarPreset.rawValue },
+                set: { monitor.menuBarPreset = SystemMonitorManager.MenuBarPreset(rawValue: $0) ?? .custom }
+            )).padding(.top, 6)
+            if monitor.menuBarPreset == .custom {
             VStack(spacing: 0) {
                 menuBarToggle("CPU", icon: "cpu", isOn: $monitor.showCPUMenuBar)
                 JDivider()
@@ -558,6 +606,7 @@ struct ThermalView: View {
                 JDivider()
                 menuBarToggle(tr("Network"), icon: "arrow.up.arrow.down", isOn: $monitor.showNetMenuBar)
             }.padding(.top, 6)
+            }
         } label: {
             Text(tr("Menu bar items")).font(.system(size: 13, weight: .medium))
         }.jCard()

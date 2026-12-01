@@ -99,10 +99,10 @@ public final class UpdateManager: ObservableObject {
         state = .checking
         task = Task { [weak self] in
             do {
-                let data = try await services.fetcher.fetchData(UpdateConfig.feedURL, maxBytes: UpdateConfig.maxFeedBytes)
-                let feed = try SignedUpdateFeed.decode(data)
+                let manifest = try await services.fetcher.fetchData(UpdateConfig.manifestURL, maxBytes: UpdateConfig.maxManifestBytes)
+                let signature = try await services.fetcher.fetchData(UpdateConfig.signatureURL, maxBytes: UpdateConfig.maxSignatureBytes)
                 let decision = try UpdateVerifier.evaluate(
-                    manifestData: feed.manifest, signatureBase64: feed.signature, publicKeyBase64: key,
+                    manifestData: manifest, signatureBase64: String(decoding: signature, as: UTF8.self), publicKeyBase64: key,
                     currentVersion: services.currentVersion, systemVersion: system,
                     skipped: userInitiated ? nil : skipped, minimumSeenVersion: highestVerified)
                 self?.finishCheck(decision, userInitiated: userInitiated)
@@ -164,7 +164,7 @@ public final class UpdateManager: ObservableObject {
                 try await Task.detached(priority: .userInitiated) {
                     let bytes = try Data(contentsOf: zip, options: .mappedIfSafe)
                     guard UpdateVerifier.sha256Hex(bytes) == expected else { throw UpdateError.checksumMismatch }
-                    let newApp = try services.installer.prepare(archive: zip, expectedVersion: version, workDirectory: work)
+                    let newApp = try services.installer.prepare(archive: zip, expectedVersion: version, expectedBuild: manifest.build, workDirectory: work)
                     try services.installer.installAndRelaunch(newApp: newApp, workDirectory: work)
                 }.value
                 self?.quit()
