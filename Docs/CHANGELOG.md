@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.3.0 - 2026-12-01
+
+This release improves charging visibility, desktop tools, and update recovery.
 
 ### Added
 
@@ -13,13 +15,18 @@
 
 - **Cleaner.** Review related files individually and see the path of each installed copy. Removing an app comes before moving its selected related files.
 - **Updates.** The app verifies signed metadata attached to GitHub Latest. Legacy Pages clients receive a one-time migration release.
-- **Helper.** The updater requests helper v2 for hardware control. Settings can remove the helper after restoring charging.
+- **Helper.** LeanMac requests helper v2 for advanced charge control. Settings → Advanced can remove it after restoring charging.
 
 ### Fixed
 
 - Canceling calibration restores the adapter even if the disconnect command was still in progress.
 - A failed updater swap or startup keeps the original app available for recovery.
 - Display mode previews are saved permanently once confirmed.
+
+### Compatibility and upgrade
+
+- Requires macOS 14 or later on Apple Silicon. System-managed charge limits are offered on supported macOS versions.
+- Open Settings → Updates in LeanMac 1.2.2 through 1.2.6 to upgrade directly. If you use LeanMac charge control, update the helper in Settings → Advanced when prompted.
 
 ## 1.2.6 - 2026-11-30
 
