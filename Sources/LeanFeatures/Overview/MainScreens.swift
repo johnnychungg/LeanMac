@@ -79,7 +79,7 @@ struct OverviewTabView: View {
                             Text("%").font(.title3)
                         }.monospacedDigit()
                         Spacer()
-                        if batteryManager.isPluggedIn || batteryManager.calibrationState != .idle {
+                        if batteryManager.isPluggedIn || batteryManager.isAdjustingChargeLimit || batteryManager.calibrationState != .idle {
                             Text(batteryManager.calibrationState == .idle ? batteryManager.statusMessage : batteryManager.calibrationMessage)
                                 .font(.caption).multilineTextAlignment(.trailing)
                         }

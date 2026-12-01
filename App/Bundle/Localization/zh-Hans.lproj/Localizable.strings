@@ -52,7 +52,6 @@
 "Bottom left" = "左下";
 "Bottom right" = "右下";
 "Built-in" = "内置";
-"Bypass battery, no wear" = "绕过电池，无损耗";
 "Caches" = "缓存";
 "Calibrate now" = "立即校准";
 "Calibration: complete" = "校准：完成";
@@ -501,3 +500,11 @@
 "Remove helper" = "移除助手";
 "Could not remove the helper" = "无法移除助手";
 "Remove the charge-control helper?" = "移除充电控制助手？";
+"Could not discharge to %@ %%" = "无法放电至 %@ %%";
+"Could not restore adapter power" = "无法恢复适配器供电";
+"Discharging to %@ %%" = "正在放电至 %@ %%";
+"LeanMac limit %@ %% while awake" = "Mac 唤醒时 LeanMac 上限为 %@ %%";
+"Restoring adapter power" = "正在恢复适配器供电";
+"Selected %@ %% · Hardware limit %@ %%" = "已选 %@ %% · 硬件上限 %@ %%";
+"macOS manages charging with the limit you choose in System Settings → Battery. That limit applies even when LeanMac is closed." = "macOS 根据您在系统设置 → 电池中选择的上限管理充电。退出 LeanMac 后，此上限仍然有效。";
+"LeanMac uses its helper to manage a 70%%, 80%%, or 90%% limit. Lowering the limit while plugged in uses the battery until it reaches the target. On Macs with an 80%% hardware minimum, LeanMac manages 70%% while it is open and the Mac is awake." = "LeanMac 使用辅助程序管理 70%%、80%% 或 90%% 的上限。在接入电源时降低上限，Mac 会改用电池，直至达到目标。对于硬件上限最低为 80%% 的 Mac，LeanMac 仅在应用运行且 Mac 处于唤醒状态时管理 70%% 上限。";

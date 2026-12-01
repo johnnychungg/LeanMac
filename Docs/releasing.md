@@ -16,7 +16,7 @@ Releases are built on the maintainer's Mac with the fixed signing identity, neve
 2. Review the README against the release candidate. Update affected feature descriptions, keyboard shortcuts, setup steps, requirements and compatibility notes. Update the stable version in the README badge and download links to the new tag.
 3. Review each screenshot or demo that shows an affected screen or workflow. Replace it if navigation, controls, labels, layout or appearance are visibly different. Capture the candidate app using demo data or hide personal information. For README screenshots, keep the overview, tools and monitor crops comparable and update alt text when the content changes. A release with no visible difference can reuse its images.
 4. Smoke-test changed flows in the packaged app before publication. For charge-helper changes, complete code-owner review and verify installation, upgrading from the previous helper, unplug/sleep/wake, calibration cancellation, and removal on supported real hardware. For updater changes, verify a successful restart and a failed launch recovery in a disposable user environment. For UI changes, check the affected screens in Light and Dark. Check shortcut changes with the actual key combinations on macOS and record any hardware or manual checks still pending.
-5. Commit the reviewed changes, including any required docs and assets. Start the release script from clean `main` on the maintainer's Mac with full Xcode, the signing identity and the updater key.
+5. Commit the candidate changes. Start the release script from clean `main` or a clean release branch based on current `main` on the maintainer's Mac with full Xcode, the signing identity and the updater key.
 
 ```bash
 Scripts/release.sh X.Y.Z
@@ -56,15 +56,15 @@ Use `## X.Y.Z - YYYY-MM-DD` as the changelog entry heading and its applicable ca
 ## 3. Sign off and publish
 
 1. Review the final plist and changelog. Verify the ZIP contains the expected version and build, verify the app's code signature against the previous release identity, and verify the manifest signature against the public key embedded in the app. Confirm the manifest SHA-256 matches the ZIP. Mount the DMG read-only and check its app, signature and Applications link.
-2. Open a release PR for the plist and changelog, and merge it after the required checks pass. Then create the annotated tag on the resulting `main` commit. Save the reviewed GitHub notes from step 2 to a local file and set `NOTES_FILE` to its path. Include a direct DMG link at the top of the notes.
+2. Open a release PR containing the plist, changelog, README and any refreshed demo assets. In the PR, record which README sections and images you reviewed, which images were refreshed or still depict an earlier version, and any manual checks still pending. Write that description to a local file and set `PR_BODY_FILE` to its path. Merge after the required checks and applicable reviews pass. Confirm the merged source and bundle inputs match the packaged candidate before tagging. Save the reviewed GitHub notes from step 2 to a local file and set `NOTES_FILE` to its path. Include a direct DMG link at the top of the notes.
 
 ```bash
 VERSION=X.Y.Z
-git switch -c "codex/release-$VERSION"
-git add -- App/Bundle/Info.plist Docs/CHANGELOG.md
+git switch -c "release/$VERSION" # Skip if already on the release branch.
+git add -- App/Bundle/Info.plist Docs/CHANGELOG.md README.md Docs/images
 git commit -m "Release $VERSION"
-git push --set-upstream origin "codex/release-$VERSION"
-gh pr create --base main --title "Release $VERSION" --body "Update the release version and changelog."
+git push --set-upstream origin HEAD
+gh pr create --base main --title "Release $VERSION" --body-file "$PR_BODY_FILE"
 ```
 
 After the release PR merges:

@@ -99,6 +99,7 @@ public class BatteryManager: ObservableObject {
     @Published public var isProtectionEnabled: Bool = false {
         didSet {
             UserDefaults.standard.set(isProtectionEnabled, forKey: "battery_protection_enabled")
+            if isProtectionEnabled && !oldValue { drainFailed = false }
             updateAppNapProtection()
             if !isProtectionEnabled {
                 self.isBypassActive = false
@@ -113,6 +114,11 @@ public class BatteryManager: ObservableObject {
         didSet {
             UserDefaults.standard.set(chargeLimit, forKey: "battery_charge_limit")
             lastAppliedLimit = 0 // Force immediate SMC re-apply on limit change
+            if chargeLimit != oldValue {
+                drainRequested = chargeLimit < oldValue
+                drainFailed = false
+                legacyLimitRejected = false
+            }
             evaluatePowerManagement()
         }
     }
@@ -210,6 +216,25 @@ public class BatteryManager: ObservableObject {
     @Published public var calibrationMessage: String = ""
     /// The adapter is cut through the SMC (CHIE) to discharge the battery while plugged in.
     private lazy var adapterController = BatteryAdapterController(helper: helper, queue: helperQueue)
+    @Published private var isDrainingToChargeLimit = false
+    @Published private var isRestoringChargeLimitAdapter = false
+    public var isAdjustingChargeLimit: Bool { isDrainingToChargeLimit || isRestoringChargeLimitAdapter }
+    private var drainRequested = false
+    private var drainFailed = false
+    private var legacyLimitRejected = false
+    private var measuredChargeLevel: Int?
+    private var isAdapterPhysicallyConnected: Bool?
+
+    private var firmwareChargeLimit: Int? {
+        guard let raw = services.smc.readKeyBytes("CHLT"), raw.count == 3,
+              (80...100).contains(raw[0]) else { return nil }
+        return Int(raw[0])
+    }
+
+    private var usesAdapterForChargeLimit: Bool {
+        guard chargeLimit < 80, isHelperInstalled, firmwareChargeLimit != nil else { return false }
+        return readHardwareBypassInProcess() == nil || legacyLimitRejected
+    }
     private var adapterDisabledByApp: Bool { adapterController.isDisconnected }
     private var adapterCommandInFlight: Bool { adapterController.isChanging }
     private var dischargeUnsupported = false
@@ -395,7 +420,7 @@ public class BatteryManager: ObservableObject {
         // Only hold the App Nap token while plugged in AND charging up to the limit or calibrating.
         // On battery (!isPluggedIn) or once bypass is locked (isBypassActive),
         // release the token at once so macOS can coalesce timers and save energy.
-        let needsActiveMonitoring = !systemAsleep && (calibrationState != .idle ||
+        let needsActiveMonitoring = !systemAsleep && (isDrainingToChargeLimit || isRestoringChargeLimitAdapter || calibrationState != .idle ||
             (isPluggedIn && ((isProtectionEnabled && !isBypassActive) || isTopUpActive)))
         if needsActiveMonitoring {
             if appNapActivityToken == nil {
@@ -437,7 +462,8 @@ public class BatteryManager: ObservableObject {
         // 0b. Never sleep with the adapter cut by a calibration discharge; wake re-evaluates and re-engages it.
         if !isRemovingHelper { restoreAdapterBeforeSuspending() }
         // 1. Always enforce battery charge limit before sleep (even if Sleep Guard BT feature is off)
-        if !isRemovingHelper && !followsSystemChargeLimit && isProtectionEnabled && !isTopUpActive && calibrationState == .idle {
+        if !isRemovingHelper && !followsSystemChargeLimit && isProtectionEnabled && !isTopUpActive && calibrationState == .idle,
+           !usesAdapterForChargeLimit {
             if ceiling.isSupported && chargeLimit >= 80 {
                 _ = ceiling.setLimit(chargeLimit)
             }
@@ -515,7 +541,9 @@ public class BatteryManager: ObservableObject {
 
     private func syncPollingTimer() {
         let desiredInterval: TimeInterval
-        if !hasBattery {
+        if isDrainingToChargeLimit || isRestoringChargeLimitAdapter {
+            desiredInterval = 3.5
+        } else if !hasBattery {
             desiredInterval = 0
         } else if isPopoverVisible {
             desiredInterval = 3.5
@@ -566,6 +594,7 @@ public class BatteryManager: ObservableObject {
         let result = services.reader.read()
         switch result {
         case .noBattery:
+            measuredChargeLevel = nil
             // Desktop Macs (Mac mini, Mac Studio, iMac, Mac Pro) have no internal battery.
             setIfChanged(&self.hasBattery, false)
             setIfChanged(&self.isPluggedIn, true)
@@ -577,6 +606,7 @@ public class BatteryManager: ObservableObject {
             updateAppNapProtection()
             return
         case .unavailable:
+            measuredChargeLevel = nil
             setIfChanged(&self.hasBattery, true)
             return
         case .snapshot(let reading):
@@ -587,6 +617,8 @@ public class BatteryManager: ObservableObject {
     private func apply(_ reading: BatterySnapshot) {
         setIfChanged(&self.hasBattery, true)
 
+        measuredChargeLevel = reading.currentCapacity
+        isAdapterPhysicallyConnected = reading.isAdapterPhysicallyConnected
         setIfChanged(&self.currentLevel, reading.currentCapacity ?? self.currentLevel)
         setIfChanged(&self.maxCapacityPercent, reading.maxCapacity ?? 100)
         setIfChanged(&self.nominalCapacity, reading.nominalChargeCapacity ?? self.nominalCapacity)
@@ -777,7 +809,87 @@ public class BatteryManager: ObservableObject {
 
     // MARK: - Power & Limiter Evaluation
 
+    /// A limit change may use the same adapter switch as calibration, but owns it only until
+    /// the selected target is reached. Below the firmware's range, use a small band to avoid switching on each one-point fluctuation.
+    private func updateChargeLimitDischarge() -> Bool {
+        let level = measuredChargeLevel.flatMap { (0...100).contains($0) ? $0 : nil }
+        let enabled = hasBattery && !systemAsleep && !isRemovingHelper && !followsSystemChargeLimit &&
+            isProtectionEnabled && !isTopUpActive && calibrationState == .idle
+        let target = chargeLimit
+        if isDrainingToChargeLimit {
+            if enabled, isAdapterPhysicallyConnected != false, let level, level > target {
+                statusMessage = tr("Discharging to \(target) %")
+                return true
+            }
+            isDrainingToChargeLimit = false
+            isRestoringChargeLimitAdapter = true
+            restoreChargeLimitAdapter()
+            return true
+        }
+        if isRestoringChargeLimitAdapter {
+            if !adapterCommandInFlight { restoreChargeLimitAdapter() }
+            return true
+        }
+        guard enabled, isPluggedIn, isAdapterPhysicallyConnected != false, let level else { return false }
+        let adapterLimit = usesAdapterForChargeLimit
+        if adapterLimit && drainFailed {
+            if let actual = firmwareChargeLimit, actual != target {
+                statusMessage = tr("Selected \(target) % · Hardware limit \(actual) %")
+            } else {
+                statusMessage = tr("Could not discharge to \(target) %")
+            }
+            return true
+        }
+        if level <= target { drainRequested = false }
+        if isHelperInstalled, !adapterCommandInFlight, !drainFailed,
+           (drainRequested && level > target || adapterLimit && level >= target + 2) {
+            isDrainingToChargeLimit = true
+            statusMessage = tr("Discharging to \(target) %")
+            syncPollingTimer()
+            updateAppNapProtection()
+            adapterController.disconnect { [weak self] succeeded in
+                guard let self else { return }
+                if succeeded {
+                    self.drainRequested = false
+                } else {
+                    self.isDrainingToChargeLimit = false
+                    self.drainFailed = true
+                    self.syncPollingTimer()
+                    self.updateAppNapProtection()
+                }
+                self.recordChargeHistory(failed: !succeeded)
+                self.refreshBatteryInfo()
+                self.evaluatePowerManagement()
+            }
+            return true
+        }
+        if adapterLimit {
+            statusMessage = tr("LeanMac limit \(target) % while awake")
+            return true
+        }
+        return false
+    }
+
+    private func restoreChargeLimitAdapter() {
+        statusMessage = tr("Restoring adapter power")
+        adapterController.restore { [weak self] succeeded in
+            guard let self else { return }
+            self.recordChargeHistory(failed: !succeeded)
+            self.isRestoringChargeLimitAdapter = !succeeded
+            self.drainFailed = self.drainFailed || !succeeded
+            self.syncPollingTimer()
+            self.updateAppNapProtection()
+            if succeeded {
+                self.refreshBatteryInfo()
+                self.evaluatePowerManagement()
+            } else {
+                self.statusMessage = tr("Could not restore adapter power")
+            }
+        }
+    }
+
     public func evaluatePowerManagement() {
+        if updateChargeLimitDischarge() { return }
         guard hasBattery else {
             setIfChanged(&self.isBypassActive, false)
             setIfChanged(&statusMessage, tr("Direct AC Power (Desktop Mac)"))
@@ -836,6 +948,9 @@ public class BatteryManager: ObservableObject {
         case .chargingToLimit: setIfChanged(&statusMessage, tr("Charging to \(lim)% (\(lvl)%)"))
         case .standardCharging:
             setIfChanged(&statusMessage, isFullyCharged ? tr("Fully charged 100%") : tr("Standard charging (\(lvl)%)"))
+        }
+        if drainFailed && drainRequested && lvl > lim {
+            statusMessage = tr("Could not discharge to \(lim) %")
         }
     }
 
@@ -957,6 +1072,10 @@ public class BatteryManager: ObservableObject {
                             self.setIfChanged(&self.isBypassActive, self.isPluggedIn)
                             self.updateAppNapProtection()
                         } else if !nativeSuccess {
+                            if self.chargeLimit == limitToLock, !self.legacyLimitRejected {
+                                self.legacyLimitRejected = true
+                                self.evaluatePowerManagement()
+                            }
                             appLog("⚠️ setChargingInhibited(true) failed with code \(code): \(out)")
                         }
                     }
@@ -995,7 +1114,8 @@ public class BatteryManager: ObservableObject {
     // MARK: - Battery Calibration API & Auto-Scheduler
 
     public func checkAutoCalibrationSchedule() {
-        guard !followsSystemChargeLimit, isAutoCalibrationEnabled && calibrationState == .idle && isHelperInstalled else { return }
+        guard !followsSystemChargeLimit, !isDrainingToChargeLimit, !isRestoringChargeLimitAdapter,
+              isAutoCalibrationEnabled && calibrationState == .idle && isHelperInstalled else { return }
         guard let last = lastCalibrationDate else {
             lastCalibrationDate = Date()
             return
@@ -1022,7 +1142,8 @@ public class BatteryManager: ObservableObject {
     }
 
     public func startCalibration(isAutomatic: Bool = false) {
-        guard !followsSystemChargeLimit, !isRemovingHelper else { return }
+        guard !followsSystemChargeLimit, !isRemovingHelper, !isDrainingToChargeLimit,
+              !isRestoringChargeLimitAdapter else { return }
         guard isHelperInstalled else {
             statusMessage = tr("SMC Helper required for calibration")
             return
@@ -1083,6 +1204,10 @@ public class BatteryManager: ObservableObject {
 
     private func restoreAdapterBeforeSuspending() {
         adapterController.restoreBeforeSuspending()
+        guard isDrainingToChargeLimit || isRestoringChargeLimitAdapter else { return }
+        if isDrainingToChargeLimit { drainRequested = true }
+        isDrainingToChargeLimit = false
+        isRestoringChargeLimitAdapter = adapterController.isDisconnected
     }
 
     /// Called at launch: if the previous run died during a discharge, release the adapter right away.
@@ -1185,7 +1310,8 @@ public class BatteryManager: ObservableObject {
     }
 
     public func removeHelper() {
-        guard !isInstallingHelper, !isRemovingHelper, calibrationState == .idle, helper.isBinaryPresent else { return }
+        guard !isInstallingHelper, !isRemovingHelper, !isDrainingToChargeLimit, !isRestoringChargeLimitAdapter,
+              calibrationState == .idle, helper.isBinaryPresent else { return }
         let installer = services.installer
         isRemovingHelper = true
         helperRemovalFailed = false

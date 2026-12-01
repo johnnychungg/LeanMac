@@ -121,6 +121,76 @@ struct BatteryManagerTests {
     }
 }
 extension BatteryManagerTests {
+    @Test func lowerLimitDischargesUntilTarget() async {
+        await verifyLowerLimitDischarge(unplugged: false)
+    }
+
+    @Test func unpluggingAdapterStopsLimitDischarge() async {
+        await verifyLowerLimitDischarge(unplugged: true)
+    }
+
+    private func verifyLowerLimitDischarge(unplugged: Bool) async {
+        let helper = FakeHelperGateway()
+        let smc = FakeSMC(["CHLT": [80, 5, 5]])
+        let reader = FakeBatteryReader(.snapshot(snapshot(level: 80, plugged: false)))
+        let manager = BatteryManager(services: .fake(reader: reader, smc: smc, helper: helper))
+        let ready = await waitUntil { manager.isHelperInstalled }
+        guard ready else { Issue.record("Fake helper did not become ready"); return }
+        manager.isTopUpActive = false
+        manager.chargeLimit = 80
+        manager.isProtectionEnabled = true
+        reader.result = .snapshot(snapshot(level: 80))
+        manager.refreshBatteryInfo()
+        manager.chargeLimit = 70
+        let started = await waitUntil { helper.commands.contains(.dischargeOn) }
+        #expect(started)
+
+        var duringDischarge = snapshot(level: 75, plugged: false)
+        duringDischarge.isAdapterPhysicallyConnected = true
+        reader.result = .snapshot(duringDischarge)
+        manager.refreshBatteryInfo()
+        manager.evaluatePowerManagement()
+        #expect(manager.isAdjustingChargeLimit)
+        #expect(!helper.commands.contains(.dischargeOff))
+
+        var stopReading = snapshot(level: unplugged ? 75 : 70, plugged: false)
+        stopReading.isAdapterPhysicallyConnected = !unplugged
+        reader.result = .snapshot(stopReading)
+        manager.refreshBatteryInfo()
+        manager.evaluatePowerManagement()
+        let restored = await waitUntil { helper.commands.contains(.dischargeOff) }
+        #expect(restored)
+        let finished = await waitUntil { !manager.isAdjustingChargeLimit }
+        #expect(finished)
+    }
+
+    @Test func adapterFallbackUsesABandAfterReachingTheLimit() async {
+        let helper = FakeHelperGateway()
+        let smc = FakeSMC(["CHLT": [80, 5, 5]])
+        let reader = FakeBatteryReader(.snapshot(snapshot(level: 70)))
+        let manager = BatteryManager(services: .fake(reader: reader, smc: smc, helper: helper))
+        let ready = await waitUntil { manager.isHelperInstalled }
+        guard ready else { Issue.record("Fake helper did not become ready"); return }
+        manager.isTopUpActive = false
+        manager.chargeLimit = 80
+        manager.isProtectionEnabled = true
+        manager.chargeLimit = 70
+
+        reader.result = .snapshot(snapshot(level: 71, charging: true))
+        manager.refreshBatteryInfo()
+        manager.evaluatePowerManagement()
+        #expect(!manager.isAdjustingChargeLimit)
+
+        reader.result = .snapshot(snapshot(level: 72, charging: true))
+        manager.refreshBatteryInfo()
+        manager.evaluatePowerManagement()
+        let started = await waitUntil { helper.commands.contains(.dischargeOn) }
+        #expect(started)
+        manager.isProtectionEnabled = false
+        let restored = await waitUntil { helper.commands.contains(.dischargeOff) }
+        #expect(restored)
+    }
+
     @Test func cancelRestoresAdapterWhenDischargeCommandIsInFlight() async {
         let finishDischarge = DispatchSemaphore(value: 0)
         let helper = FakeHelperGateway(reply: { command in

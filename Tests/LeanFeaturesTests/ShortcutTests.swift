@@ -13,9 +13,10 @@ extension ScreenshotAnnotationTests {
     }
     @Test func shortcutExactModifiersAndKeyboardFlags() {
         let config = ShortcutConfiguration()
-        #expect(config.match(18, flags: [.maskCommand, .maskShift])?.action == .screenshot)
-        #expect(config.match(18, flags: [.maskCommand, .maskShift, .maskAlternate]) == nil)
-        #expect(config.match(18, flags: [.maskCommand, .maskShift, .maskAlphaShift, .maskSecondaryFn])?.action == .screenshot)
+        #expect(config.match(21, flags: [.maskCommand, .maskShift])?.action == .screenshot)
+        #expect(config.match(18, flags: [.maskCommand, .maskShift]) == nil)
+        #expect(config.match(21, flags: [.maskCommand, .maskShift, .maskAlternate]) == nil)
+        #expect(config.match(21, flags: [.maskCommand, .maskShift, .maskAlphaShift, .maskSecondaryFn])?.action == .screenshot)
         #expect(config.match(131, flags: [])?.action == .screenshot)
         #expect(config.match(123, flags: [.maskControl, .maskAlternate, .maskNumericPad])?.action == .leftHalf)
         #expect(config.match(8, flags: .maskCommand) == nil)
@@ -52,7 +53,7 @@ extension ScreenshotAnnotationTests {
         let manager = ShortcutManager(defaults: defaults, publishRuntime: false)
         let custom = ShortcutBinding(17, [.maskCommand, .maskControl])
         #expect(manager.set(custom, action: .screenshot, index: 0) == nil)
-        #expect(manager.configuration.match(18, flags: [.maskCommand, .maskShift]) == nil)
+        #expect(manager.configuration.match(21, flags: [.maskCommand, .maskShift]) == nil)
         // Secondary F4 remains visible/editable until explicitly removed.
         manager.remove(.screenshot, index: 1)
         #expect(manager.configuration.match(118, flags: []) == nil)
@@ -64,6 +65,24 @@ extension ScreenshotAnnotationTests {
         #expect(reloaded.configuration.match(118, flags: [])?.action == .screenshot)
         reloaded.restoreAll()
         #expect(reloaded.configuration.bindings == ShortcutConfiguration().bindings)
+    }
+    @Test @MainActor func previousScreenshotDefaultMigratesWithoutOverwritingAnotherBinding() throws {
+        let (_, defaults, name) = shortcutStore()
+        defer { defaults.removePersistentDomain(forName: name) }
+        let flags: CGEventFlags = [.maskCommand, .maskShift]
+        let previous = [ShortcutBinding(18, flags), ShortcutBinding(118, [])]
+        var saved = ["screenshot": previous, "restoreWindow": ShortcutAction.restoreWindow.defaults]
+        defaults.set(try JSONEncoder().encode(saved), forKey: ShortcutManager.preferencesKey)
+        let migrated = ShortcutManager(defaults: defaults, publishRuntime: false)
+        #expect(migrated.configuration.match(21, flags: flags)?.action == .screenshot)
+        let persisted = try #require(defaults.data(forKey: ShortcutManager.preferencesKey))
+        #expect(try JSONDecoder().decode([String: [ShortcutBinding]].self, from: persisted)["screenshot"] == ShortcutAction.screenshot.defaults)
+
+        saved["leftHalf"] = [.init(21, flags)]
+        defaults.set(try JSONEncoder().encode(saved), forKey: ShortcutManager.preferencesKey)
+        let conflicted = ShortcutManager(defaults: defaults, publishRuntime: false)
+        #expect(conflicted.configuration.match(18, flags: flags)?.action == .screenshot)
+        #expect(conflicted.configuration.match(21, flags: flags)?.action == .leftHalf)
     }
     @Test @MainActor func shortcutConflictsDoNotOverwriteBindings() {
         let (manager, defaults, name) = shortcutStore()
@@ -94,9 +113,9 @@ extension ScreenshotAnnotationTests {
         defer { KeyboardInteractionState.shared.shortcutConfiguration = original; KeyboardInteractionState.shared.screenshotEnabled = enabled; KeyboardInteractionState.shared.windowSnapEnabled = snap }
         KeyboardInteractionState.shared.shortcutConfiguration = ShortcutConfiguration()
         KeyboardInteractionState.shared.screenshotEnabled = false
-        #expect(configuredShortcutMatch(18, flags: [.maskCommand, .maskShift]) == nil)
+        #expect(configuredShortcutMatch(21, flags: [.maskCommand, .maskShift]) == nil)
         KeyboardInteractionState.shared.screenshotEnabled = true
-        #expect(configuredShortcutMatch(18, flags: [.maskCommand, .maskShift])?.action == .screenshot)
+        #expect(configuredShortcutMatch(21, flags: [.maskCommand, .maskShift])?.action == .screenshot)
         KeyboardInteractionState.shared.windowSnapEnabled = false
         #expect(configuredShortcutMatch(123, flags: [.maskControl, .maskAlternate]) == nil)
         KeyboardInteractionState.shared.windowSnapEnabled = true
