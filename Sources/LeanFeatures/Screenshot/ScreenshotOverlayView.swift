@@ -391,9 +391,9 @@ public struct ScreenshotOverlayView: View {
         case .text:
             break // A click opens the text editor when the gesture ends.
 
-        case .blur:
-            guard manager.blurredScreenImage != nil else { return }
-            manager.activeStroke = DrawnStroke(tool: .blur, points: [value.startLocation, currentPt],
+        case .blur, .redact:
+            if manager.currentTool == .blur && manager.blurredScreenImage == nil { return }
+            manager.activeStroke = DrawnStroke(tool: manager.currentTool, points: [value.startLocation, currentPt],
                                                colorHex: manager.selectedColorHex, lineWidth: 0)
 
         case .pen:
@@ -598,6 +598,7 @@ public struct ScreenshotOverlayView: View {
 
             toolButton(tool: .text, icon: "textformat", tooltip: tr("Text — click to add or edit"))
             toolButton(tool: .blur, icon: "square.grid.3x3.fill", tooltip: tr("Pixelate — drag an area"))
+            toolButton(tool: .redact, icon: "rectangle.fill", tooltip: tr("Redact — cover an area"))
 
             // Move tool (moves a frame)
             toolButton(tool: .move, icon: "arrow.up.and.down.and.arrow.left.and.right", tooltip: tr("Move Selection"))
@@ -933,7 +934,7 @@ private struct AnnotationsCanvas: View {
         Canvas { context, _ in
             context.clip(to: Path(clipRect))
             context.withCGContext { cg in
-                for stroke in strokes {
+                for stroke in ScreenshotAnnotationRenderer.paintOrder(strokes) {
                     ScreenshotAnnotationRenderer.draw(stroke, in: cg, blurredImage: blurredImage, scale: scale)
                 }
                 if let activeStroke {

@@ -28,7 +28,6 @@ LeanMac (App) ──► LeanFeatures ──► LeanDesignSystem
 ## Known debt (tracked, not hidden)
 - Features still importing Platform/IOKit: see the allowlist.
 - Most features still use `.shared` singletons; `FeatureContext` is the seam meant to replace them.
-- `ThermalManager` opens AppleSMC directly.
 - Some code comments are still Vietnamese.
 
 ## Dev mode

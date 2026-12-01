@@ -80,8 +80,11 @@ cp "$BINARY" "${MACOS}/"
 cp "${BUNDLE_SRC}/Info.plist" "${CONTENTS}/Info.plist"
 cp "${BUNDLE_SRC}/AppIcon.icns" "${RESOURCES}/"
 # Privileged-helper files are copied flat: the app finds them with Bundle.main.path(forResource:).
-cp "${BUNDLE_SRC}/Helper/"* "${RESOURCES}/"
-chmod +x "${RESOURCES}/smc" "${RESOURCES}/leanmac-power" "${RESOURCES}/install-helper.sh"
+if [ "$DEV" = "false" ]; then
+    cp "${BUNDLE_SRC}/Helper/leanmac-power" "${BUNDLE_SRC}/Helper/install-helper.sh" "${RESOURCES}/"
+    Scripts/build-smc.sh "${RESOURCES}/smc"
+    chmod +x "${RESOURCES}/smc" "${RESOURCES}/leanmac-power" "${RESOURCES}/install-helper.sh"
+fi
 # Translations: <code>.lproj folders (see App/Bundle/Localization/README.md).
 for lproj in "${BUNDLE_SRC}/Localization/"*.lproj; do
     [ -d "$lproj" ] && cp -R "$lproj" "${RESOURCES}/"

@@ -6,16 +6,17 @@ import CryptoKit
 public enum UpdateConfig {
     public static let owner = "johnnychungg"
     public static let repository = "LeanMac"
-    /// The signed feed lives outside the release assets, on the static GitHub Pages site.
-    public static let feedURL = URL(string: "https://johnnychungg.github.io/LeanMac/stable.json")!
+    /// The manifest and detached signature are assets of the latest stable release.
+    public static let manifestURL = URL(string: "https://github.com/\(owner)/\(repository)/releases/latest/download/update.json")!
+    public static let signatureURL = URL(string: "https://github.com/\(owner)/\(repository)/releases/latest/download/update.json.sig")!
     /// Hosts a request or redirect may touch. Everything else is refused.
-    public static let allowedHosts: Set<String> = ["github.com", "johnnychungg.github.io", "objects.githubusercontent.com", "release-assets.githubusercontent.com"]
+    public static let allowedHosts: Set<String> = ["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"]
     /// Base64 of the raw 32-byte Ed25519 public key (`Scripts/updater-keygen.sh` prints it).
     /// Empty = no key has been provisioned yet, and the updater stays switched off.
     public static let publicKeyBase64 = "vRjR5siWJ3I2+mUcN1HtUS64pC10OuSnOCGfkWy6Nx8="
     public static let bundleIdentifier = "com.local.jmac"
     public static let maxManifestBytes = 64 * 1024
-    public static let maxFeedBytes = 96 * 1024
+    public static let maxSignatureBytes = 1024
     public static let maxArchiveBytes = 100 * 1024 * 1024
     public static let checkIntervalSeconds: TimeInterval = 24 * 3600
 }
@@ -35,23 +36,6 @@ public struct UpdateManifest: Codable, Equatable, Sendable {
     }
 
     public var semanticVersion: SemanticVersion? { SemanticVersion(version) }
-}
-
-/// Bundles the original manifest bytes and their detached signature in one atomic feed.
-public struct SignedUpdateFeed: Codable, Sendable {
-    public let manifest: Data
-    public let signature: String
-
-    public init(manifest: Data, signature: String) {
-        self.manifest = manifest
-        self.signature = signature
-    }
-
-    public static func decode(_ data: Data) throws -> Self {
-        guard data.count <= UpdateConfig.maxFeedBytes else { throw UpdateError.tooLarge }
-        guard let feed = try? JSONDecoder().decode(Self.self, from: data) else { throw UpdateError.badManifest }
-        return feed
-    }
 }
 
 public enum UpdateError: Error, Equatable, Sendable {
@@ -90,7 +74,7 @@ public enum UpdateVerifier {
     public static func isAllowed(_ url: URL, hosts: Set<String> = UpdateConfig.allowedHosts) -> Bool {
         guard url.scheme == "https", url.user == nil, url.password == nil, url.port == nil,
               let host = url.host?.lowercased(), hosts.contains(host) else { return false }
-        return host != "johnnychungg.github.io" || url == UpdateConfig.feedURL
+        return true
     }
 
     /// A release asset must live under this repository's own release path, not just on github.com.

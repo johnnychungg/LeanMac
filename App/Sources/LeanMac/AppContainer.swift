@@ -21,6 +21,8 @@ final class AppContainer {
         _ = LanguageManager.shared
         let shell = ProcessShellRunner()
         Shell.runner = shell
+        SystemSamplingServices.current = MachSystemSampler()
+        ThermalSamplingServices.current = IOKitThermalSampler()
         notifications = NotificationManager()
         Notifier.sender = notifications
 

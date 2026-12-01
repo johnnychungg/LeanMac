@@ -120,3 +120,27 @@ struct BatteryManagerTests {
         #expect(helper.commands.isEmpty)
     }
 }
+extension BatteryManagerTests {
+    @Test func cancelRestoresAdapterWhenDischargeCommandIsInFlight() async {
+        let finishDischarge = DispatchSemaphore(value: 0)
+        let helper = FakeHelperGateway(reply: { command in
+            if command == .dischargeOn {
+                guard finishDischarge.wait(timeout: .now() + 5) == .success else { return ("fixture timed out", 1) }
+            }
+            return command == .version ? ("HELPER_VERSION:\(PrivilegedHelper.requiredVersion)", 0) : ("OK", 0)
+        })
+        let manager = BatteryManager(services: .fake(
+            reader: FakeBatteryReader(.snapshot(snapshot(level: 65))), helper: helper))
+        let ready = await waitUntil { manager.isHelperInstalled }
+        guard ready else { Issue.record("Fake helper did not become ready"); return }
+        manager.calibrationState = .discharging
+        manager.evaluatePowerManagement()
+        let dischargeStarted = await waitUntil { helper.commands.contains(.dischargeOn) }
+        guard dischargeStarted else { Issue.record("Fixture did not reach discharge command"); return }
+        manager.cancelCalibration()
+        finishDischarge.signal()
+        #expect(manager.calibrationState == .idle)
+        let restored = await waitUntil(1) { helper.commands.contains(.dischargeOff) }
+        #expect(restored, "Successful in-flight discharge must be undone after cancellation")
+    }
+}

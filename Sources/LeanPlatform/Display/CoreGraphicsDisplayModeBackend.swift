@@ -15,7 +15,7 @@ package struct CoreGraphicsDisplayModeBackend: DisplayModeBackend {
             .filter { $0.isUsableForDesktopGUI() }.map(DisplayModeOption.init),
             isMirrored: CGDisplayIsInMirrorSet(display) != 0)
     }
-    package func apply(_ option: DisplayModeOption, to display: CGDirectDisplayID) -> CGError {
+    package func apply(_ option: DisplayModeOption, to display: CGDirectDisplayID, persist: Bool) -> CGError {
         guard CGDisplayIsOnline(display) != 0, CGDisplayIsActive(display) != 0 else { return .invalidConnection }
         // Resolve again immediately before applying: display modes can change after hot-plug/mirroring.
         guard let mode = modes(for: display).first(where: {
@@ -29,6 +29,6 @@ package struct CoreGraphicsDisplayModeBackend: DisplayModeBackend {
             _ = CGCancelDisplayConfiguration(config)
             return configure
         }
-        return CGCompleteDisplayConfiguration(config, .permanently)
+        return CGCompleteDisplayConfiguration(config, persist ? .permanently : .forSession)
     }
 }

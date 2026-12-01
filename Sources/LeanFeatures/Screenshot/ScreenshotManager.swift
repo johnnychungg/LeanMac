@@ -36,7 +36,7 @@ public class ScreenshotManager: ObservableObject {
     @Published public var isScreenshotEnabled: Bool = true {
         didSet {
             UserDefaults.standard.set(isScreenshotEnabled, forKey: "screenshot_enabled")
-            gIsScreenshotEnabled = isScreenshotEnabled
+            KeyboardInteractionState.shared.screenshotEnabled = isScreenshotEnabled
         }
     }
     @Published public var isDetailsExpanded: Bool = false {
@@ -133,7 +133,7 @@ public class ScreenshotManager: ObservableObject {
             self.isScreenshotEnabled = true
         }
         self.isDetailsExpanded = UserDefaults.standard.bool(forKey: "screenshot_details_expanded")
-        gIsScreenshotEnabled = self.isScreenshotEnabled
+        KeyboardInteractionState.shared.screenshotEnabled = self.isScreenshotEnabled
     }
 
     // MARK: - Start Snipping / Freeze Screen (LightShot Style)
@@ -210,7 +210,7 @@ public class ScreenshotManager: ObservableObject {
         createOrUpdateOverlayPanel(on: targetScreen)
 
         self.isActive = true
-        gIsScreenshotActive = true
+        KeyboardInteractionState.shared.screenshotActive = true
     }
 
     private static func captureWithScreenCaptureKit(screen: NSScreen) async -> CGImage? {
@@ -340,7 +340,7 @@ public class ScreenshotManager: ObservableObject {
             overlayPanel = nil
         }
         self.isActive = false
-        gIsScreenshotActive = false
+        KeyboardInteractionState.shared.screenshotActive = false
         self.screenImage = nil
         self.screenNSImage = nil
         resetAnnotations()
@@ -424,8 +424,8 @@ public class ScreenshotManager: ObservableObject {
             textDraft = ""
         }
         isSpaceHeld = false
-        gIsSpacePressed = false
-        gIsScreenshotEditingText = true
+        KeyboardInteractionState.shared.spacePressed = false
+        KeyboardInteractionState.shared.screenshotEditingText = true
     }
 
     public func commitTextEditing() {
@@ -449,8 +449,8 @@ public class ScreenshotManager: ObservableObject {
         editingTextID = nil
         textDraft = ""
         isSpaceHeld = false
-        gIsSpacePressed = false
-        gIsScreenshotEditingText = false
+        KeyboardInteractionState.shared.spacePressed = false
+        KeyboardInteractionState.shared.screenshotEditingText = false
     }
 
     /// Filter the frozen image once per capture, off the main thread. Both preview and export use it.
@@ -525,7 +525,7 @@ public class ScreenshotManager: ObservableObject {
         ctx.clip(to: selectionRect)
 
         // Render each stroke
-        for stroke in strokes {
+        for stroke in ScreenshotAnnotationRenderer.paintOrder(strokes) {
             ScreenshotAnnotationRenderer.draw(stroke, in: ctx, blurredImage: blurredScreenImage, scale: scale)
         }
 

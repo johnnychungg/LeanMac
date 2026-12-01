@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
 import AppKit
+import ScreenCaptureKit
 import CoreGraphics
 import ApplicationServices
 import SwiftUI
@@ -142,7 +143,7 @@ public class WindowManager: ObservableObject {
     @Published public var isAltTabEnabled: Bool = true {
         didSet {
             UserDefaults.standard.set(isAltTabEnabled, forKey: "alttab_enabled")
-            gIsAltTabEnabled = isAltTabEnabled
+            KeyboardInteractionState.shared.altTabEnabled = isAltTabEnabled
         }
     }
     @Published public var isDetailsExpanded: Bool = false {
@@ -167,7 +168,7 @@ public class WindowManager: ObservableObject {
         } else {
             self.isAltTabEnabled = true
         }
-        gIsAltTabEnabled = self.isAltTabEnabled
+        KeyboardInteractionState.shared.altTabEnabled = self.isAltTabEnabled
         self.hasScreenRecording = CGPreflightScreenCaptureAccess()
         self.isDetailsExpanded = UserDefaults.standard.bool(forKey: "alttab_details_expanded")
         self.showOnlyCurrentScreenWindows = UserDefaults.standard.bool(forKey: "alttab_only_current_screen")
@@ -348,7 +349,7 @@ public class WindowManager: ObservableObject {
                 // Never leave the interceptor in a "HUD visible" state when
                 // there is nothing to show, otherwise W/Q/arrow keys get eaten.
                 isModifierHeld = false
-                gIsAltTabVisible = false
+                KeyboardInteractionState.shared.altTabVisible = false
                 return
             }
 
@@ -546,17 +547,31 @@ public class WindowManager: ObservableObject {
         }
         guard !targets.isEmpty else { return }
 
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            guard self != nil else { return }
+        guard hasScreenRecording else { return }
+        Task { [weak self] in
+            let content = try? await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
+            let visibleWindows = Dictionary((content?.windows ?? []).map { ($0.windowID, $0) }, uniquingKeysWith: { first, _ in first })
             for target in targets {
-                guard let image = captureThumbnail(wid: target.wid) else { continue }
-                DispatchQueue.main.async { [weak self] in
-                    guard let self,
-                          self.thumbnailGeneration == generation,
-                          self.isVisible else { return }
-                    if let index = self.windows.firstIndex(where: { $0.id == target.id }) {
-                        self.windows[index].thumbnail = image
+                guard let self, self.thumbnailGeneration == generation, self.isVisible else { return }
+                var preview: NSImage?
+                if let window = visibleWindows[target.wid], window.frame.width > 0, window.frame.height > 0 {
+                    let config = SCStreamConfiguration()
+                    let scale = min(1, 640 / max(window.frame.width, window.frame.height))
+                    config.width = max(1, Int(window.frame.width * scale))
+                    config.height = max(1, Int(window.frame.height * scale))
+                    config.showsCursor = false
+                    if let image = try? await SCScreenshotManager.captureImage(
+                        contentFilter: SCContentFilter(desktopIndependentWindow: window), configuration: config
+                    ) {
+                        preview = downsample(cgImg: image, maxDimension: 640)
                     }
+                }
+                if preview == nil {
+                    preview = await Task.detached(priority: .userInitiated) { captureThumbnail(wid: target.wid) }.value
+                }
+                guard self.thumbnailGeneration == generation, self.isVisible else { return }
+                if let preview, let index = self.windows.firstIndex(where: { $0.id == target.id }) {
+                    self.windows[index].thumbnail = preview
                 }
             }
         }
@@ -725,7 +740,7 @@ public class WindowManager: ObservableObject {
         }
 
         self.isVisible = true
-        gIsAltTabVisible = true
+        KeyboardInteractionState.shared.altTabVisible = true
     }
 
     private func hideOverlay() {
@@ -733,7 +748,7 @@ public class WindowManager: ObservableObject {
         thumbnailGeneration &+= 1
         overlayPanel?.orderOut(nil)
         self.isVisible = false
-        gIsAltTabVisible = false
+        KeyboardInteractionState.shared.altTabVisible = false
 
         // Purge cached window thumbnails and items immediately to release RAM!
         for i in 0..<windows.count {

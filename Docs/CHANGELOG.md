@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Battery history.** Review recent charge, adapter and limit changes in Hardware → Battery. Clear the locally stored entries at any time.
+- **Monitor.** Choose Icon only, Compact or Custom menu bar display, and browse temperature sensors by category.
+- **Screenshots.** Cover private details with an opaque redaction before copying or saving.
+- **Settings.** Preview diagnostics before copying them. Startup provides a shortcut to macOS Login Items.
+
+### Changed
+
+- **Cleaner.** Review related files individually and see the path of each installed copy. Removing an app comes before moving its selected related files.
+- **Updates.** The app verifies signed metadata attached to GitHub Latest. Legacy Pages clients receive a one-time migration release.
+- **Helper.** The updater requests helper v2 for hardware control. Settings can remove the helper after restoring charging.
+
+### Fixed
+
+- Canceling calibration restores the adapter even if the disconnect command was still in progress.
+- A failed updater swap or startup keeps the original app available for recovery.
+- Display mode previews are saved permanently once confirmed.
+
 ## 1.2.6 - 2026-11-30
 
 This release brings together the Monitor, battery status, and update improvements made since 1.2.2.

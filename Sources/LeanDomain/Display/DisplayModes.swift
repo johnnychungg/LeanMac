@@ -79,5 +79,5 @@ package struct DisplayModeCatalog: Equatable, Sendable {
 
 package protocol DisplayModeBackend: Sendable {
     func catalog(for display: CGDirectDisplayID) -> DisplayModeCatalog?
-    func apply(_ option: DisplayModeOption, to display: CGDirectDisplayID) -> CGError
+    func apply(_ option: DisplayModeOption, to display: CGDirectDisplayID, persist: Bool) -> CGError
 }

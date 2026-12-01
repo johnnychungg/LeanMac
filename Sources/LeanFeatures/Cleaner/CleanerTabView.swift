@@ -275,6 +275,8 @@ private struct AppUninstallView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(app.name).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink).lineLimit(1)
                     Text(app.appSizeFormatted).font(.system(size: 12)).foregroundStyle(Pal.ink3)
+                    Text((app.appURL.path as NSString).abbreviatingWithTildeInPath)
+                        .font(.caption2).foregroundStyle(Pal.ink3).lineLimit(1).truncationMode(.middle)
                 }
                 Spacer(minLength: 4)
                 if selected {
@@ -300,6 +302,10 @@ private struct AppUninstallView: View {
                                     Text(left.url.lastPathComponent).font(.system(size: 12)).foregroundStyle(Pal.ink)
                                         .lineLimit(1).truncationMode(.middle)
                                     Text(left.localizedCategoryName).font(.system(size: 11)).foregroundStyle(Pal.ink3)
+                                    Text(left.matchesBundleID ? tr("Matches bundle identifier") : tr("Matches app name"))
+                                        .font(.caption2).foregroundStyle(Pal.ink2)
+                                    Text((left.url.path as NSString).abbreviatingWithTildeInPath)
+                                        .font(.caption2).foregroundStyle(Pal.ink3).lineLimit(1).truncationMode(.middle)
                                 }
                                 Spacer(minLength: 4)
                                 Text(left.sizeFormatted).font(.system(size: 12)).foregroundStyle(Pal.ink2)

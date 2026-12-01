@@ -44,32 +44,21 @@ struct OverviewTabView: View {
         .buttonStyle(.plain)
     }
 
-    private func metric(_ title: String, _ value: String, _ level: MonLevel, thermal: Bool = false) -> some View {
+    private func metric(_ title: String, _ value: String, _ level: MonLevel?, thermal: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).foregroundStyle(Pal.ink2)
             Text(value).font(.headline).monospacedDigit()
-            if value != "–" {
+            if value != "–", let level {
                 Text(thermal ? level.temperatureLabel : level.usageLabel)
             }
         }
-        .font(.caption).foregroundStyle(value == "–" ? Pal.ink3 : level.color)
+        .font(.caption).foregroundStyle(value == "–" ? Pal.ink3 : (level?.color ?? Pal.ink2))
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     var body: some View {
         TabScaffold {
             // Warnings: only shown when something is abnormal
-            if !permissionsManager.hasAccessibility {
-                JBanner(icon: "exclamationmark.triangle", text: tr("Accessibility missing, shortcuts are off"),
-                        chevron: "chevron.right") { ui.openPermissionDetails = true; ui.settingsOpen = true }
-            }
-            if !batteryManager.isHelperInstalled && batteryManager.hasBattery {
-                let old = batteryManager.helperVersion > 0 && batteryManager.helperVersion != PrivilegedHelper.requiredVersion
-                JBanner(icon: "exclamationmark.shield",
-                        text: old ? tr("SMC Helper update required") : tr("SMC Helper not installed"),
-                        actionTitle: batteryManager.isInstallingHelper ? tr("Installing…") : (old ? tr("Update") : tr("Install")),
-                        action: batteryManager.isInstallingHelper ? nil : { batteryManager.installHelper() })
-            }
             if thermalManager.thermalLevel == .hot {
                 JBanner(icon: "thermometer.high", text: tr("Mac is running hot"), chevron: "chevron.right") { go(1, sub: 2) }
             }
@@ -100,7 +89,7 @@ struct OverviewTabView: View {
                         Button(batteryManager.isTopUpActive ? tr("Cancel top-up") : tr("Charge to 100 %")) {
                             batteryManager.isTopUpActive.toggle()
                         }.buttonStyle(.borderedProminent).tint(Pal.accent)
-                            .disabled(!batteryManager.isHelperInstalled || !batteryManager.isProtectionEnabled || batteryManager.calibrationState != .idle)
+                            .disabled(batteryManager.followsSystemChargeLimit || !batteryManager.isHelperInstalled || !batteryManager.isProtectionEnabled || batteryManager.calibrationState != .idle)
                         Spacer()
                         Button(tr("Battery details")) { go(1, sub: 0) }
                     }.controlSize(.small)
@@ -132,7 +121,7 @@ struct OverviewTabView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(tr("Monitor")).font(.headline)
                     HStack {
-                        metric("CPU", pct(monitor.cpuUsagePercent), MonLevel.percent(monitor.cpuUsagePercent))
+                        metric("CPU", monitor.cpuSampleAvailable ? pct(monitor.cpuUsagePercent) : "–", MonLevel.percent(monitor.cpuUsagePercent))
                         metric("RAM", monitor.memoryStats == nil ? "–" : pct(monitor.ramUsagePercent), MonLevel.pressure(monitor.memoryPressure, usedPercent: monitor.ramUsagePercent))
                         metric(tr("Temperature"), temp(thermalManager.displayTemp), MonLevel.temp(thermalManager.displayTemp), thermal: true)
                     }
@@ -161,12 +150,13 @@ struct ToolsTabView: View {
     @ObservedObject private var caffeine = CaffeinateManager.shared
     @ObservedObject private var ui = UIState.shared
     @ObservedObject private var secureInput = SecureInputWatcher.shared
+    @ObservedObject private var startup = LaunchAtLoginManager.shared
 
     var body: some View {
         TabScaffold(subItems: [tr("Utilities"), tr("Startup"), tr("Processes")],
                     selection: Binding(get: { ui.toolsSub }, set: { ui.toolsSub = $0 })) {
             switch ui.toolsSub {
-            case 1: StartupItemsView()
+            case 1: StartupItemsView(leanMacAtLogin: Binding(get: { startup.isEnabled }, set: { startup.setEnabled($0) }))
             case 2: EnergyView()
             default: utilities
             }
@@ -255,13 +245,29 @@ struct SettingsView: View {
     @ObservedObject private var appearance = AppearanceManager.shared
     @ObservedObject private var shortcuts = ShortcutManager.shared
     @ObservedObject private var updates = UpdateManager.shared
-    private enum Detail { case updates, shortcuts, permissions, about }
+    private enum Detail { case updates, shortcuts, permissions, about, diagnostics }
     @State private var detail: Detail?
+    @State private var confirmHelperRemoval = false
 
     init(permissionsManager: PermissionsManager, batteryManager: BatteryManager) {
         self.permissionsManager = permissionsManager
         self.batteryManager = batteryManager
         _detail = State(initialValue: UIState.shared.openPermissionDetails ? .permissions : nil)
+    }
+
+    private var diagnostics: String {
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        let status = { (value: Bool) in value ? tr("Available") : tr("Unavailable") }
+        return [
+            "LeanMac \(updates.currentVersion) (\(updates.currentBuild))",
+            "macOS \(version.majorVersion).\(version.minorVersion).\(version.patchVersion)",
+            tr("Battery") + " · " + status(batteryManager.hasBattery),
+            tr("Accessibility") + " · " + status(permissionsManager.hasAccessibility),
+            tr("Screen Recording") + " · " + status(permissionsManager.hasScreenCapture),
+            tr("Bluetooth") + " · " + status(permissionsManager.hasBluetooth),
+            "SMC · v\(batteryManager.helperVersion) · " + status(batteryManager.isHelperInstalled),
+            batteryManager.chargeHistory.last?.status.failed == true ? tr("Charge control failed") : nil
+        ].compactMap { $0 }.joined(separator: "\n")
     }
 
     private func destination(_ title: String, icon: String, detail target: Detail) -> some View {
@@ -306,6 +312,14 @@ struct SettingsView: View {
                         ShortcutMapView(manager: shortcuts)
                     case .permissions:
                         PermissionsStrip(permissionsManager: permissionsManager, alwaysOpen: true)
+                    case .diagnostics:
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(diagnostics).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
+                            Button(tr("Copy diagnostics")) {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(diagnostics, forType: .string)
+                            }
+                        }.jCard()
                     case .about:
                         VStack(spacing: 8) {
                             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 58, height: 58)
@@ -360,6 +374,8 @@ struct SettingsView: View {
                             JDivider()
                             destination(tr("Updates"), icon: "arrow.down.circle", detail: .updates)
                             JDivider()
+                            destination(tr("Diagnostics"), icon: "waveform.path.ecg", detail: .diagnostics)
+                            JDivider()
                             destination(tr("About LeanMac"), icon: "info.circle", detail: .about)
                         }
 
@@ -382,6 +398,15 @@ struct SettingsView: View {
                                 }
                             }
                             .padding(.vertical, 8)
+                            if batteryManager.helperVersion > 0 {
+                                JDivider()
+                                Button(tr("Remove helper"), role: .destructive) { confirmHelperRemoval = true }
+                                    .disabled(batteryManager.isRemovingHelper || batteryManager.isInstallingHelper || batteryManager.calibrationState != .idle)
+                                    .padding(.vertical, 8)
+                                if batteryManager.helperRemovalFailed {
+                                    Text(tr("Could not remove the helper")).font(.caption).foregroundStyle(Pal.warn)
+                                }
+                            }
                         }
                     }
                 }
@@ -390,5 +415,8 @@ struct SettingsView: View {
             }
         }
         .padding(.top, 2)
+        .confirmationDialog(tr("Remove the charge-control helper?"), isPresented: $confirmHelperRemoval) {
+            Button(tr("Remove helper"), role: .destructive) { batteryManager.removeHelper() }
+        }
     }
 }

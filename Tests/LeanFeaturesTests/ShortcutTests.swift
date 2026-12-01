@@ -90,27 +90,27 @@ extension ScreenshotAnnotationTests {
         #expect(manager.configuration.bindings == ShortcutConfiguration().bindings)
     }
     @Test @MainActor func shortcutFeatureTogglePassesDisabledKeysThrough() {
-        let original = gShortcutConfiguration, enabled = gIsScreenshotEnabled, snap = gIsWindowSnapEnabled
-        defer { gShortcutConfiguration = original; gIsScreenshotEnabled = enabled; gIsWindowSnapEnabled = snap }
-        gShortcutConfiguration = ShortcutConfiguration()
-        gIsScreenshotEnabled = false
+        let original = KeyboardInteractionState.shared.shortcutConfiguration, enabled = KeyboardInteractionState.shared.screenshotEnabled, snap = KeyboardInteractionState.shared.windowSnapEnabled
+        defer { KeyboardInteractionState.shared.shortcutConfiguration = original; KeyboardInteractionState.shared.screenshotEnabled = enabled; KeyboardInteractionState.shared.windowSnapEnabled = snap }
+        KeyboardInteractionState.shared.shortcutConfiguration = ShortcutConfiguration()
+        KeyboardInteractionState.shared.screenshotEnabled = false
         #expect(configuredShortcutMatch(18, flags: [.maskCommand, .maskShift]) == nil)
-        gIsScreenshotEnabled = true
+        KeyboardInteractionState.shared.screenshotEnabled = true
         #expect(configuredShortcutMatch(18, flags: [.maskCommand, .maskShift])?.action == .screenshot)
-        gIsWindowSnapEnabled = false
+        KeyboardInteractionState.shared.windowSnapEnabled = false
         #expect(configuredShortcutMatch(123, flags: [.maskControl, .maskAlternate]) == nil)
-        gIsWindowSnapEnabled = true
+        KeyboardInteractionState.shared.windowSnapEnabled = true
         #expect(configuredShortcutMatch(123, flags: [.maskControl, .maskAlternate])?.action == .leftHalf)
-        #expect(gShortcutConfiguration.usesDefaultArrowChords)
-        gShortcutConfiguration.bindings[.topLeft] = []
-        #expect(!gShortcutConfiguration.usesDefaultArrowChords)
+        #expect(KeyboardInteractionState.shared.shortcutConfiguration.usesDefaultArrowChords)
+        KeyboardInteractionState.shared.shortcutConfiguration.bindings[.topLeft] = []
+        #expect(!KeyboardInteractionState.shared.shortcutConfiguration.usesDefaultArrowChords)
     }
     @Test @MainActor func shortcutRecorderSaveCancelRepeatAndFocusLoss() throws {
         let (manager, defaults, name) = shortcutStore()
         let recorder = ShortcutRecorder.shared
         defer { recorder.cancel(); defaults.removePersistentDomain(forName: name) }
         recorder.begin(.screenshot, index: 0, manager: manager)
-        #expect(gIsRecordingShortcut)
+        #expect(KeyboardInteractionState.shared.recordingShortcut)
         recorder.receive(8, flags: [.maskControl, .maskAlternate])
         #expect(recorder.error != nil)
         #expect(!recorder.canSave)
@@ -119,16 +119,16 @@ extension ScreenshotAnnotationTests {
         recorder.receive(18, flags: [], repeated: true)
         #expect(recorder.candidate == .init(17, [.maskCommand, .maskControl]))
         recorder.save()
-        #expect(!gIsRecordingShortcut)
+        #expect(!KeyboardInteractionState.shared.recordingShortcut)
         #expect(manager.configuration.match(17, flags: [.maskCommand, .maskControl])?.action == .screenshot)
         let saved = manager.configuration.bindings
         recorder.begin(.center, index: 0, manager: manager)
         recorder.receive(53, flags: [])
-        #expect(!gIsRecordingShortcut)
+        #expect(!KeyboardInteractionState.shared.recordingShortcut)
         #expect(manager.configuration.bindings == saved)
         recorder.begin(.center, index: 0, manager: manager)
         recorder.windowDidResignKey(Notification(name: NSWindow.didResignKeyNotification))
-        #expect(!gIsRecordingShortcut)
+        #expect(!KeyboardInteractionState.shared.recordingShortcut)
         #expect(manager.configuration.bindings == saved)
     }
     @Test @MainActor func shortcutSettingsAndRecordingPreview() throws {

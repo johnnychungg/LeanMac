@@ -22,7 +22,7 @@ public struct BundleUpdateInstaller: UpdateInstalling {
         return nil
     }
 
-    public func prepare(archive: URL, expectedVersion: SemanticVersion, workDirectory: URL) throws -> URL {
+    public func prepare(archive: URL, expectedVersion: SemanticVersion, expectedBuild: Int, workDirectory: URL) throws -> URL {
         let extractDir = workDirectory.appendingPathComponent("extracted", isDirectory: true)
         try? FileManager.default.removeItem(at: extractDir)
         try FileManager.default.createDirectory(at: extractDir, withIntermediateDirectories: true,
@@ -39,7 +39,8 @@ public struct BundleUpdateInstaller: UpdateInstalling {
 
         guard let info = Bundle(url: app)?.infoDictionary,
               info["CFBundleIdentifier"] as? String == UpdateConfig.bundleIdentifier,
-              info["CFBundleShortVersionString"] as? String == expectedVersion.description else {
+              info["CFBundleShortVersionString"] as? String == expectedVersion.description,
+              (info["CFBundleVersion"] as? String).flatMap(Int.init) == expectedBuild else {
             throw UpdateError.invalidBundle("The app inside the archive is not the announced release.")
         }
         try verifySignature(of: app)
@@ -75,12 +76,27 @@ public struct BundleUpdateInstaller: UpdateInstalling {
 
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/bash")
-        process.arguments = [script.path, String(ProcessInfo.processInfo.processIdentifier), newApp.path, bundleURL.path,
-                             workDirectory.appendingPathComponent("LeanMac.app.backup").path]
+        let transaction = workDirectory.lastPathComponent
+        guard UUID(uuidString: transaction) != nil else { throw UpdateError.cannotInstall("Invalid update directory.") }
+        process.arguments = [script.path, String(ProcessInfo.processInfo.processIdentifier), newApp.path,
+                             bundleURL.path, workDirectory.path, transaction]
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
         try process.run()
+    }
+
+    public static func acknowledgeLaunch(arguments: [String] = CommandLine.arguments) {
+        guard let flag = arguments.firstIndex(of: "--leanmac-update-transaction"),
+              arguments.indices.contains(flag + 1),
+              let id = UUID(uuidString: arguments[flag + 1]) else { return }
+        let directory = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Caches/LeanMac/Updates", isDirectory: true)
+            .appendingPathComponent(id.uuidString, isDirectory: true)
+        guard let values = try? directory.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]),
+              values.isDirectory == true, values.isSymbolicLink != true else { return }
+        let marker = directory.appendingPathComponent("launched")
+        try? Data(id.uuidString.utf8).write(to: marker, options: .atomic)
     }
 
     /// Static text: every value arrives as an argument, nothing is interpolated into the script.
@@ -89,19 +105,40 @@ public struct BundleUpdateInstaller: UpdateInstalling {
     static let scriptSource = """
     #!/bin/bash
     # SPDX-License-Identifier: GPL-3.0-only
-    PID="$1"; NEW="$2"; DEST="$3"; BACKUP="$4"
-    for _ in $(seq 1 100); do /bin/kill -0 "$PID" 2>/dev/null || break; /bin/sleep 0.3; done
-    /bin/kill -0 "$PID" 2>/dev/null && exit 1
-    /bin/rm -rf "$BACKUP"
-    /bin/mv "$DEST" "$BACKUP" || exit 1
-    if /usr/bin/ditto "$NEW" "$DEST"; then
+    set -u
+    umask 077
+    PID="$1"; NEW="$2"; DEST="$3"; WORK="$4"; TOKEN="$5"
+    LOG="$HOME/Library/Logs/LeanMac/update-install.log"
+    /bin/mkdir -p "$(/usr/bin/dirname "$LOG")"
+    exec >>"$LOG" 2>&1
+    for ((i=0; i<100; i++)); do /bin/kill -0 "$PID" 2>/dev/null || break; /bin/sleep 0.3; done
+    /bin/kill -0 "$PID" 2>/dev/null && { echo "LeanMac did not quit for update"; exit 1; }
+    TRANSACTION=$(/usr/bin/mktemp -d "$(/usr/bin/dirname "$DEST")/.leanmac-update.XXXXXX") || exit 1
+    BACKUP="$TRANSACTION/Previous.app"
+    STAGED="$TRANSACTION/Candidate.app"
+    if ! /usr/bin/ditto "$NEW" "$STAGED"; then
+        echo "Could not stage updated app"
+        /bin/rm -rf "$TRANSACTION"
         /usr/bin/open "$DEST"
-        for _ in $(seq 1 30); do /usr/bin/pgrep -x LeanMac >/dev/null && break; /bin/sleep 0.5; done
-        /bin/rm -rf "$BACKUP" "$NEW"
-    else
-        /bin/rm -rf "$DEST"
-        /bin/mv "$BACKUP" "$DEST"
-        /usr/bin/open "$DEST"
+        exit 1
     fi
+    /bin/mv "$DEST" "$BACKUP" || { echo "Could not preserve current app"; /usr/bin/open "$DEST"; exit 1; }
+    if /bin/mv "$STAGED" "$DEST" && /usr/bin/open -n -a "$DEST" --args --leanmac-update-transaction "$TOKEN"; then
+        for ((i=0; i<60; i++)); do
+            if [ "$(/bin/cat "$WORK/launched" 2>/dev/null)" = "$TOKEN" ]; then
+                /bin/rm -rf "$TRANSACTION" "$NEW"
+                exit 0
+            fi
+            /bin/sleep 0.5
+        done
+    fi
+    echo "Updated app did not confirm startup; restoring previous app"
+    if { [ ! -e "$DEST" ] || /bin/mv "$DEST" "$TRANSACTION/Failed.app"; } && /bin/mv "$BACKUP" "$DEST"; then
+        /usr/bin/open "$DEST"
+        /bin/rm -rf "$TRANSACTION"
+    else
+        echo "Automatic restore failed; previous app retained at $BACKUP"
+    fi
+    exit 1
     """
 }

@@ -25,7 +25,7 @@ private final class FakeDisplayModes: DisplayModeBackend, @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         return snapshots[display]
     }
-    func apply(_ mode: DisplayModeOption, to display: CGDirectDisplayID) -> CGError {
+    func apply(_ mode: DisplayModeOption, to display: CGDirectDisplayID, persist: Bool) -> CGError {
         lock.lock(); defer { lock.unlock() }
         guard failure == .success else { return failure }
         guard let snapshot = snapshots[display], snapshot.modes.contains(mode) else { return .illegalArgument }
@@ -87,6 +87,7 @@ struct DisplayModeTests {
         #expect(manager.pendingRevert?.secondsLeft == DisplayModeManager.confirmSeconds)
         manager.keepChanges()
         #expect(manager.pendingRevert == nil)
+        try await waitForChange(manager)
         manager.undo(for: 1)
         try await waitForChange(manager)
         #expect(manager.catalogs[1]?.current == option(1, 60000))

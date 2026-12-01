@@ -75,8 +75,13 @@ public protocol HelperGateway: Sendable {
 
 /// Installs the privileged helper (asks the user for an administrator password).
 public protocol HelperInstalling: Sendable {
+    func uninstall() -> Bool
     /// Blocking: call it from a background queue. Returns the helper version that answers afterwards (0 = failed).
     func install(using gateway: HelperGateway) -> Int
+}
+
+public extension HelperInstalling {
+    func uninstall() -> Bool { false }
 }
 
 // MARK: - Bundle

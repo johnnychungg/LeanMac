@@ -14,7 +14,7 @@ public protocol UpdateInstalling: Sendable {
     func installBlocker() -> String?
     /// Unpacks the zip and returns the new `.app` only if it passes every check (bundle ID, version,
     /// code signature and the same designated requirement as the running app).
-    func prepare(archive: URL, expectedVersion: SemanticVersion, workDirectory: URL) throws -> URL
+    func prepare(archive: URL, expectedVersion: SemanticVersion, expectedBuild: Int, workDirectory: URL) throws -> URL
     /// Starts the detached swap-and-relaunch script. The caller quits the app right after.
     func installAndRelaunch(newApp: URL, workDirectory: URL) throws
 }
@@ -54,6 +54,6 @@ struct InertUpdateFetcher: UpdateFetching {
 }
 struct InertUpdateInstaller: UpdateInstalling {
     func installBlocker() -> String? { "Updates are switched off." }
-    func prepare(archive: URL, expectedVersion: SemanticVersion, workDirectory: URL) throws -> URL { throw UpdateError.notConfigured }
+    func prepare(archive: URL, expectedVersion: SemanticVersion, expectedBuild: Int, workDirectory: URL) throws -> URL { throw UpdateError.notConfigured }
     func installAndRelaunch(newApp: URL, workDirectory: URL) throws { throw UpdateError.notConfigured }
 }

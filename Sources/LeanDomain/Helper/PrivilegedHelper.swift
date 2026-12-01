@@ -12,14 +12,20 @@ public enum PrivilegedHelper {
     public static let sudoersPath = "/etc/sudoers.d/leanmac_power"
 
     /// Helper version, matched exactly: a different installed number makes the app ask for a re-install.
-    /// 1 = charge-on/off + watchdog, discharge-on/off (CHIE) for calibration, argument validation.
-    public static let requiredVersion = 1
+    /// Version 2 binds the watchdog to the app process that requested the write.
+    public static let requiredVersion = 2
 
     /// The ONLY place a `sudo` command line is assembled. It is built from a typed `HelperCommand`
     /// (verbs plus a validated `ChargeLimit`), never from free-form text, so no caller can inject
     /// shell syntax. The helper validates every argument again on the root side.
     public static func sudoCommand(_ command: HelperCommand) -> String {
-        "sudo -n \(powerPath) \(command.arguments)"
+        let clientPID = ProcessInfo.processInfo.processIdentifier
+        switch command {
+        case .chargeOff, .dischargeOn:
+            return "sudo -n \(powerPath) \(command.arguments) \(clientPID)"
+        default:
+            return "sudo -n \(powerPath) \(command.arguments)"
+        }
     }
 
     /// Extracts the version from `HELPER_VERSION:<n>` output; 0 when the helper did not answer properly.

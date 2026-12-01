@@ -12,7 +12,6 @@
 "4. Bluetooth (Sleep Guard)" = "4. 블루투스 (슬립 가드)";
 "About %@h%@m left" = "약 %@시간 %@분 남음";
 "Accessibility" = "손쉬운 사용";
-"Accessibility missing, shortcuts are off" = "손쉬운 사용 권한이 없어 단축키가 꺼져 있습니다";
 "Adapter" = "어댑터";
 "Add shortcut" = "단축키 추가";
 "Add shortcut for %@" = "%@ 단축키 추가";
@@ -95,7 +94,6 @@
 "Could not change display mode (code %@). Try again." = "디스플레이 모드를 변경할 수 없습니다 (코드 %@). 다시 시도하세요.";
 "Could not move %@ file(s)" = "%@개 파일을 이동할 수 없습니다";
 "Could not prepare blur. Select Blur to retry." = "흐림 효과를 준비할 수 없습니다. 흐림을 선택해 다시 시도하세요.";
-"Could not remove: %@ (admin rights needed). Freed %@." = "삭제할 수 없음: %@ (관리자 권한 필요). %@ 확보됨.";
 "Critical (Heavy Throttling!)" = "심각 (강한 성능 저하!)";
 "Customize shortcuts" = "단축키 사용자화";
 "Customize…" = "사용자화…";
@@ -250,7 +248,6 @@
 "Recharging up to %@%% (%@%%)" = "%@%%까지 재충전 중 (%@%%)";
 "Reclaimable" = "확보 가능";
 "Rectangle" = "Rectangle";
-"Reduce effects (save battery)" = "효과 줄이기 (배터리 절약)";
 "Refresh rate: only modes supported by macOS at this resolution are listed." = "주사율: 이 해상도에서 macOS가 지원하는 모드만 표시됩니다.";
 "Reinstall" = "다시 설치";
 "Release ⌘ Select" = "⌘를 놓아 선택";
@@ -269,7 +266,6 @@
 "Runs at login" = "로그인 시 실행";
 "SMC Helper not installed" = "SMC 헬퍼가 설치되지 않음";
 "SMC Helper required for calibration" = "보정에는 SMC 헬퍼가 필요합니다";
-"SMC Helper update required" = "SMC 헬퍼 업데이트 필요";
 "SMC Helper update required (v%@)" = "SMC 헬퍼 업데이트 필요 (v%@)";
 "SMC power (charge limit)" = "SMC 전원 (충전 제한)";
 "Save" = "저장";
@@ -339,7 +335,6 @@
 "Total %@, recoverable from the Trash:\n\n%@%@" = "총 %@, 휴지통에서 복구 가능:\n\n%@%@";
 "Trash" = "휴지통";
 "Turn off Bluetooth on lid close" = "덮개를 닫을 때 블루투스 끄기";
-"Turn off “Optimized Battery Charging” in System Settings so macOS doesn't charge to 100%%." = "시스템 설정에서 '배터리 충전 최적화'를 꺼야 macOS가 100%%까지 충전하지 않습니다.";
 "UI resolution; HiDPI provides sharper text." = "UI 해상도. HiDPI는 더 선명한 텍스트를 제공합니다.";
 "Unauthenticated or skipped permissions detected!" = "인증되지 않았거나 건너뛴 권한이 있습니다!";
 "Undo annotation (⌘Z)" = "주석 실행 취소 (⌘Z)";
@@ -428,7 +423,6 @@
 "Reference: other displays are matched to this size." = "기준: 다른 디스플레이가 이 크기에 맞춰집니다.";
 "Already the closest this panel can get: it has too few pixels for a larger match." = "이 패널이 낼 수 있는 가장 가까운 설정입니다. 더 크게 맞추기에는 픽셀이 부족합니다.";
 "This mode is resized by macOS, so text is slightly softer. Sharpest option: %@, but the UI changes size." = "이 모드는 macOS가 크기를 조정하므로 텍스트가 약간 흐릿합니다. 가장 선명한 옵션: %@, 단 UI 크기가 바뀝니다.";
-"Could not change a display (code %@). Everything was put back." = "디스플레이를 변경할 수 없습니다 (코드 %@). 모두 원래대로 되돌렸습니다.";
 "Display" = "디스플레이";
 "%@ changes suggested" = "%@개 변경 제안";
 "All displays are set up well" = "모든 디스플레이가 잘 설정되어 있습니다";
@@ -475,3 +469,35 @@
 "Spinning" = "회전 중";
 "Fans stopped" = "정지 상태";
 "Fan speed unavailable" = "회전 속도 확인 불가";
+
+/* 1.3 update */
+"Available" = "사용 가능";
+"Battery history" = "배터리 기록";
+"Bluetooth" = "Bluetooth";
+"Charge control failed" = "충전 제어 실패";
+"Clear history" = "기록 지우기";
+"Compact" = "간결하게";
+"Copy diagnostics" = "진단 정보 복사";
+"Could not change this startup item" = "이 시작 항목을 변경할 수 없습니다";
+"Could not move to the Trash: %@" = "휴지통으로 이동할 수 없음: %@";
+"Could not restore display mode" = "디스플레이 모드를 복원할 수 없습니다";
+"Could not save display mode" = "디스플레이 모드를 저장할 수 없습니다";
+"Custom" = "사용자 설정";
+"Diagnostics" = "진단 정보";
+"Icon only" = "아이콘만";
+"Limit %@ %%" = "한도 %@ %%";
+"Matches app name" = "앱 이름과 일치";
+"Matches bundle identifier" = "번들 식별자와 일치";
+"No readings yet" = "아직 측정값 없음";
+"Open Battery settings" = "배터리 설정 열기";
+"Open macOS Login Items" = "macOS 로그인 항목 열기";
+"Quit this app?" = "이 앱을 종료할까요?";
+"Redact — cover an area" = "영역 가리기";
+"Reduce effects" = "효과 줄이기";
+"Screen Recording" = "화면 기록";
+"Some changes could not be applied" = "일부 변경 사항을 적용할 수 없습니다";
+"Unavailable" = "사용 불가";
+"Use macOS charge limit" = "macOS 충전 한도 사용";
+"Remove helper" = "도우미 제거";
+"Could not remove the helper" = "도우미를 제거할 수 없습니다";
+"Remove the charge-control helper?" = "충전 제어 도우미를 제거할까요?";

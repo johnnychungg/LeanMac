@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
 import AppKit
+import ServiceManagement
 import LeanDomain
 import LeanDesignSystem
 
@@ -26,6 +27,7 @@ final class StartupItemsManager: ObservableObject {
     @Published private(set) var rows: [StartupRow] = []
     @Published private(set) var isLoading = false
     @Published var showApple = false
+    @Published private(set) var changeFailed = false
 
     private let uid = getuid()
 
@@ -63,16 +65,24 @@ final class StartupItemsManager: ObservableObject {
         let uid = self.uid
         let target = "gui/\(uid)/\(row.info.label)"
         let path = row.info.path
-        if let i = rows.firstIndex(where: { $0.id == row.id }) { rows[i].disabled = !enabled }
+        guard !isLoading else { return }
+        isLoading = true
+        changeFailed = false
         DispatchQueue.global(qos: .userInitiated).async {
-            if enabled {
-                _ = runTool("/bin/launchctl", ["enable", target])
-                _ = runTool("/bin/launchctl", ["bootstrap", "gui/\(uid)", path])
-            } else {
-                _ = runTool("/bin/launchctl", ["disable", target])
-                _ = runTool("/bin/launchctl", ["bootout", target])
+            let setState = runTool("/bin/launchctl", [enabled ? "enable" : "disable", target])
+            let change = setState.code == 0
+                ? runTool("/bin/launchctl", enabled ? ["bootstrap", "gui/\(uid)", path] : ["bootout", target])
+                : setState
+            let running = DisabledDB.runningLabels(fromList: runTool("/bin/launchctl", ["list"]).out)
+            let disabled = DisabledDB.parse(runTool("/bin/launchctl", ["print-disabled", "gui/\(uid)"]).out)
+            let actuallyEnabled = !(disabled[row.info.label] ?? false)
+            let succeeded = setState.code == 0 && actuallyEnabled == enabled &&
+                (change.code == 0 || running.contains(row.info.label) == enabled)
+            DispatchQueue.main.async {
+                self.changeFailed = !succeeded
+                self.isLoading = false
+                self.load()
             }
-            DispatchQueue.main.async { self.isLoading = false; self.load() }
         }
     }
 }
@@ -107,8 +117,10 @@ final class EnergyMonitorManager: ObservableObject {
         return app?.activationPolicy == .regular ? app : nil
     }
 
-    func quit(pid: Int) {
-        runningApp(pid: pid)?.terminate()
+    func quit(_ application: NSRunningApplication) {
+        guard let active = runningApp(pid: Int(application.processIdentifier)),
+              active.launchDate == application.launchDate, active.bundleURL == application.bundleURL else { return }
+        active.terminate()
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.refresh() }
     }
 }
@@ -125,37 +137,59 @@ final class EffectsManager: ObservableObject {
     private let backupKey = "effects_backup_v1"
     @Published private(set) var isOn: Bool
     @Published private(set) var isWorking = false
+    @Published private(set) var changeFailed = false
 
     init() { isOn = UserDefaults.standard.dictionary(forKey: "effects_backup_v1") != nil }
 
     func setOn(_ on: Bool) {
         guard !isWorking, on != isOn else { return }
         isWorking = true
+        changeFailed = false
         let key = backupKey
         let saved = UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:]
         DispatchQueue.global(qos: .userInitiated).async {
-            var restartDock = false
             var backup = saved
-            for t in EffectsCatalog.tweaks {
-                let id = "\(t.domain)|\(t.key)"
-                if on {
-                    let cur = runTool("/usr/bin/defaults", ["read", t.domain, t.key])
-                    backup[id] = cur.code == 0 ? cur.out.trimmingCharacters(in: .whitespacesAndNewlines) : "<absent>"
-                    _ = runTool("/usr/bin/defaults", ["write", t.domain, t.key, "-\(t.kind.rawValue)", t.value])
-                } else if let orig = backup[id] {
-                    if orig == "<absent>" {
-                        _ = runTool("/usr/bin/defaults", ["delete", t.domain, t.key])
-                    } else {
-                        let v = t.kind == .bool ? (orig == "1" || orig == "true" ? "true" : "false") : orig
-                        _ = runTool("/usr/bin/defaults", ["write", t.domain, t.key, "-\(t.kind.rawValue)", v])
-                    }
+            let tweaks = EffectsCatalog.tweaks
+            if on {
+                for tweak in tweaks {
+                    let id = "\(tweak.domain)|\(tweak.key)"
+                    let original = runTool("/usr/bin/defaults", ["read", tweak.domain, tweak.key])
+                    backup[id] = original.code == 0 ? original.out.trimmingCharacters(in: .whitespacesAndNewlines) : "<absent>"
                 }
-                restartDock = restartDock || t.needsDockRestart
+                UserDefaults.standard.set(backup, forKey: key)
+            }
+
+            var failed = false
+            var restartDock = false
+            for tweak in tweaks {
+                let id = "\(tweak.domain)|\(tweak.key)"
+                let target = [tweak.domain, tweak.key]
+                let result: Int32
+                if on {
+                    result = runTool("/usr/bin/defaults", ["write"] + target + ["-\(tweak.kind.rawValue)", tweak.value]).code
+                } else if let original = backup[id] {
+                    if original == "<absent>" {
+                        result = runTool("/usr/bin/defaults", ["delete"] + target).code == 0 ||
+                            runTool("/usr/bin/defaults", ["read"] + target).code != 0 ? 0 : 1
+                    } else {
+                        let value = tweak.kind == .bool ? (original == "1" || original == "true" ? "true" : "false") : original
+                        result = runTool("/usr/bin/defaults", ["write"] + target + ["-\(tweak.kind.rawValue)", value]).code
+                    }
+                    if result == 0 { backup.removeValue(forKey: id) }
+                } else {
+                    continue
+                }
+                failed = failed || result != 0
+                restartDock = restartDock || (result == 0 && tweak.needsDockRestart)
             }
             if restartDock { _ = runTool("/usr/bin/killall", ["Dock"]) }
+            if !on {
+                if backup.isEmpty { UserDefaults.standard.removeObject(forKey: key) }
+                else { UserDefaults.standard.set(backup, forKey: key) }
+            }
             DispatchQueue.main.async {
-                if on { UserDefaults.standard.set(backup, forKey: key) } else { UserDefaults.standard.removeObject(forKey: key) }
-                self.isOn = on
+                self.isOn = !backup.isEmpty
+                self.changeFailed = failed
                 self.isWorking = false
             }
         }
@@ -165,10 +199,15 @@ final class EffectsManager: ObservableObject {
 // MARK: - Views
 
 struct StartupItemsView: View {
+    @Binding var leanMacAtLogin: Bool
     @ObservedObject private var mgr = StartupItemsManager.shared
 
     var body: some View {
         VStack(spacing: 10) {
+            JToggleRow(icon: "power.circle", title: tr("Launch at login"), isOn: $leanMacAtLogin).jCard()
+            Button(tr("Open macOS Login Items")) { SMAppService.openSystemSettingsLoginItems() }
+                .buttonStyle(JButtonStyle(kind: .ghost))
+            if mgr.changeFailed { Text(tr("Could not change this startup item")).foregroundStyle(Pal.warn) }
             HStack {
                 Text(tr("Startup items (Launch Agents)"))
                     .font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
@@ -189,7 +228,7 @@ struct StartupItemsView: View {
                                    title: row.info.displayName,
                                    subtitle: row.running ? tr("Running") : (row.disabled ? tr("Disabled") : tr("Runs at login")),
                                    isOn: Binding(get: { !row.disabled }, set: { mgr.setEnabled(row, $0) }))
-                            .padding(.vertical, 8)
+                            .padding(.vertical, 8).disabled(mgr.isLoading)
                     }
                 }
                 .padding(.horizontal, 12).padding(.vertical, 2)
@@ -209,6 +248,7 @@ struct StartupItemsView: View {
 struct EnergyView: View {
     @ObservedObject private var mgr = EnergyMonitorManager.shared
     @State private var timer: Timer?
+    @State private var quitTarget: NSRunningApplication?
 
     var body: some View {
         VStack(spacing: 10) {
@@ -241,6 +281,13 @@ struct EnergyView: View {
             timer?.tolerance = 2
         }
         .onDisappear { timer?.invalidate(); timer = nil }
+        .confirmationDialog(tr("Quit this app?"), isPresented: Binding(
+            get: { quitTarget != nil }, set: { if !$0 { quitTarget = nil } }
+        ), presenting: quitTarget) { app in
+            Button(tr("Quit"), role: .destructive) { mgr.quit(app) }
+        } message: { app in
+            Text(app.localizedName ?? "")
+        }
     }
 
     private func row(_ p: ProcessEnergy) -> some View {
@@ -257,8 +304,8 @@ struct EnergyView: View {
                     .font(.system(size: 11)).foregroundStyle(Pal.ink3)
             }
             Spacer(minLength: 6)
-            if app != nil {
-                Button { mgr.quit(pid: p.id) } label: { Text(tr("Quit")).font(.system(size: 12)) }
+            if let app {
+                Button { quitTarget = app } label: { Text(tr("Quit")).font(.system(size: 12)) }
                     .buttonStyle(JButtonStyle(kind: .ghost))
             }
         }
@@ -269,10 +316,12 @@ struct EffectsCard: View {
     @ObservedObject private var mgr = EffectsManager.shared
 
     var body: some View {
-        JToggleRow(icon: "wind", title: tr("Reduce effects (save battery)"),
-                   subtitle: mgr.isWorking ? tr("Applying...") : nil,
+        DisclosureGroup(tr("Advanced")) {
+        JToggleRow(icon: "wind", title: tr("Reduce effects"),
+                   subtitle: mgr.isWorking ? tr("Applying...") : (mgr.changeFailed ? tr("Some changes could not be applied") : nil),
                    isOn: Binding(get: { mgr.isOn }, set: { mgr.setOn($0) }),
                    trailing: AnyView(JInfoButton(text: tr("Disables window/Dock/Mission Control animations. Dock restarts once. Turning it off restores your previous values."))))
-            .jCard()
+            .disabled(mgr.isWorking)
+        }.jCard()
     }
 }

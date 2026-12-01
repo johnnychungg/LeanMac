@@ -45,7 +45,7 @@ public class DisplayManager: ObservableObject {
     @Published public var isCursorBased: Bool = true {
         didSet {
             UserDefaults.standard.set(isCursorBased, forKey: "cursor_based_brightness")
-            gIsCursorBasedBrightnessEnabled = isCursorBased
+            KeyboardInteractionState.shared.cursorBrightnessEnabled = isCursorBased
         }
     }
     @Published public var isRefreshing: Bool = false
@@ -78,7 +78,7 @@ public class DisplayManager: ObservableObject {
         } else {
             self.isCursorBased = true
         }
-        gIsCursorBasedBrightnessEnabled = self.isCursorBased
+        KeyboardInteractionState.shared.cursorBrightnessEnabled = self.isCursorBased
 
         refreshDisplays()
 

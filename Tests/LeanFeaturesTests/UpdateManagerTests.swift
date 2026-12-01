@@ -13,9 +13,13 @@ struct UpdateManagerTests {
         var fetchCount = 0
         func fetchData(_ url: URL, maxBytes: Int) async throws -> Data {
             fetchCount += 1
-            #expect(url == UpdateConfig.feedURL)
-            #expect(maxBytes == UpdateConfig.maxFeedBytes)
-            return try JSONEncoder().encode(SignedUpdateFeed(manifest: manifest, signature: String(decoding: signature, as: UTF8.self)))
+            if url == UpdateConfig.manifestURL {
+                #expect(maxBytes == UpdateConfig.maxManifestBytes)
+                return manifest
+            }
+            #expect(url == UpdateConfig.signatureURL)
+            #expect(maxBytes == UpdateConfig.maxSignatureBytes)
+            return signature
         }
         func download(_ url: URL, into directory: URL, maxBytes: Int) async throws -> URL {
             let file = directory.appendingPathComponent("a.zip")
@@ -28,7 +32,7 @@ struct UpdateManagerTests {
         var prepareError: UpdateError?
         var prepared = false, launched = false, preparedOnMainThread = true
         func installBlocker() -> String? { blocker }
-        func prepare(archive: URL, expectedVersion: SemanticVersion, workDirectory: URL) throws -> URL {
+        func prepare(archive: URL, expectedVersion: SemanticVersion, expectedBuild: Int, workDirectory: URL) throws -> URL {
             if let prepareError { throw prepareError }
             prepared = true
             preparedOnMainThread = Thread.isMainThread
@@ -78,10 +82,11 @@ struct UpdateManagerTests {
         #expect(r.defaults.string(forKey: "update_highest_verified_version") == "1.2.0")
     }
 
-    @Test func githubPagesIsLimitedToTheConfiguredFeed() {
-        #expect(UpdateVerifier.isAllowed(UpdateConfig.feedURL))
-        let unrelated = URL(string: "https://johnnychungg.github.io/OtherProject/stable.json")!
-        #expect(!UpdateVerifier.isAllowed(unrelated))
+    @Test func releaseMetadataIsAllowedAndPagesIsRefused() {
+        #expect(UpdateVerifier.isReleaseAsset(UpdateConfig.manifestURL))
+        #expect(UpdateVerifier.isReleaseAsset(UpdateConfig.signatureURL))
+        let oldFeed = URL(string: "https://johnnychungg.github.io/LeanMac/stable.json")!
+        #expect(!UpdateVerifier.isAllowed(oldFeed))
     }
 
     @Test func previouslyVerifiedNewerVersionRejectsAnOlderSignedFeed() async {
@@ -99,7 +104,7 @@ struct UpdateManagerTests {
         r.manager.checkNow()
         await wait(r.manager) { if case .failed = $0 { return true }; return false }
         guard case .failed = r.manager.state else { Issue.record("Expected a signature failure"); return }
-        #expect(r.fetcher.fetchCount == 1)
+        #expect(r.fetcher.fetchCount == 2)
     }
 
     @Test func sameVersionIsUpToDate() async {

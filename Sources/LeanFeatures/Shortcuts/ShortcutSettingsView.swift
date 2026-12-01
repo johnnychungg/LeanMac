@@ -140,7 +140,7 @@ final class ShortcutRecorder: NSObject, ObservableObject, NSWindowDelegate {
         panel.center()
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
-        gIsRecordingShortcut = true
+        KeyboardInteractionState.shared.recordingShortcut = true
         // Fallback for local keyboard input if Accessibility/event tap is unavailable.
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self, self.panel?.isKeyWindow == true else { return event }
@@ -161,7 +161,7 @@ final class ShortcutRecorder: NSObject, ObservableObject, NSWindowDelegate {
         cancel()
     }
     func cancel() {
-        gIsRecordingShortcut = false
+        KeyboardInteractionState.shared.recordingShortcut = false
         if let monitor { NSEvent.removeMonitor(monitor); self.monitor = nil }
         let previous = panel
         panel = nil

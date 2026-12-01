@@ -6,9 +6,6 @@ import LeanDesignSystem
 import LeanDomain
 
 // Fast lock-free flags for eventTapCallback (Session level)
-public var gIsFinderCutPasteEnabled: Bool = true
-public var gIsFinderCutActive: Bool = false
-public var gIsSynthesizingEvent: Bool = false
 
 // MARK: - Toast View for Finder Cut & Paste Feedback
 
@@ -70,7 +67,7 @@ public class FinderCutPasteManager: ObservableObject {
     @Published public var isEnabled: Bool = true {
         didSet {
             UserDefaults.standard.set(isEnabled, forKey: "finder_cut_paste_enabled")
-            gIsFinderCutPasteEnabled = isEnabled
+            KeyboardInteractionState.shared.finderCutPasteEnabled = isEnabled
             if !isEnabled {
                 cancelCut(quiet: true)
             }
@@ -97,7 +94,7 @@ public class FinderCutPasteManager: ObservableObject {
         } else {
             self.isEnabled = true
         }
-        gIsFinderCutPasteEnabled = self.isEnabled
+        KeyboardInteractionState.shared.finderCutPasteEnabled = self.isEnabled
 
         if UserDefaults.standard.object(forKey: "finder_cut_details_expanded") != nil {
             self.isDetailsExpanded = UserDefaults.standard.bool(forKey: "finder_cut_details_expanded")
@@ -186,7 +183,7 @@ public class FinderCutPasteManager: ObservableObject {
                 self.cutFileNames = fileURLs.map { $0.lastPathComponent }
                 self.cutChangeCount = pb.changeCount
                 self.isCutActive = true
-                gIsFinderCutActive = true
+                KeyboardInteractionState.shared.finderCutActive = true
 
                 NSSound(named: "Tink")?.play()
 
@@ -207,7 +204,7 @@ public class FinderCutPasteManager: ObservableObject {
             } else {
                 // Nothing cut
                 self.isCutActive = false
-                gIsFinderCutActive = false
+                KeyboardInteractionState.shared.finderCutActive = false
                 self.cutURLs = []
                 self.cutFileNames = []
             }
@@ -236,7 +233,7 @@ public class FinderCutPasteManager: ObservableObject {
 
         // Clear cut state
         self.isCutActive = false
-        gIsFinderCutActive = false
+        KeyboardInteractionState.shared.finderCutActive = false
         self.cutURLs = []
         self.cutFileNames = []
         self.cutChangeCount = -1
@@ -265,7 +262,7 @@ public class FinderCutPasteManager: ObservableObject {
         guard isCutActive else { return }
 
         self.isCutActive = false
-        gIsFinderCutActive = false
+        KeyboardInteractionState.shared.finderCutActive = false
         self.cutURLs = []
         self.cutFileNames = []
         self.cutChangeCount = -1
@@ -285,7 +282,7 @@ public class FinderCutPasteManager: ObservableObject {
     // MARK: - Keystroke Synthesis
 
     private func synthesizeCmdC() {
-        gIsSynthesizingEvent = true
+        KeyboardInteractionState.shared.synthesizingEvent = true
         let src = CGEventSource(stateID: .combinedSessionState)
 
         if let down = CGEvent(keyboardEventSource: src, virtualKey: 8, keyDown: true) { // 8 is C
@@ -298,12 +295,12 @@ public class FinderCutPasteManager: ObservableObject {
         }
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
-            gIsSynthesizingEvent = false
+            KeyboardInteractionState.shared.synthesizingEvent = false
         }
     }
 
     private func synthesizeOptCmdV() {
-        gIsSynthesizingEvent = true
+        KeyboardInteractionState.shared.synthesizingEvent = true
         let src = CGEventSource(stateID: .combinedSessionState)
 
         if let down = CGEvent(keyboardEventSource: src, virtualKey: 9, keyDown: true) { // 9 is V
@@ -316,7 +313,7 @@ public class FinderCutPasteManager: ObservableObject {
         }
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
-            gIsSynthesizingEvent = false
+            KeyboardInteractionState.shared.synthesizingEvent = false
         }
     }
 

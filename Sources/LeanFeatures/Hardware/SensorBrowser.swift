@@ -27,7 +27,9 @@ struct SensorBrowser: View {
     private let pageSize = 6
 
     var body: some View {
-        let matches = readings.filter { query.isEmpty || $0.displayName.localizedCaseInsensitiveContains(query) }
+        let matches = readings
+            .filter { query.isEmpty || $0.displayName.localizedCaseInsensitiveContains(query) || $0.category.localizedCaseInsensitiveContains(query) }
+            .sorted { ($0.category, $0.displayName, $0.id) < ($1.category, $1.displayName, $1.id) }
         let lastPage = max(0, (matches.count - 1) / pageSize)
         let currentPage = min(page, lastPage)
         let start = currentPage * pageSize
@@ -39,7 +41,12 @@ struct SensorBrowser: View {
             if matches.isEmpty {
                 Text(tr("No matching sensors")).foregroundStyle(Pal.ink2)
             } else {
-                ForEach(matches.dropFirst(start).prefix(pageSize)) { reading in
+                let current = Array(matches.dropFirst(start).prefix(pageSize))
+                ForEach(Array(current.enumerated()), id: \.element.id) { index, reading in
+                    if index == 0 || current[index - 1].category != reading.category {
+                        Text(reading.category).font(.caption.weight(.semibold)).foregroundStyle(Pal.ink2)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                     JDivider()
                     SensorValueRow(reading: reading)
                 }

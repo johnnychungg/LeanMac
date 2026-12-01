@@ -30,7 +30,7 @@ public class WindowSnapManager: ObservableObject {
     @Published public var isSnapEnabled: Bool = true {
         didSet {
             UserDefaults.standard.set(isSnapEnabled, forKey: "window_snap_enabled")
-            gIsWindowSnapEnabled = isSnapEnabled
+            KeyboardInteractionState.shared.windowSnapEnabled = isSnapEnabled
         }
     }
     @Published public var isDetailsExpanded: Bool = false {

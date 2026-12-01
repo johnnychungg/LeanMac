@@ -1,8 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-only
-name: Publish signed update feed
+name: Publish legacy updater migration feed
 
 on:
   workflow_dispatch:
+    inputs:
+      migration_tag:
+        description: "Tag of the first release using update.json again"
+        required: true
+        type: string
 
 permissions: {}
 
@@ -24,7 +29,8 @@ jobs:
       - name: Verify signed metadata and published ZIP
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 Scripts/publish-update-feed.py pages "$RUNNER_TEMP/leanmac-feed"
+          MIGRATION_TAG: ${{ inputs.migration_tag }}
+        run: python3 Scripts/update-metadata.py bridge "$MIGRATION_TAG" "$RUNNER_TEMP/leanmac-feed"
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ runner.temp }}/leanmac-feed

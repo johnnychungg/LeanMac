@@ -66,6 +66,7 @@ rm -f "$NOTES"
 
 # Build with the real identity; an ad-hoc signature would make every update fail its identity check.
 Scripts/build.sh --no-run
+codesign --verify --deep --strict build/LeanMac.app
 if codesign -dvv build/LeanMac.app 2>&1 | grep -q 'Signature=adhoc'; then
     echo "The app is signed ad-hoc. Run Scripts/setup-signing-identity.sh and build again." >&2
     exit 1
@@ -78,6 +79,7 @@ ditto -c -k --keepParent build/LeanMac.app "$ZIP"
 DMG="dist/LeanMac-$VERSION.dmg"
 Scripts/package-dmg.sh build/LeanMac.app "$DMG"
 SHA="$(shasum -a 256 "$ZIP" | awk '{print $1}')"
+hdiutil verify "$DMG" >/dev/null
 MINOS="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$PLIST")"
 
 # Keep the new manifest and signing key in private temporary files.
@@ -90,28 +92,18 @@ JSON
 
 security find-generic-password -s "$SERVICE" -a "$USER" -w | base64 -D > "$WORK/key.pem"
 "$OPENSSL" pkeyutl -sign -rawin -inkey "$WORK/key.pem" -in "$WORK/manifest.json" -out "$WORK/sig.bin"
-python3 - "$WORK" <<'PYTHON'
-import base64
-import json
-import sys
-from pathlib import Path
-
-work = Path(sys.argv[1])
-manifest = (work / "manifest.json").read_bytes()
-signature = base64.b64encode((work / "sig.bin").read_bytes()).decode("ascii")
-Path("dist/stable.json").write_text(json.dumps({
-    "manifest": base64.b64encode(manifest).decode("ascii"),
-    "signature": signature,
-}, separators=(",", ":")) + "\n")
-PYTHON
-python3 Scripts/publish-update-feed.py verify dist/stable.json
+openssl_signature="$WORK/signature.b64"
+"$OPENSSL" base64 -A -in "$WORK/sig.bin" -out "$openssl_signature"
+python3 Scripts/update-metadata.py verify "$WORK/manifest.json" "$openssl_signature" "$ZIP"
+cp "$WORK/manifest.json" dist/update.json
+cp "$openssl_signature" dist/update.json.sig
 
 echo ""
 echo "Release $VERSION (build $NEW_BUILD) is ready in dist/:"
-ls -l "$DMG" "$ZIP" dist/stable.json
+ls -l "$DMG" "$ZIP" dist/update.json dist/update.json.sig
 echo ""
 echo "Next steps (nothing has been committed or published):"
 echo "  1. Follow Docs/releasing.md. Edit the generated changelog and save the notes for this version to a separate file."
 echo "  2. Commit App/Bundle/Info.plist and Docs/CHANGELOG.md, then tag and push main and v$VERSION."
-echo "  3. Add the signed feed to the release notes and attach $DMG and $ZIP."
-echo "  4. Publish with --latest and dispatch the update-feed workflow on main."
+echo "  3. Attach $DMG, $ZIP, dist/update.json and dist/update.json.sig."
+echo "  4. Publish with --latest. Follow the one-time Pages migration step only for the transition release."

@@ -12,7 +12,8 @@ public enum ScreenshotTool: String, CaseIterable, Sendable {
     case rect       // Rectangle outline
     case marker     // Semi-transparent highlighter
     case text       // Editable text annotation
-    case blur       // Blur a rectangular area of the captured image
+    case blur       // Pixelate a rectangular area
+    case redact     // Irreversibly cover a rectangle in the exported image
 }
 
 public struct DrawnStroke: Identifiable, Equatable, Sendable {
@@ -45,6 +46,10 @@ public struct DrawnStroke: Identifiable, Equatable, Sendable {
 
 /// Shared rendering in screen-local, top-left coordinates. Preview and exported pixels stay identical.
 package enum ScreenshotAnnotationRenderer {
+    package static func paintOrder(_ strokes: [DrawnStroke]) -> [DrawnStroke] {
+        strokes.filter { $0.tool != .redact } + strokes.filter { $0.tool == .redact }
+    }
+
     package static func rectangle(for stroke: DrawnStroke) -> CGRect {
         guard let first = stroke.points.first, let last = stroke.points.last else { return .zero }
         return CGRect(x: min(first.x, last.x), y: min(first.y, last.y),
@@ -182,6 +187,15 @@ package enum ScreenshotAnnotationRenderer {
             NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: true)
             attributedText(for: stroke).draw(with: bounds, options: [.usesLineFragmentOrigin, .usesFontLeading])
             NSGraphicsContext.restoreGraphicsState()
+
+        case .redact:
+            let bounds = rectangle(for: stroke)
+            let pixels = CGRect(x: bounds.minX * scale, y: bounds.minY * scale,
+                                width: bounds.width * scale, height: bounds.height * scale).integral
+            ctx.setBlendMode(.copy)
+            ctx.setFillColor(NSColor.black.cgColor)
+            ctx.fill(CGRect(x: pixels.minX / scale, y: pixels.minY / scale,
+                            width: pixels.width / scale, height: pixels.height / scale))
 
         case .blur:
             guard let blurredImage else { break }

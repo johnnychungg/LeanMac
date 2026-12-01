@@ -44,4 +44,19 @@ public enum HelperInstallCommand {
             .replacingOccurrences(of: "\"", with: "\\\"")
         return "do shell script \"\(escaped)\" with administrator privileges"
     }
+
+    /// A fixed, root-only operation. Restore charging before removing the tools.
+    public static let uninstallShellCommand = """
+    set -e
+    p='\(PrivilegedHelper.powerPath)'
+    s='\(PrivilegedHelper.smcPath)'
+    if [ -e "$p" ]; then
+        for file in "$p" "$s"; do
+            [ -f "$file" ] && [ ! -L "$file" ] && [ "$(/usr/bin/stat -f %u "$file")" = 0 ] || exit 1
+        done
+        "$p" discharge-off
+        "$p" charge-on 100
+    fi
+    /bin/rm -f '\(PrivilegedHelper.sudoersPath)' "$p" "$s"
+    """
 }
