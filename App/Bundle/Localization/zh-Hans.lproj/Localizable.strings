@@ -509,3 +509,8 @@
 "LeanMac uses its helper to manage a 70%%, 80%%, or 90%% limit. Lowering the limit while plugged in uses the battery until it reaches the target. If the Mac cannot hold 70%%, LeanMac drains to 70%% once. The Mac may then charge to its built-in limit." = "LeanMac 使用辅助程序管理 70%%、80%% 或 90%% 的上限。在接入电源时降低上限，Mac 会改用电池，直至达到目标。如果 Mac 无法维持在 70%%，LeanMac 会放电至 70%% 一次。之后，Mac 可能重新充电至其内置上限。";
 "Newer" = "较新";
 "Older" = "较早";
+"Trash access unavailable" = "无法访问废纸篓";
+"Free up RAM" = "释放内存";
+"Clears cached files from RAM. Your apps stay open. macOS may ask for administrator permission." = "清理 RAM 中的文件缓存。应用保持打开。macOS 可能会要求管理员授权。";
+"Memory file cache cleared" = "已清理内存中的文件缓存";
+"Could not clear the memory file cache" = "无法清理内存中的文件缓存";

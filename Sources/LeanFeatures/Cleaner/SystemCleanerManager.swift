@@ -28,8 +28,13 @@ public struct JunkCategoryItem: Identifiable, Equatable, Sendable {
     public let icon: String
     public var sizeBytes: Int64
     public var children: [JunkItem]
+    var trashItemCount: Int? = nil
+    var trashAccessUnavailable = false
+    var trashSizeUnavailable = false
 
-    public var sizeFormatted: String { SystemCleanerManager.formatBytes(sizeBytes) }
+    public var sizeFormatted: String {
+        trashAccessUnavailable || trashSizeUnavailable ? "–" : SystemCleanerManager.formatBytes(sizeBytes)
+    }
     public var selectableCount: Int { children.filter { !$0.isLocked }.count }
     public var selectedCount: Int { children.filter { $0.isSelected && !$0.isLocked }.count }
     public var selectedBytes: Int64 { children.filter { $0.isSelected && !$0.isLocked }.reduce(0) { $0 + $1.sizeBytes } }
@@ -276,25 +281,37 @@ public class SystemCleanerManager: ObservableObject {
 
     // MARK: - SECTION 1: JUNK CLEANING
 
-    nonisolated private static func getTrashSizeKB() -> Int64 {
+    nonisolated static func parseFinderTrashSummary(_ output: String) -> (count: Int, bytes: Int64?)? {
+        let fields = output.split(whereSeparator: \.isNewline)
+        guard let countField = fields.first, let count = Int(countField), count >= 0 else { return nil }
+        if count == 0 { return (0, 0) }
+        let bytes = fields.dropFirst().first
+            .flatMap { Double($0.replacingOccurrences(of: ",", with: ".")) }
+            .flatMap { $0 >= 0 ? Int64(exactly: $0.rounded(.towardZero)) : nil }
+        return (count, bytes)
+    }
+
+    nonisolated private static func getFinderTrashSummary() -> (count: Int, bytes: Int64?)? {
         let script = """
         tell application "Finder"
+            set itemCount to count items of trash
             set totalSize to 0.0
             try
                 set sList to size of every item of trash
+                if (count sList) is not itemCount then return (itemCount as text)
                 repeat with s in sList
-                    if contents of s is not missing value then
-                        set totalSize to totalSize + (contents of s as real)
-                    end if
+                    if contents of s is missing value then return (itemCount as text)
+                    set totalSize to totalSize + (contents of s as real)
                 end repeat
+            on error
+                return (itemCount as text)
             end try
-            return ((round totalSize) div 1024) as string
+            return (itemCount as text) & linefeed & (totalSize as text)
         end tell
         """
         let result = Shell.runner.execute("/usr/bin/osascript", arguments: ["-e", script], timeout: 30)
-        if result.exitCode == 0,
-           let kb = Int64(result.output.trimmingCharacters(in: .whitespacesAndNewlines)) { return max(0, kb) }
-        return 0
+        guard result.exitCode == 0 else { return nil }
+        return parseFinderTrashSummary(result.output)
     }
 
     nonisolated private static func emptyTrashViaFinder() -> Bool {
@@ -361,19 +378,23 @@ public class SystemCleanerManager: ObservableObject {
             ]
             var result: [JunkCategoryItem] = []
             for (id, dir) in dirs {
-                var children = Self.scanChildren(of: dir, categoryID: id, running: running, previous: previous)
-                if id == "trash" {
-                    if children.isEmpty {
-                        // Cannot be listed (permission) → ask Finder for the total size and clean with "Empty Trash"
-                        let kb = Self.getTrashSizeKB()
-                        if kb > 0 {
-                            children = [JunkItem(id: "trash-all", name: tr("Entire Trash"), url: dir,
-                                                 sizeBytes: kb * 1024, isSelected: previous.contains("trash-all"), lockReason: nil)]
+                let children = Self.scanChildren(of: dir, categoryID: id, running: running, previous: previous)
+                var category = JunkCategoryItem(id: id, icon: Self.icon(for: id),
+                                                sizeBytes: children.reduce(0) { $0 + $1.sizeBytes }, children: children)
+                if id == "trash" && children.isEmpty {
+                    if let summary = Self.getFinderTrashSummary() {
+                        category.trashItemCount = summary.count
+                        category.trashSizeUnavailable = summary.bytes == nil
+                        if summary.count > 0, let bytes = summary.bytes {
+                            category.sizeBytes = bytes
+                            category.children = [JunkItem(id: "trash-all", name: tr("Entire Trash"), url: dir,
+                                                          sizeBytes: bytes, isSelected: previous.contains("trash-all"), lockReason: nil)]
                         }
+                    } else {
+                        category.trashAccessUnavailable = true
                     }
                 }
-                result.append(JunkCategoryItem(id: id, icon: Self.icon(for: id),
-                                               sizeBytes: children.reduce(0) { $0 + $1.sizeBytes }, children: children))
+                result.append(category)
             }
             DispatchQueue.main.async {
                 self.junkCategories = result

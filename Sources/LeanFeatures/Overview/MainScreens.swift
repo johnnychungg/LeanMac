@@ -183,6 +183,8 @@ struct ToolsTabView: View {
             }
             .jCard()
 
+            MemoryReclaimCard()
+
             EffectsCard()
 
             groupCard {

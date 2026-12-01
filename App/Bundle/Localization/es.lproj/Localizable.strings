@@ -509,3 +509,8 @@
 "LeanMac uses its helper to manage a 70%%, 80%%, or 90%% limit. Lowering the limit while plugged in uses the battery until it reaches the target. If the Mac cannot hold 70%%, LeanMac drains to 70%% once. The Mac may then charge to its built-in limit." = "LeanMac usa su asistente para gestionar un límite del 70%%, 80%% o 90%%. Si bajas el límite con el adaptador conectado, el Mac usa la batería hasta alcanzar el nivel elegido. Si el Mac no puede mantener el 70%%, LeanMac descarga la batería hasta el 70%% una vez. Después, el Mac puede cargar hasta su límite integrado.";
 "Newer" = "Más recientes";
 "Older" = "Más antiguas";
+"Trash access unavailable" = "No se puede acceder a la papelera";
+"Free up RAM" = "Liberar RAM";
+"Clears cached files from RAM. Your apps stay open. macOS may ask for administrator permission." = "Limpia de la RAM la caché de archivos. Tus apps siguen abiertas. macOS puede pedir permiso de administrador.";
+"Memory file cache cleared" = "Se limpió la caché de archivos en memoria";
+"Could not clear the memory file cache" = "No se pudo limpiar la caché de archivos en memoria";

@@ -509,3 +509,8 @@
 "LeanMac uses its helper to manage a 70%%, 80%%, or 90%% limit. Lowering the limit while plugged in uses the battery until it reaches the target. If the Mac cannot hold 70%%, LeanMac drains to 70%% once. The Mac may then charge to its built-in limit." = "LeanMac はヘルパーを使って 70%%、80%%、90%% の充電上限を管理します。電源接続中に上限を下げると、目標に達するまでバッテリーを使用します。Mac が 70%% を維持できない場合、LeanMac は一度だけ 70%% まで放電します。その後、Mac は内蔵の充電上限まで充電することがあります。";
 "Newer" = "新しい履歴";
 "Older" = "古い履歴";
+"Trash access unavailable" = "ゴミ箱にアクセスできません";
+"Free up RAM" = "RAM を解放";
+"Clears cached files from RAM. Your apps stay open. macOS may ask for administrator permission." = "RAM 内のファイルキャッシュを消去します。アプリは開いたままです。macOS が管理者権限を求める場合があります。";
+"Memory file cache cleared" = "メモリ内のファイルキャッシュを消去しました";
+"Could not clear the memory file cache" = "メモリ内のファイルキャッシュを消去できませんでした";

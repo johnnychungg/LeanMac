@@ -142,6 +142,7 @@ private struct JunkView: View {
     @ViewBuilder private func categoryCard(_ cat: JunkCategoryItem) -> some View {
         let isOpen = expanded.contains(cat.id)
         let rows = showAll.contains(cat.id) ? cat.children : Array(cat.children.prefix(previewCount))
+        let itemCount = cat.trashItemCount ?? cat.children.count
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 JCheck(state: checkState(cat), locked: cat.selectableCount == 0) { manager.toggleJunkCategory(cat.id) }
@@ -154,7 +155,8 @@ private struct JunkView: View {
                         JIcon(name: cat.icon)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(cat.localizedTitle).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
-                            Text(cat.children.isEmpty ? tr("Empty") : tr("\(cat.children.count) items"))
+                            Text(cat.trashAccessUnavailable ? tr("Trash access unavailable")
+                                 : (itemCount == 0 ? tr("Empty") : tr("\(itemCount) items")))
                                 .font(.system(size: 12)).foregroundStyle(Pal.ink3)
                         }
                         Spacer(minLength: 4)
