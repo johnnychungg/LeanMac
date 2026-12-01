@@ -202,14 +202,29 @@ struct ChargeLockCard: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            if BatteryManager.supportsSystemChargeLimit {
-                JToggleRow(icon: "gearshape", title: tr("Use macOS charge limit"),
-                           isOn: Binding(get: { batteryManager.followsSystemChargeLimit },
-                                         set: { batteryManager.setSystemChargeControl($0) }),
-                           trailing: AnyView(JInfoButton(text: tr("macOS manages charging with the limit you choose in System Settings → Battery. That limit applies even when LeanMac is closed."))))
-                    .disabled(batteryManager.calibrationState != .idle)
-            }
             if batteryManager.followsSystemChargeLimit {
+                HStack {
+                    JIcon(name: "lock")
+                    Text(tr("Charge limit")).font(.headline)
+                    JInfoButton(text: tr("This is the same limit as System Settings → Battery. It works when LeanMac is closed."))
+                    Spacer()
+                    Picker(tr("Charge limit"), selection: Binding(
+                        get: { batteryManager.systemChargeLimit },
+                        set: { if let value = $0 { batteryManager.setSystemChargeLimit(value) } }
+                    )) {
+                        if batteryManager.systemChargeLimit == nil {
+                            Text("–").tag(nil as Int?)
+                        }
+                        ForEach(BatteryManager.systemChargeLimits, id: \.self) { limit in
+                            Text("\(limit) %").tag(Optional(limit))
+                        }
+                    }.labelsHidden().fixedSize()
+                }
+                if batteryManager.systemChargeLimitChangeFailed {
+                    Text(tr("macOS did not apply the charge limit. Check Battery settings."))
+                        .font(.caption).foregroundStyle(Pal.warn)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 Button(tr("Open Battery settings")) {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension") {
                         NSWorkspace.shared.open(url)

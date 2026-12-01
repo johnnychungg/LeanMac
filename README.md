@@ -45,7 +45,7 @@ works with this release.
 ## Features
 
 ### 🔋 Battery
-- **Charge limit** (70 / 80 / 90 %): with LeanMac's charge limit enabled, lowering the limit while plugged in uses the battery until it reaches the selected level, then restores adapter power. On Macs whose built-in limit starts at 80%, LeanMac can drain to 70% once and then restore the adapter. The Mac can subsequently charge to its built-in limit. LeanMac shows when charging continues above the configured limit. macOS may occasionally charge to 100% to keep its battery-level estimate accurate.
+- **Charge limit**: on supported Macs, LeanMac reads and changes the same 80–100% limit as **System Settings → Battery**. macOS keeps the setting when LeanMac closes and may occasionally charge to 100% to keep its battery-level estimate accurate. Macs without the system control can use LeanMac's helper-based limiter.
 - **Temporary 100 % top-up** for the days you need a full battery, then it locks again by itself.
 - **Battery calibration**, on demand or periodically.
 - Health, cycle count, battery temperature, adapter wattage and time remaining.

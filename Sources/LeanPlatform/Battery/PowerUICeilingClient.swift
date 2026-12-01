@@ -33,7 +33,9 @@ public final class PowerUICeilingClient: ChargeCeilingControlling {
         self.clientInstance = client
 
         let selSupported = NSSelectorFromString("isMCLSupported")
-        if let client = client, client.responds(to: selSupported) {
+        if let client = client, client.responds(to: selSupported),
+           client.responds(to: NSSelectorFromString("getMCLLimitWithError:")),
+           client.responds(to: NSSelectorFromString("setMCLLimit:error:")) {
             typealias BoolFn = @convention(c) (AnyObject, Selector) -> Bool
             let fn = unsafeBitCast(client.method(for: selSupported), to: BoolFn.self)
             self.isSupported = fn(client, selSupported)

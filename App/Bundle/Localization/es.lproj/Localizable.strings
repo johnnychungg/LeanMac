@@ -496,7 +496,6 @@
 "Screen Recording" = "Grabación de pantalla";
 "Some changes could not be applied" = "No se pudieron aplicar algunos cambios";
 "Unavailable" = "No disponible";
-"Use macOS charge limit" = "Usar el límite de carga de macOS";
 "Remove helper" = "Quitar el asistente";
 "Could not remove the helper" = "No se pudo quitar el asistente";
 "Remove the charge-control helper?" = "¿Quitar el asistente de control de carga?";
@@ -504,7 +503,6 @@
 "Could not restore adapter power" = "No se pudo restablecer la alimentación del adaptador";
 "Discharging to %@ %%" = "Descargando hasta el %@ %%";
 "Restoring adapter power" = "Restableciendo la alimentación del adaptador";
-"macOS manages charging with the limit you choose in System Settings → Battery. That limit applies even when LeanMac is closed." = "macOS gestiona la carga con el límite que elijas en Ajustes del Sistema → Batería. El límite se aplica incluso con LeanMac cerrado.";
 "LeanMac uses its helper to manage a 70%%, 80%%, or 90%% limit. Lowering the limit while plugged in uses the battery until it reaches the target. If the Mac cannot hold 70%%, LeanMac drains to 70%% once. The Mac may then charge to its built-in limit." = "LeanMac usa su asistente para gestionar un límite del 70%%, 80%% o 90%%. Si bajas el límite con el adaptador conectado, el Mac usa la batería hasta alcanzar el nivel elegido. Si el Mac no puede mantener el 70%%, LeanMac descarga la batería hasta el 70%% una vez. Después, el Mac puede cargar hasta su límite integrado.";
 "Newer" = "Más recientes";
 "Older" = "Más antiguas";
@@ -522,3 +520,5 @@
 "Could not move %@ report(s)" = "No se pudieron mover %@ informes";
 "No old diagnostic reports to move" = "No hay informes de diagnóstico antiguos para mover";
 "Could not check old diagnostic reports" = "No se pudieron comprobar los informes de diagnóstico antiguos";
+"This is the same limit as System Settings → Battery. It works when LeanMac is closed." = "Es el mismo límite que en Ajustes del Sistema → Batería. Funciona con LeanMac cerrado.";
+"macOS did not apply the charge limit. Check Battery settings." = "macOS no aplicó el límite de carga. Revisa los ajustes de Batería.";

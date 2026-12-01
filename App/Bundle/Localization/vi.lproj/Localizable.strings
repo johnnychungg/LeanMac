@@ -499,7 +499,6 @@
 "Screen Recording" = "Ghi màn hình";
 "Some changes could not be applied" = "Một số thay đổi chưa áp dụng được";
 "Unavailable" = "Không khả dụng";
-"Use macOS charge limit" = "Dùng giới hạn sạc của macOS";
 "Remove helper" = "Gỡ helper";
 "Could not remove the helper" = "Không gỡ được helper";
 "Remove the charge-control helper?" = "Gỡ helper điều khiển sạc?";
@@ -507,7 +506,6 @@
 "Could not restore adapter power" = "Không khôi phục được nguồn sạc";
 "Discharging to %@ %%" = "Đang xả pin về %@ %%";
 "Restoring adapter power" = "Đang khôi phục nguồn sạc";
-"macOS manages charging with the limit you choose in System Settings → Battery. That limit applies even when LeanMac is closed." = "macOS quản lý việc sạc theo mức anh chọn trong Cài đặt hệ thống → Pin. Giới hạn vẫn có hiệu lực khi LeanMac đã đóng.";
 "LeanMac uses its helper to manage a 70%%, 80%%, or 90%% limit. Lowering the limit while plugged in uses the battery until it reaches the target. If the Mac cannot hold 70%%, LeanMac drains to 70%% once. The Mac may then charge to its built-in limit." = "LeanMac dùng trình hỗ trợ để quản lý giới hạn 70%%, 80%% hoặc 90%%. Khi hạ giới hạn mà vẫn cắm sạc, máy dùng pin đến khi đạt mức đã chọn. Nếu máy không giữ được mức 70%%, LeanMac sẽ xả về 70%% một lần. Sau đó máy có thể sạc đến giới hạn tích hợp.";
 "Newer" = "Mới hơn";
 "Older" = "Cũ hơn";
@@ -525,3 +523,5 @@
 "Could not move %@ report(s)" = "Không chuyển được %@ báo cáo";
 "No old diagnostic reports to move" = "Không có báo cáo chẩn đoán cũ cần dọn";
 "Could not check old diagnostic reports" = "Không kiểm tra được báo cáo chẩn đoán cũ";
+"This is the same limit as System Settings → Battery. It works when LeanMac is closed." = "Đây là cùng giới hạn với Cài đặt hệ thống → Pin. Giới hạn vẫn hoạt động khi LeanMac đã đóng.";
+"macOS did not apply the charge limit. Check Battery settings." = "macOS chưa áp dụng giới hạn sạc. Hãy kiểm tra cài đặt Pin.";

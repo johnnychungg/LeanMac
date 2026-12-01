@@ -60,11 +60,18 @@ public final class FakeBluetooth: BluetoothControlling, @unchecked Sendable {
 @MainActor
 public final class FakeChargeCeiling: ChargeCeilingControlling {
     public var isSupported = false
+    public var acceptsChanges = true
     public private(set) var limits: [Int] = []
     private var enabled = false
     private var limit = 100
     public init() {}
-    public func setLimit(_ limit: Int) -> Bool { guard isSupported else { return false }; limits.append(limit); self.limit = limit; enabled = true; return true }
+    public func setLimit(_ limit: Int) -> Bool {
+        guard isSupported, acceptsChanges else { return false }
+        limits.append(limit)
+        self.limit = limit
+        enabled = true
+        return true
+    }
     public func disable() -> Bool { enabled = false; limit = 100; return true }
     public func isCurrentlyEnabled() -> Bool { enabled }
     public func currentLimit() -> Int { limit }

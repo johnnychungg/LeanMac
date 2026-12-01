@@ -121,6 +121,33 @@ struct BatteryManagerTests {
     }
 }
 extension BatteryManagerTests {
+    @Test func systemChargeLimitReadsAndWritesTheSameSetting() throws {
+        guard BatteryManager.supportsSystemChargeLimit else { return }
+        let ceiling = FakeChargeCeiling()
+        ceiling.isSupported = true
+        try #require(ceiling.setLimit(85))
+        let helper = FakeHelperGateway(isBinaryPresent: false)
+        let manager = BatteryManager(services: .fake(reader: FakeBatteryReader(.snapshot(snapshot(level: 80))),
+                                                     helper: helper, ceiling: { ceiling }))
+        #expect(manager.systemChargeLimit == 85)
+
+        manager.setSystemChargeLimit(90)
+        #expect(ceiling.currentLimit() == 90)
+        #expect(manager.systemChargeLimit == 90)
+        #expect(!manager.systemChargeLimitChangeFailed)
+
+        try #require(ceiling.setLimit(95))
+        manager.evaluatePowerManagement()
+        #expect(manager.systemChargeLimit == 95)
+        manager.setSystemChargeLimit(70)
+        #expect(ceiling.limits == [85, 90, 95])
+        ceiling.acceptsChanges = false
+        manager.setSystemChargeLimit(80)
+        #expect(manager.systemChargeLimit == 95)
+        #expect(manager.systemChargeLimitChangeFailed)
+        #expect(helper.commands.isEmpty)
+    }
+
     @Test func lowerLimitDischargesUntilTarget() async {
         await verifyLowerLimitDischarge(unplugged: false)
     }

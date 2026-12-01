@@ -38,7 +38,10 @@ public class BatteryManager: ObservableObject {
     @Published public private(set) var helperRemovalFailed = false
     @Published public var statusMessage: String = tr("Checking...")
     @Published public var lastUpdated: Date = Date()
-    @Published public private(set) var followsSystemChargeLimit = false
+    @Published public private(set) var systemChargeLimit: Int?
+    @Published public private(set) var systemChargeLimitChangeFailed = false
+    static let systemChargeLimits = [80, 85, 90, 95, 100]
+    public var followsSystemChargeLimit: Bool { Self.supportsSystemChargeLimit && ceiling.isSupported }
     @Published public private(set) var chargeHistory: [BatteryHistoryEntry] = []
     private var lastChargeCommandFailed = false
     private let historyKey = "battery_charge_history_v1"
@@ -52,23 +55,17 @@ public class BatteryManager: ObservableObject {
         return false
     }
 
-    public func setSystemChargeControl(_ enabled: Bool) {
-        guard Self.supportsSystemChargeLimit, !isRemovingHelper, followsSystemChargeLimit != enabled,
-              calibrationState == .idle, !adapterCommandInFlight else { return }
-        followsSystemChargeLimit = enabled
-        UserDefaults.standard.set(enabled, forKey: "battery_follows_system_charge_limit")
-        lastAppliedInhibitState = nil
-        if enabled {
-            isTopUpActive = false
-            if isHelperInstalled {
-                helperQueue.async {
-                    let (_, code) = self.helper.run(.chargeOn(ChargeLimit(clamping: 100)))
-                    DispatchQueue.main.async { self.recordChargeHistory(failed: code != 0) }
-                }
-            }
-        }
-        evaluatePowerManagement()
-        syncPollingTimer()
+    func setSystemChargeLimit(_ limit: Int) {
+        guard followsSystemChargeLimit, Self.systemChargeLimits.contains(limit) else { return }
+        let accepted = ceiling.setLimit(limit)
+        refreshSystemChargeLimit()
+        systemChargeLimitChangeFailed = !accepted || systemChargeLimit != limit
+        recordChargeHistory()
+    }
+
+    private func refreshSystemChargeLimit() {
+        let limit = ceiling.currentLimit()
+        setIfChanged(&systemChargeLimit, Self.systemChargeLimits.contains(limit) ? limit : nil)
     }
 
     public func clearChargeHistory() {
@@ -80,7 +77,9 @@ public class BatteryManager: ObservableObject {
         if let failed { lastChargeCommandFailed = failed }
         guard hasBattery else { return }
         let status = BatteryHistoryEntry.Status(
-            percent: currentLevel, limit: isProtectionEnabled && !isTopUpActive && !followsSystemChargeLimit ? chargeLimit : nil,
+            percent: currentLevel, limit: followsSystemChargeLimit
+                ? systemChargeLimit.flatMap { $0 < 100 ? $0 : nil }
+                : (isProtectionEnabled && !isTopUpActive ? chargeLimit : nil),
             pluggedIn: isPluggedIn, charging: isCharging, adapterWatts: adapterWatts, failed: lastChargeCommandFailed)
         let now = Date()
         let recent = BatteryHistoryEntry.retain(chargeHistory, now: now)
@@ -360,7 +359,6 @@ public class BatteryManager: ObservableObject {
 
         self.isTopUpActive = UserDefaults.standard.bool(forKey: "battery_top_up_active")
         drainRequested = isProtectionEnabled && chargeLimit < 80 && !isTopUpActive
-        followsSystemChargeLimit = Self.supportsSystemChargeLimit && UserDefaults.standard.bool(forKey: "battery_follows_system_charge_limit")
         chargeHistory = UserDefaults.standard.data(forKey: historyKey)
             .flatMap { try? JSONDecoder().decode([BatteryHistoryEntry].self, from: $0) }
             .map { BatteryHistoryEntry.retain($0, now: Date()) } ?? []
@@ -432,7 +430,8 @@ public class BatteryManager: ObservableObject {
         // Only hold the App Nap token while plugged in AND charging up to the limit or calibrating.
         // On battery (!isPluggedIn) or once bypass is locked (isBypassActive),
         // release the token at once so macOS can coalesce timers and save energy.
-        let needsActiveMonitoring = !systemAsleep && (isDrainingToChargeLimit || isRestoringChargeLimitAdapter || calibrationState != .idle ||
+        let needsActiveMonitoring = !systemAsleep && !followsSystemChargeLimit &&
+            (isDrainingToChargeLimit || isRestoringChargeLimitAdapter || calibrationState != .idle ||
             (isPluggedIn && ((isProtectionEnabled && !isBypassActive) || isTopUpActive)))
         if needsActiveMonitoring {
             if appNapActivityToken == nil {
@@ -559,7 +558,7 @@ public class BatteryManager: ObservableObject {
             desiredInterval = 0
         } else if isPopoverVisible {
             desiredInterval = 3.5
-        } else if calibrationState != .idle || (isPluggedIn && (isProtectionEnabled || isTopUpActive)) {
+        } else if !followsSystemChargeLimit && (calibrationState != .idle || (isPluggedIn && (isProtectionEnabled || isTopUpActive))) {
             // With the popover closed and the charger plugged in, only check in-process every 20 s (no child process);
             // plug/unplug/percentage changes are already reported instantly by IOPSNotification.
             desiredInterval = 20.0
@@ -789,7 +788,7 @@ public class BatteryManager: ObservableObject {
 
     public func checkSMCBypassStatus() {
         // If protection is disabled by user, bypass is NEVER active
-        guard isProtectionEnabled else {
+        guard isProtectionEnabled, !followsSystemChargeLimit else {
             setIfChanged(&self.isBypassActive, false)
             return
         }
@@ -904,11 +903,13 @@ public class BatteryManager: ObservableObject {
             setIfChanged(&statusMessage, tr("Direct AC Power (Desktop Mac)"))
             return
         }
-        recordChargeHistory()
         if followsSystemChargeLimit {
+            refreshSystemChargeLimit()
+            recordChargeHistory()
             setIfChanged(&statusMessage, isPluggedIn ? (isCharging ? tr("Charging") : tr("Not charging")) : tr("On battery"))
             return
         }
+        recordChargeHistory()
         guard isHelperInstalled || (ceiling.isSupported && chargeLimit >= 80) else {
             setIfChanged(&statusMessage, tr("Permission needed for SMC power protection"))
             return
@@ -1222,8 +1223,10 @@ public class BatteryManager: ObservableObject {
     /// Called at launch: if the previous run died during a discharge, release the adapter right away.
     public func releaseAdapterOnLaunch() {
         guard helper.isBinaryPresent else { return }
+        let releaseLegacyInhibit = followsSystemChargeLimit && isProtectionEnabled && readHardwareBypassInProcess() == true
         helperQueue.async {
             _ = self.helper.run(.dischargeOff)
+            if releaseLegacyInhibit { _ = self.helper.run(.chargeOn(ChargeLimit(clamping: 100))) }
         }
     }
 

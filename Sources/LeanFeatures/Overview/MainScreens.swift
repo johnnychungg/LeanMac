@@ -87,10 +87,12 @@ struct OverviewTabView: View {
                     }
                     ProgressView(value: Double(batteryManager.currentLevel), total: 100).tint(Pal.accent)
                     HStack {
-                        Button(batteryManager.isTopUpActive ? tr("Cancel top-up") : tr("Charge to 100 %")) {
-                            batteryManager.isTopUpActive.toggle()
-                        }.buttonStyle(.borderedProminent).tint(Pal.accent)
-                            .disabled(batteryManager.followsSystemChargeLimit || !batteryManager.isHelperInstalled || !batteryManager.isProtectionEnabled || batteryManager.calibrationState != .idle)
+                        if !batteryManager.followsSystemChargeLimit {
+                            Button(batteryManager.isTopUpActive ? tr("Cancel top-up") : tr("Charge to 100 %")) {
+                                batteryManager.isTopUpActive.toggle()
+                            }.buttonStyle(.borderedProminent).tint(Pal.accent)
+                                .disabled(!batteryManager.isHelperInstalled || !batteryManager.isProtectionEnabled || batteryManager.calibrationState != .idle)
+                        }
                         Spacer()
                         Button(tr("Battery details")) { go(1, sub: 0) }
                     }.controlSize(.small)

@@ -496,7 +496,6 @@
 "Screen Recording" = "화면 기록";
 "Some changes could not be applied" = "일부 변경 사항을 적용할 수 없습니다";
 "Unavailable" = "사용 불가";
-"Use macOS charge limit" = "macOS 충전 한도 사용";
 "Remove helper" = "도우미 제거";
 "Could not remove the helper" = "도우미를 제거할 수 없습니다";
 "Remove the charge-control helper?" = "충전 제어 도우미를 제거할까요?";
@@ -504,7 +503,6 @@
 "Could not restore adapter power" = "어댑터 전원을 복구할 수 없습니다";
 "Discharging to %@ %%" = "%@ %%까지 방전 중";
 "Restoring adapter power" = "어댑터 전원 복구 중";
-"macOS manages charging with the limit you choose in System Settings → Battery. That limit applies even when LeanMac is closed." = "macOS가 시스템 설정 → 배터리에서 선택한 한도에 따라 충전을 관리합니다. LeanMac을 종료해도 이 한도가 적용됩니다.";
 "LeanMac uses its helper to manage a 70%%, 80%%, or 90%% limit. Lowering the limit while plugged in uses the battery until it reaches the target. If the Mac cannot hold 70%%, LeanMac drains to 70%% once. The Mac may then charge to its built-in limit." = "LeanMac은 도우미를 사용하여 70%%, 80%% 또는 90%% 한도를 관리합니다. 전원을 연결한 상태에서 한도를 낮추면 목표에 도달할 때까지 배터리를 사용합니다. Mac이 70%%를 유지할 수 없으면 LeanMac이 한 번 70%%까지 방전합니다. 그 후에는 Mac의 내장 한도까지 충전될 수 있습니다.";
 "Newer" = "더 최근";
 "Older" = "더 이전";
@@ -522,3 +520,5 @@
 "Could not move %@ report(s)" = "보고서 %@개를 이동할 수 없습니다";
 "No old diagnostic reports to move" = "이동할 오래된 진단 보고서가 없습니다";
 "Could not check old diagnostic reports" = "오래된 진단 보고서를 확인할 수 없습니다";
+"This is the same limit as System Settings → Battery. It works when LeanMac is closed." = "시스템 설정 → 배터리와 동일한 한도입니다. LeanMac을 종료해도 적용됩니다.";
+"macOS did not apply the charge limit. Check Battery settings." = "macOS가 충전 한도를 적용하지 못했습니다. 배터리 설정을 확인하세요.";
