@@ -51,6 +51,7 @@ works with this release.
 - Health, cycle count, battery temperature, adapter wattage and time remaining.
 - Alerts when the battery runs hot, or drops below 20 % with an external display connected.
 - A **safety watchdog**: if LeanMac is killed, the helper releases the lock by itself after about 30 seconds.
+- **Battery history** shows five events per page. It records changes to charging, the adapter connection, the selected limit and charge-control failures.
 
 ### 🧰 Tools
 - **Window snapping** with the keyboard: halves, corners, centre and maximize, plus **moving windows between displays**, either keeping the window size or scaling it to the destination display.

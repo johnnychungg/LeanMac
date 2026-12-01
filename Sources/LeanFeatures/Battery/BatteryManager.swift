@@ -82,9 +82,12 @@ public class BatteryManager: ObservableObject {
         let status = BatteryHistoryEntry.Status(
             percent: currentLevel, limit: isProtectionEnabled && !isTopUpActive && !followsSystemChargeLimit ? chargeLimit : nil,
             pluggedIn: isPluggedIn, charging: isCharging, adapterWatts: adapterWatts, failed: lastChargeCommandFailed)
-        guard chargeHistory.last?.status != status else { return }
         let now = Date()
-        chargeHistory = BatteryHistoryEntry.retain(chargeHistory + [.init(date: now, status: status)], now: now)
+        let recent = BatteryHistoryEntry.retain(chargeHistory, now: now)
+        let updated = recent.last?.status.hasSameChargeState(as: status) == true
+            ? recent : BatteryHistoryEntry.retain(recent + [.init(date: now, status: status)], now: now)
+        guard chargeHistory != updated else { return }
+        chargeHistory = updated
         if let data = try? JSONEncoder().encode(chargeHistory) { UserDefaults.standard.set(data, forKey: historyKey) }
     }
 

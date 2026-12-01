@@ -74,6 +74,14 @@ struct DisplaysSection: View {
 
 struct SMCPowerView: View {
     @ObservedObject var batteryManager: BatteryManager
+    @State private var historyPage = 0
+    private let historyPageSize = 5
+
+    private var lastHistoryPage: Int {
+        max(0, batteryManager.chargeHistory.count - 1) / historyPageSize
+    }
+
+    private var currentHistoryPage: Int { min(historyPage, lastHistoryPage) }
 
     private var isLocked: Bool {
         batteryManager.isProtectionEnabled && batteryManager.isBypassActive && batteryManager.isPluggedIn
@@ -151,7 +159,8 @@ struct SMCPowerView: View {
             if batteryManager.chargeHistory.isEmpty {
                 Text(tr("No readings yet")).foregroundStyle(Pal.ink2)
             }
-            ForEach(Array(batteryManager.chargeHistory.suffix(20).reversed())) { entry in
+            ForEach(Array(batteryManager.chargeHistory.reversed()
+                .dropFirst(currentHistoryPage * historyPageSize).prefix(historyPageSize))) { entry in
                 VStack(alignment: .leading, spacing: 3) {
                     HStack {
                         Text(entry.date, format: .dateTime.month().day().hour().minute())
@@ -161,13 +170,24 @@ struct SMCPowerView: View {
                     HStack {
                         Text(entry.status.pluggedIn ? (entry.status.charging ? tr("Charging") : tr("Not charging")) : tr("On battery"))
                         if let limit = entry.status.limit { Text("· " + tr("Limit \(limit) %")) }
-                        if entry.status.adapterWatts > 0 { Text("· \(entry.status.adapterWatts) W") }
                         if entry.status.failed { Image(systemName: "exclamationmark.triangle").accessibilityLabel(tr("Charge control failed")) }
                     }.foregroundStyle(Pal.ink2)
                 }.font(.caption).padding(.vertical, 4)
             }
             if !batteryManager.chargeHistory.isEmpty {
-                Button(tr("Clear history")) { batteryManager.clearChargeHistory() }
+                HStack {
+                    Button(tr("Clear history")) {
+                        batteryManager.clearChargeHistory()
+                        historyPage = 0
+                    }
+                    Spacer()
+                    if lastHistoryPage > 0 {
+                        Button(tr("Newer")) { historyPage = currentHistoryPage - 1 }
+                            .disabled(currentHistoryPage == 0)
+                        Button(tr("Older")) { historyPage = currentHistoryPage + 1 }
+                            .disabled(currentHistoryPage == lastHistoryPage)
+                    }
+                }.padding(.top, 4)
             }
         }.jCard()
     }

@@ -3,6 +3,31 @@ import Testing
 import Foundation
 @testable import LeanDomain
 
+@Suite("Battery history")
+struct BatteryHistoryTests {
+    @Test func keepsChargeTransitionsAndDropsRepeatedSamples() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func entry(_ secondsAgo: Double, percent: Int = 80, watts: Int = 65,
+                   pluggedIn: Bool = true, charging: Bool = false, limit: Int? = 70,
+                   failed: Bool = false) -> BatteryHistoryEntry {
+            .init(date: now.addingTimeInterval(-secondsAgo),
+                  status: .init(percent: percent, limit: limit, pluggedIn: pluggedIn,
+                                charging: charging, adapterWatts: watts, failed: failed))
+        }
+        let expired = entry(8 * 24 * 60 * 60, pluggedIn: false)
+        let initial = entry(30)
+        let repeatReading = entry(25, percent: 79, watts: 66)
+        let changedLimit = entry(20, limit: 80)
+        let failure = entry(15, limit: 80, failed: true)
+        let recovered = entry(10, limit: 80)
+        let charged = entry(5, charging: true, limit: 80)
+        let unplugged = entry(0, pluggedIn: false, limit: 80)
+        #expect(BatteryHistoryEntry.retain([expired, initial, repeatReading, changedLimit,
+                                           failure, recovered, charged, unplugged], now: now) ==
+                [initial, changedLimit, failure, recovered, charged, unplugged])
+    }
+}
+
 @Suite("ChargePolicy")
 struct ChargePolicyTests {
     private func input(level: Int, limit: Int = 80, protection: Bool = true, topUp: Bool = false,

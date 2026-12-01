@@ -507,3 +507,5 @@
 "Selected %@ %% · Hardware limit %@ %%" = "선택 %@ %% · 하드웨어 한도 %@ %%";
 "macOS manages charging with the limit you choose in System Settings → Battery. That limit applies even when LeanMac is closed." = "macOS가 시스템 설정 → 배터리에서 선택한 한도에 따라 충전을 관리합니다. LeanMac을 종료해도 이 한도가 적용됩니다.";
 "LeanMac uses its helper to manage a 70%%, 80%%, or 90%% limit. Lowering the limit while plugged in uses the battery until it reaches the target. If the Mac cannot hold 70%%, LeanMac drains to 70%% once. The Mac may then charge to its built-in limit." = "LeanMac은 도우미를 사용하여 70%%, 80%% 또는 90%% 한도를 관리합니다. 전원을 연결한 상태에서 한도를 낮추면 목표에 도달할 때까지 배터리를 사용합니다. Mac이 70%%를 유지할 수 없으면 LeanMac이 한 번 70%%까지 방전합니다. 그 후에는 Mac의 내장 한도까지 충전될 수 있습니다.";
+"Newer" = "더 최근";
+"Older" = "더 이전";
