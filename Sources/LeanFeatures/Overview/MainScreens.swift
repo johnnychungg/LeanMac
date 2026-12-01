@@ -18,6 +18,8 @@ struct OverviewTabView: View {
     @ObservedObject var permissionsManager: PermissionsManager
     @ObservedObject var batteryManager: BatteryManager
     @ObservedObject var thermalManager: ThermalManager
+    let cleanerManager: SystemCleanerManager
+    @State private var showsOptimization = false
     @ObservedObject private var monitor = SystemMonitorManager.shared
     @ObservedObject private var caffeine = CaffeinateManager.shared
     @ObservedObject private var shots = ScreenshotManager.shared
@@ -98,6 +100,15 @@ struct OverviewTabView: View {
                 .background(LinearGradient(colors: [Pal.heroStart, Pal.heroEnd], startPoint: .topLeading, endPoint: .bottomTrailing),
                             in: RoundedRectangle(cornerRadius: 12))
             }
+
+            OptimizeMacCard(battery: batteryManager, isExpanded: $showsOptimization, scanStorage: {
+                cleanerManager.selectedSection = 0
+                cleanerManager.scanJunk()
+                go(3)
+            }, reviewStartup: {
+                ui.toolsSub = 1
+                go(2)
+            })
 
             VStack(alignment: .leading, spacing: 8) {
                 Text(tr("Quick actions")).font(.headline)
@@ -182,8 +193,6 @@ struct ToolsTabView: View {
                 }
             }
             .jCard()
-
-            MemoryReclaimCard()
 
             EffectsCard()
 

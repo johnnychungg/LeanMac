@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Testing
+import LeanDomain
 import LeanTestSupport
 @testable import LeanFeatures
 
@@ -17,17 +18,24 @@ struct CleanerAndMemoryTests {
         #expect(SystemCleanerManager.parseFinderTrashSummary("") == nil)
     }
 
-    @Test @MainActor func memoryReclaimReportsSuccessCancelAndFailure() async {
-        let results: [(String, Int32, MemoryReclaimManager.State)] = [
-            ("completed\n", 0, .completed), ("cancelled", 0, .idle), ("", 1, .failed)
+    @Test @MainActor func memoryReclaimUsesOnlyTheFixedHelperCommand() async {
+        let results: [(Int32, MemoryReclaimManager.State)] = [
+            (0, .completed), (1, .failed)
         ]
-        for (output, code, state) in results {
-            let runner = FakeShellRunner { _ in (output, code) }
-            let manager = MemoryReclaimManager(runner: runner)
+        for (code, state) in results {
+            let helper = FakeHelperGateway { _ in ("", code) }
+            let manager = MemoryReclaimManager(helper: helper)
             await manager.reclaim()
             #expect(manager.state == state)
-            #expect(runner.commands.count == 1)
-            #expect(runner.commands.first?.contains("/usr/sbin/purge") == true)
+            #expect(helper.commands == [.purgeMemoryCache])
         }
+    }
+
+    @Test @MainActor func cpuDoesNotReplaceTheLastValueWhenTicksHaveNotAdvanced() {
+        let initial = [SystemCoreTicks(user: 20, sys: 10, idle: 70, nice: 0)]
+        let later = [SystemCoreTicks(user: 25, sys: 15, idle: 80, nice: 0)]
+        #expect(SystemMonitorManager.computeCPUDelta(from: initial, to: initial) == nil)
+        #expect(SystemMonitorManager.computeCPUDelta(from: initial, to: later) == 50)
+        #expect(SystemMonitorManager.computeCPUDelta(from: initial, to: []) == nil)
     }
 }

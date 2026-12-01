@@ -12,8 +12,8 @@ public enum PrivilegedHelper {
     public static let sudoersPath = "/etc/sudoers.d/leanmac_power"
 
     /// Helper version, matched exactly: a different installed number makes the app ask for a re-install.
-    /// Version 2 binds the watchdog to the app process that requested the write.
-    public static let requiredVersion = 2
+    /// Version 3 adds the fixed memory-cache operation.
+    public static let requiredVersion = 3
 
     /// The ONLY place a `sudo` command line is assembled. It is built from a typed `HelperCommand`
     /// (verbs plus a validated `ChargeLimit`), never from free-form text, so no caller can inject
@@ -62,6 +62,7 @@ public enum HelperCommand: Equatable, Sendable {
     case chargeOn(ChargeLimit)
     case dischargeOn
     case dischargeOff
+    case purgeMemoryCache
 
     public var arguments: String {
         switch self {
@@ -71,13 +72,14 @@ public enum HelperCommand: Equatable, Sendable {
         case .chargeOn(let limit): return "charge-on \(limit.value)"
         case .dischargeOn: return "discharge-on"
         case .dischargeOff: return "discharge-off"
+        case .purgeMemoryCache: return "purge-memory-cache"
         }
     }
 
     /// True for commands that change hardware state (SMC writes).
     public var writesHardware: Bool {
         switch self {
-        case .version, .status: return false
+        case .version, .status, .purgeMemoryCache: return false
         case .chargeOff, .chargeOn, .dischargeOn, .dischargeOff: return true
         }
     }

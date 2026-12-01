@@ -45,6 +45,10 @@ grep -q '\[ -L "\$SMC" \]' "$HELPER" && ok || bad "helper must refuse a symlinke
 grep -q '\[ -z "\$TARGET_USER" \]' "$INSTALL" && ok || bad "installer must reject an empty user"
 grep -q 'visudo -cf' "$INSTALL" && ok || bad "installer must validate the sudoers rule with visudo"
 grep -q 'NOPASSWD: \$POWER' "$INSTALL" && ok || bad "sudoers rule must name exactly the helper"
+grep -q 'discharge-off, \$POWER purge-memory-cache"' "$INSTALL" && ok || bad "memory cache verb must have an exact sudoers match"
+purge_case=$(sed -n '/^    purge-memory-cache)/,/^        ;;/p' "$HELPER")
+grep -Fq '[ "$#" -eq 1 ] || exit 2' <<< "$purge_case" && ok || bad "memory cache verb must reject arguments"
+grep -Fq 'exec /usr/sbin/purge' <<< "$purge_case" && ok || bad "memory cache verb must execute the fixed system binary"
 grep -q 'install -o root -g wheel -m 440' "$INSTALL" && ok || bad "sudoers file must be root:wheel 440"
 grep -q 'stat -f %u' "$INSTALL" && ok || bad "installer must require root-owned sources"
 INSTALLER_SWIFT="Sources/LeanPlatform/Battery/HelperInstaller.swift"

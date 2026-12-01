@@ -81,13 +81,14 @@ public final class SystemMonitorManager: ObservableObject {
     /// Display/system is asleep (lid closed, sleep): do not sample, so the CPU is not woken for nothing.
     private var displaysAsleep = false
     private var sleepObservers: [NSObjectProtocol] = []
-    private var initialDeltaWork: DispatchWorkItem?
+    private var initialDeltaTask: Task<Void, Never>?
     private var wakeObserver: NSObjectProtocol?
     private var popoverVisible = false
     private var previewCount = 0
 
     /// True while a screen of the app needs live numbers (independent of what is pinned to the menu bar).
     private var isPreviewing: Bool { popoverVisible && previewCount > 0 }
+    private var shouldSampleCPU: Bool { !displaysAsleep && (wantsCPU || popoverVisible) }
 
     public func setPopoverVisible(_ visible: Bool) {
         popoverVisible = visible
@@ -145,7 +146,7 @@ public final class SystemMonitorManager: ObservableObject {
 
     deinit {
         pollTimer?.invalidate()
-        initialDeltaWork?.cancel()
+        initialDeltaTask?.cancel()
         if let observer = wakeObserver {
             NSWorkspace.shared.notificationCenter.removeObserver(observer)
         }
@@ -177,36 +178,39 @@ public final class SystemMonitorManager: ObservableObject {
 
     private func handleSystemWake() {
         prevSystemCoreTicks = nil
-        if wantsCPU || wantsRAM || wantsGPU || isPreviewing {
-            syncPollingState()
-        }
+        cpuSampleAvailable = false
+        syncPollingState()
     }
 
     private func syncPollingState() {
-        initialDeltaWork?.cancel()
-        initialDeltaWork = nil
+        if !shouldSampleCPU {
+            initialDeltaTask?.cancel()
+            initialDeltaTask = nil
+            prevSystemCoreTicks = nil
+        }
 
-        let shouldPoll = !displaysAsleep && (wantsCPU || wantsRAM || wantsGPU || wantsNetwork || isPreviewing)
+        let shouldPoll = !displaysAsleep && (shouldSampleCPU || wantsRAM || wantsGPU || wantsNetwork || isPreviewing)
         guard shouldPoll else {
             pollTimer?.invalidate()
             pollTimer = nil
-            prevSystemCoreTicks = nil
             onStatsUpdate?()
             return
         }
 
-        let needsInitialCPUDelta = (wantsCPU || isPreviewing) && (prevSystemCoreTicks == nil)
+        let needsInitialCPUDelta = shouldSampleCPU && (prevSystemCoreTicks == nil || !cpuSampleAvailable)
         sampleMetrics()
 
-        if needsInitialCPUDelta {
-            let work = DispatchWorkItem { [weak self] in
-                Task { @MainActor [weak self] in
-                    guard let self, self.wantsCPU || self.isPreviewing else { return }
-                    self.sampleMetrics()
+        if needsInitialCPUDelta && initialDeltaTask == nil {
+            initialDeltaTask = Task { [weak self] in
+                do {
+                    try await Task.sleep(nanoseconds: 150_000_000)
+                } catch {
+                    return
                 }
+                guard let self, !Task.isCancelled else { return }
+                self.initialDeltaTask = nil
+                if self.shouldSampleCPU { self.sampleMetrics() }
             }
-            initialDeltaWork = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
         }
 
         if pollTimer == nil {
@@ -222,15 +226,12 @@ public final class SystemMonitorManager: ObservableObject {
     }
 
     private func sampleMetrics() {
-        if wantsCPU || isPreviewing {
-            cpuSampleAvailable = false
-            if let cores = SystemSamplingServices.current.coreTicks() {
-                if let prev = prevSystemCoreTicks, prev.count == cores.count {
-                    cpuSampleAvailable = true
-                    self.cpuUsagePercent = Self.computeCPUDelta(from: prev, to: cores)
-                }
-                prevSystemCoreTicks = cores
+        if shouldSampleCPU, let cores = SystemSamplingServices.current.coreTicks() {
+            if let prev = prevSystemCoreTicks, let usage = Self.computeCPUDelta(from: prev, to: cores) {
+                cpuUsagePercent = usage
+                if !cpuSampleAvailable { cpuSampleAvailable = true }
             }
+            prevSystemCoreTicks = cores
         }
         if wantsRAM || isPreviewing {
             let measured = SystemSamplingServices.current.memory()
@@ -262,7 +263,8 @@ public final class SystemMonitorManager: ObservableObject {
     // MARK: - Low-Level Mach & IOKit Samplers
 
     /// Wrapping subtraction (`&-`) per core on `UInt32` avoids a 100% CPU spike when a counter wraps past 2^32 ticks after a long uptime.
-    private static func computeCPUDelta(from prev: [SystemCoreTicks], to curr: [SystemCoreTicks]) -> Double {
+    static func computeCPUDelta(from prev: [SystemCoreTicks], to curr: [SystemCoreTicks]) -> Double? {
+        guard prev.count == curr.count else { return nil }
         var totalActive: UInt64 = 0
         var totalTicks: UInt64 = 0
 
@@ -277,7 +279,7 @@ public final class SystemMonitorManager: ObservableObject {
             totalTicks &+= active &+ idleDiff
         }
 
-        guard totalTicks > 0 else { return 0.0 }
+        guard totalTicks > 0 else { return nil }
         return min(max(Double(totalActive) / Double(totalTicks) * 100.0, 0.0), 100.0)
     }
 

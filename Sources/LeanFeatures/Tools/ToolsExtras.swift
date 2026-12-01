@@ -12,65 +12,6 @@ private func runTool(_ path: String, _ args: [String], timeout: TimeInterval = 1
     return (result.output, result.exitCode)
 }
 
-@MainActor
-final class MemoryReclaimManager: ObservableObject {
-    static let shared = MemoryReclaimManager()
-
-    enum State { case idle, running, completed, failed }
-    @Published private(set) var state: State = .idle
-    private let runner: ShellRunning
-
-    init(runner: ShellRunning = Shell.runner) {
-        self.runner = runner
-    }
-
-    func reclaim() async {
-        guard state != .running else { return }
-        state = .running
-        // A fixed system command. macOS authorizes this operation without a persistent helper.
-        let script = """
-        try
-            do shell script "/usr/sbin/purge" with administrator privileges
-            return "completed"
-        on error number -128
-            return "cancelled"
-        end try
-        """
-        let result = await Task.detached(priority: .userInitiated) { [runner] in
-            runner.execute("/usr/bin/osascript", arguments: ["-e", script], timeout: 120)
-        }.value
-        switch (result.exitCode, result.output.trimmingCharacters(in: .whitespacesAndNewlines)) {
-        case (0, "completed"): state = .completed
-        case (0, "cancelled"): state = .idle
-        default: state = .failed
-        }
-    }
-}
-
-struct MemoryReclaimCard: View {
-    @ObservedObject private var manager = MemoryReclaimManager.shared
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                JIcon(name: "memorychip")
-                Text("RAM").font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
-                JInfoButton(text: tr("Clears cached files from RAM. Your apps stay open. macOS may ask for administrator permission."))
-                Spacer(minLength: 4)
-                if manager.state == .running { ProgressView().controlSize(.small) }
-                Button(tr("Free up RAM")) { Task { await manager.reclaim() } }
-                    .buttonStyle(JButtonStyle(kind: .ghost))
-                    .disabled(manager.state == .running)
-            }
-            if manager.state == .completed {
-                Text(tr("Memory file cache cleared")).font(.caption).foregroundStyle(Pal.ink2)
-            } else if manager.state == .failed {
-                Text(tr("Could not clear the memory file cache")).font(.caption).foregroundStyle(Pal.warn)
-            }
-        }.jCard()
-    }
-}
-
 // MARK: - 1. Startup items (Launch Agents)
 
 struct StartupRow: Identifiable, Equatable {

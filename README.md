@@ -59,7 +59,7 @@ works with this release.
 - **Annotated screenshots** (⌘⇧4): drag an area, draw with pen, highlighter and text, **pixelate** or cover sensitive areas with an **opaque redaction**, then copy to the clipboard or save to Downloads/Screenshots. Existing custom shortcuts are preserved. If macOS still opens its own capture tool, disable **Save picture of selected area as a file** in System Settings → Keyboard → Keyboard Shortcuts → Screenshots.
 - **Finder cut and paste** (⌘X, ⌘V), which Finder never had.
 - **Keep awake** from 15 minutes to infinite, and an advanced **Reduce effects** option for turning off selected animations.
-- **Free up RAM** in **Tools → Utilities** clears cached files from memory while your apps stay open. macOS may ask for administrator authorization.
+- **Optimize Mac** in **Overview** brings together RAM file-cache cleanup, a storage scan and startup review. RAM cleanup keeps your apps open and uses the LeanMac helper after a one-time administrator approval.
 - **Sleep Guard**: turns Bluetooth off when the lid closes and restores it on wake, so a sleeping Mac does not wake itself, and shows a report of the last sleep.
 - **Startup items and processes**: manage LeanMac launch at login and Launch Agents, open macOS Login Items, and see which apps use the most energy.
 - **Customizable shortcuts**: change, add or disable any key combination, with warnings when one clashes with a macOS shortcut or another LeanMac action.

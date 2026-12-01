@@ -11,7 +11,7 @@ struct PrivilegedHelperTests {
         #expect(PrivilegedHelper.powerPath == "/Library/PrivilegedHelperTools/com.local.leanmac.power")
         #expect(PrivilegedHelper.smcPath == "/Library/PrivilegedHelperTools/com.local.leanmac.smc")
         #expect(PrivilegedHelper.sudoersPath == "/etc/sudoers.d/leanmac_power")
-        #expect(PrivilegedHelper.requiredVersion == 2)
+        #expect(PrivilegedHelper.requiredVersion == 3)
     }
 
     @Test func chargeLimitAcceptsOnlyHelperRange() {
@@ -35,10 +35,11 @@ struct PrivilegedHelperTests {
         #expect(PrivilegedHelper.sudoCommand(.chargeOn(eighty)) == "sudo -n \(p) charge-on 80")
         #expect(PrivilegedHelper.sudoCommand(.dischargeOn) == "sudo -n \(p) discharge-on \(pid)")
         #expect(PrivilegedHelper.sudoCommand(.dischargeOff) == "sudo -n \(p) discharge-off")
+        #expect(PrivilegedHelper.sudoCommand(.purgeMemoryCache) == "sudo -n \(p) purge-memory-cache")
     }
 
     @Test func everyCommandLineContainsOnlySafeCharacters() {
-        let all: [HelperCommand] = [.version, .status, .dischargeOn, .dischargeOff,
+        let all: [HelperCommand] = [.version, .status, .dischargeOn, .dischargeOff, .purgeMemoryCache,
                                     .chargeOff(ChargeLimit(clamping: 20)), .chargeOn(ChargeLimit(clamping: 100))]
         let allowed = Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -./_")
         for command in all {
@@ -49,6 +50,7 @@ struct PrivilegedHelperTests {
     @Test func onlyChargeAndDischargeWriteHardware() {
         #expect(!HelperCommand.version.writesHardware)
         #expect(!HelperCommand.status.writesHardware)
+        #expect(!HelperCommand.purgeMemoryCache.writesHardware)
         #expect(HelperCommand.dischargeOn.writesHardware)
         #expect(HelperCommand.dischargeOff.writesHardware)
         #expect(HelperCommand.chargeOn(ChargeLimit(clamping: 90)).writesHardware)

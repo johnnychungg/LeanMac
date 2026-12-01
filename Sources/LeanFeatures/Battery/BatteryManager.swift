@@ -869,7 +869,7 @@ public class BatteryManager: ObservableObject {
         }
         if adapterLimit {
             if let actual = firmwareChargeLimit {
-                statusMessage = tr("Selected \(target) % · Hardware limit \(actual) %")
+                statusMessage = tr("One-time discharge to \(target) % · macOS can recharge to \(actual) %")
             } else if drainFailed {
                 statusMessage = tr("Could not discharge to \(target) %")
             }
@@ -1290,10 +1290,10 @@ public class BatteryManager: ObservableObject {
             return
         }
         UserDefaults.standard.set(PrivilegedHelper.requiredVersion, forKey: key)
-        installHelper()
+        installHelper(enableChargeProtection: false)
     }
 
-    public func installHelper(completion: ((Bool) -> Void)? = nil) {
+    public func installHelper(enableChargeProtection: Bool = true, completion: ((Bool) -> Void)? = nil) {
         guard !isRemovingHelper else { completion?(false); return }
         guard !isInstallingHelper else { return }
         isInstallingHelper = true
@@ -1309,7 +1309,7 @@ public class BatteryManager: ObservableObject {
                 self.helperVersion = ver
                 self.isHelperInstalled = success
                 if success {
-                    self.isProtectionEnabled = true
+                    if enableChargeProtection { self.isProtectionEnabled = true }
                     self.checkSMCBypassStatus()
                     self.evaluatePowerManagement()
                 }

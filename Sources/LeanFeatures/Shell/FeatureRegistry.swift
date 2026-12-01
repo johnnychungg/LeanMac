@@ -31,7 +31,8 @@ enum FeatureRegistry {
                       title: { tr("Overview") },
                       makeView: { c in
             AnyView(OverviewTabView(displayManager: c.displayManager, permissionsManager: c.permissionsManager,
-                                    batteryManager: c.batteryManager, thermalManager: c.thermalManager))
+                                    batteryManager: c.batteryManager, thermalManager: c.thermalManager,
+                                    cleanerManager: c.cleanerManager))
         }),
         FeatureModule(id: "hardware", icon: "cpu",
                       title: { tr("Hardware") },

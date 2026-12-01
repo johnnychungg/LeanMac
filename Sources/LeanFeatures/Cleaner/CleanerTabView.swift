@@ -115,7 +115,7 @@ private struct JunkView: View {
                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Pal.okBg))
             }
 
-            ForEach(manager.junkCategories) { cat in
+            ForEach(manager.junkCategories.filter { $0.id != "developer" || !$0.children.isEmpty }) { cat in
                 categoryCard(cat)
             }
         } footer: {
