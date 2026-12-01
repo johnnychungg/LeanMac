@@ -26,10 +26,18 @@ struct HardwareTabView: View {
             case 2: ThermalView(thermalManager: thermalManager)
             default:
                 SMCPowerView(batteryManager: batteryManager)
-                heading("Sleep Guard")
-                SleepGuardView(batteryManager: batteryManager)
-                heading(tr("Battery calibration"))
-                CalibrationView(batteryManager: batteryManager)
+                if batteryManager.calibrationState != .idle {
+                    heading(tr("Battery calibration"))
+                    CalibrationView(batteryManager: batteryManager)
+                }
+                DisclosureGroup(tr("Advanced")) {
+                    heading("Sleep Guard")
+                    SleepGuardView(batteryManager: batteryManager)
+                    if !batteryManager.followsSystemChargeLimit && batteryManager.calibrationState == .idle {
+                        heading(tr("Battery calibration"))
+                        CalibrationView(batteryManager: batteryManager)
+                    }
+                }.jCard()
             }
         }
     }

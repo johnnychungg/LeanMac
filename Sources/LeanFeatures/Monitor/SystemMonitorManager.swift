@@ -25,10 +25,6 @@ public final class SystemMonitorManager: ObservableObject {
         }
     }
 
-    var menuBarNeedsTemperature: Bool {
-        menuBarPreset == .compact
-    }
-
     private var wantsCPU: Bool { menuBarPreset == .compact || (menuBarPreset == .custom && showCPUMenuBar) }
     private var wantsRAM: Bool { menuBarPreset == .custom && showRAMMenuBar }
     private var wantsGPU: Bool { menuBarPreset == .custom && showGPUMenuBar }

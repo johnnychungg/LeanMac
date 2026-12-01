@@ -38,8 +38,8 @@ struct BundleUpdateInstallerTests {
         }
     }
 
-    @Test(arguments: [false, true])
-    func failedUpdateKeepsThePriorApp(stageSucceeds: Bool) throws {
+    @Test(arguments: ["stage", "launch", "timeout"])
+    func failedUpdateKeepsThePriorApp(failure: String) throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -48,9 +48,11 @@ struct BundleUpdateInstallerTests {
         let contents = Data("original".utf8)
         try FileManager.default.createDirectory(at: installed, withIntermediateDirectories: false)
         try contents.write(to: installed.appendingPathComponent("fixture"))
-        if stageSucceeds { try FileManager.default.createDirectory(at: candidate, withIntermediateDirectories: false) }
+        if failure != "stage" { try FileManager.default.createDirectory(at: candidate, withIntermediateDirectories: false) }
         let script = root.appendingPathComponent("test-swap.sh")
-        let controlled = BundleUpdateInstaller.scriptSource.replacingOccurrences(of: "/usr/bin/open", with: "/usr/bin/false")
+        let controlled = BundleUpdateInstaller.scriptSource
+            .replacingOccurrences(of: "/usr/bin/open", with: failure == "timeout" ? "/usr/bin/true" : "/usr/bin/false")
+            .replacingOccurrences(of: "/bin/sleep", with: "/usr/bin/true")
         try controlled.write(to: script, atomically: true, encoding: .utf8)
 
         let process = Process()
