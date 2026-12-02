@@ -4,7 +4,9 @@
 
 # LeanMac
 
-Battery controls, live system metrics, window shortcuts, screenshots and cleanup in one macOS menu bar app.
+**One small menu bar app for the things your Mac should have done for you.**
+
+Set a charge limit, snap windows with your keyboard, see your windows in ⌘Tab, and check RAM pressure without opening Activity Monitor.
 
 [**Download LeanMac**](https://github.com/johnnychungg/LeanMac/releases/latest) · [Features](#features) · [Install](#install) · [Build from source](#build-from-source)
 
@@ -19,24 +21,34 @@ Battery controls, live system metrics, window shortcuts, screenshots and cleanup
 
 </div>
 
+## About LeanMac
+
+LeanMac brings a handful of everyday Mac utilities together. Use ⌘X and ⌘V to move files in Finder, mark up a screenshot before you send it, or see how much space an app and its leftover files take up before you remove it.
+
+It’s a community project written in Swift and built in the open. It’s free and open source, with no account, ads, subscription, or telemetry.
+
 ## Features
 
-### Battery and hardware
+### 🔋 Battery
 
 - **Charge limit.** Set the same 80–100% limit as **System Settings → Battery** on supported Macs. macOS applies it even when LeanMac is closed. On other supported hardware, LeanMac can manage charging through its optional SMC helper.
 - **Hold around a level.** Choose 50–70% in five-point steps on compatible Macs with the helper. LeanMac may discharge the battery while connected to power to bring it into the target range. macOS takes over when the Mac sleeps or LeanMac quits.
 - **Battery details.** View health, cycle count, temperature, adapter power and recent charging events. Macs using the LeanMac-managed limiter also offer a temporary 100% top-up and calibration.
-- **Hardware Monitor.** Track CPU and GPU utilization, RAM pressure, temperatures, fan speeds, SSD space and network activity. Use the ⓘ beside RAM to see how pressure is estimated. The second RAM column shows temperature when a supported sensor is available and used / total memory otherwise.
+
+### 📊 Hardware Monitor
+
+- **Live readings.** Track CPU and GPU utilization, RAM pressure, temperatures, fan speeds, SSD space and network activity. Use the ⓘ beside RAM to see how pressure is estimated. The second RAM column shows temperature when a supported sensor is available and used / total memory otherwise.
 - **Menu bar metrics.** Choose Icon only, Compact or Custom and show the system readings you want beside the LeanMac icon.
 
-### Windows, displays and shortcuts
+### 🧰 Windows, displays and shortcuts
 
 - **Window snapping and switching.** Snap windows to halves and corners, move them between displays, or use ⌘Tab to browse live thumbnails. The switcher can show only windows on the current display.
 - **Display controls.** Change brightness, resolution and refresh rate. Use ⌘F1 / ⌘F2 for brightness on the display under the pointer. Display mode changes revert after 15 seconds if you leave them unconfirmed.
 - **Annotated screenshots.** Capture an area with ⌘⇧4, then draw, add text, pixelate or redact before copying or saving. If the native macOS shortcut still takes precedence, disable **Save picture of selected area as a file** in **System Settings → Keyboard → Keyboard Shortcuts → Screenshots**.
 - **Utilities.** Keep the Mac awake, reduce window animations, cut and paste in Finder with ⌘X / ⌘V, manage startup items and see which apps are using the most energy. Customize shortcuts in **Settings → Shortcuts**.
+- **Sleep Guard.** Let LeanMac turn off Bluetooth when you close the lid and restore it when your Mac wakes. You can also see a report of the last sleep.
 
-### Cleaner
+### 🧹 Cleaner
 
 - **Junk.** Review caches, logs, crash reports, Trash and Xcode DerivedData when present. A **≥** next to Trash size marks a subtotal when Finder provides sizes for only some items. Emptying Trash requires a separate confirmation and deletes its contents permanently.
 - **Uninstall.** Each row shows the combined size of the app and its matched files before you select it. LeanMac moves both into Trash using your current permissions. macOS-protected app containers and ambiguous matches stay in place. If an item cannot be moved, you can reveal it in Finder.
@@ -64,7 +76,7 @@ The macOS Charge Limit works without the SMC helper. LeanMac can check for signe
 
 ## Privacy and security
 
-LeanMac is free and open source, with no accounts, ads or telemetry. Its optional update check talks to GitHub. Before installing an update, LeanMac verifies the signed metadata, the download checksum and the app's signing identity.
+LeanMac’s optional update check talks to GitHub. Before installing an update, LeanMac verifies the signed metadata, the download checksum and the app's signing identity.
 
 The optional helper uses a user-specific sudoers entry restricted to fixed commands. Some hardware features rely on private macOS interfaces and may be unavailable after an OS update or on a different model. See the [security policy](.github/SECURITY.md), [update design](Docs/adr/0004-update-check.md) and [third-party notices](Docs/third-party.md).
 
