@@ -42,5 +42,12 @@ jobs:
           build-mode: ${{ matrix.build-mode }}
       - name: Build Swift
         if: matrix.language == 'swift'
-        run: swift build
+        shell: bash
+        run: |
+          # Build the app and its dependencies for extraction. CI builds and runs the tests.
+          build_args=(--product LeanMac --disable-index-store)
+          if [[ "${RUNNER_DEBUG:-0}" == "1" ]]; then
+            build_args+=(--verbose)
+          fi
+          time -p swift build "${build_args[@]}"
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
