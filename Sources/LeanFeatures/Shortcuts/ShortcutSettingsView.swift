@@ -8,7 +8,7 @@ import LeanDomain
 struct ShortcutSettingsCard: View {
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "keyboard").foregroundStyle(Color.accentColor)
+            LeanIcon("keyboard", size: 16).foregroundStyle(Color.accentColor)
             VStack(alignment: .leading, spacing: 3) {
                 Text(tr("Customize shortcuts")).font(.system(size: FS.body, weight: .semibold))
                 Text(tr("Change, add or disable key combinations"))

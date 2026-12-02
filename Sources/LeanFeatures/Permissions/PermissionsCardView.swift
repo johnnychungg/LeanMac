@@ -27,8 +27,7 @@ public struct PermissionsCardView: View {
                             .fill((permissionsManager.allGranted ? Tone.good : Tone.warn).opacity(0.14))
                             .frame(width: 28, height: 28)
 
-                        Image(systemName: permissionsManager.allGranted ? "checkmark.shield" : "exclamationmark.shield")
-                            .font(.system(size: FS.title, weight: .regular))
+                        LeanIcon(permissionsManager.allGranted ? "checkmark.shield" : "exclamationmark.shield", size: FS.title)
                             .foregroundStyle(permissionsManager.allGranted ? Tone.good : Tone.warn)
                     }
 
@@ -103,8 +102,7 @@ public struct PermissionsCardView: View {
                     // Warning Banner when any permission is missing or was skipped
                     if !permissionsManager.allGranted {
                         HStack(alignment: .top, spacing: 8) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .font(.system(size: FS.body))
+                            LeanIcon("exclamationmark.triangle.fill", size: FS.body)
                                 .foregroundStyle(Tone.warn)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(tr("Unauthenticated or skipped permissions detected!"))
@@ -207,8 +205,7 @@ public struct PermissionsCardView: View {
         action: @escaping () -> Void
     ) -> some View {
         HStack(alignment: .top, spacing: 8) {
-            Image(systemName: icon)
-                .font(.system(size: FS.body, weight: .semibold))
+            LeanIcon(icon, size: FS.body)
                 .foregroundStyle(iconColor)
                 .frame(width: 18, height: 18)
 

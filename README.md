@@ -42,7 +42,7 @@ Battery controls, live system metrics, window shortcuts, screenshots and cleanup
 - **Uninstall.** Each row shows the combined size of the app and its matched files before you select it. LeanMac moves both into Trash using your current permissions. macOS-protected app containers and ambiguous matches stay in place. If an item cannot be moved, you can reveal it in Finder.
 - **Large files.** Find large files in your personal folders and choose which ones to move to Trash.
 
-LeanMac supports Light, Dark and automatic appearance. The interface is available in English, Vietnamese, Japanese, Simplified Chinese, Korean and Spanish.
+LeanMac supports Light, Dark and automatic appearance with custom duotone icons for its features. The interface is available in English, Vietnamese, Japanese, Simplified Chinese, Korean and Spanish.
 
 ## Install
 

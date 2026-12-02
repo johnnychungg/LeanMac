@@ -296,7 +296,7 @@ struct EnergyView: View {
             if let icon = app?.icon {
                 Image(nsImage: icon).resizable().frame(width: 22, height: 22)
             } else {
-                Image(systemName: "gearshape").font(.system(size: 13)).foregroundStyle(Pal.ink3).frame(width: 22, height: 22)
+                LeanIcon("gearshape", size: 13).foregroundStyle(Pal.ink3).frame(width: 22, height: 22)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(app?.localizedName ?? p.name).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink).lineLimit(1)

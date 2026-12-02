@@ -9,6 +9,7 @@
 
 ### Changed
 
+- **Duotone icons** give navigation, hardware readings, Cleaner and utilities distinct marks in Light and Dark. Cleaner uses a brush and collection tray.
 - **Charge limit** (Hardware → Battery). Supported Macs use the same 80–100% limit as System Settings. The native limit works with LeanMac closed and requires no helper.
 - **Battery history** groups repeated readings and shows a compact, paginated history.
 - **Uninstall** shows the full size of each app and its matched files before selection. The action moves both to Trash with a single confirmation. Protected app containers are left in place. Items macOS blocks can be revealed in Finder.

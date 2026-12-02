@@ -71,7 +71,7 @@ private struct Spinner: View {
 
 private func emptyState(icon: String, text: String) -> some View {
     VStack(spacing: 6) {
-        Image(systemName: icon).font(.system(size: 22)).foregroundStyle(Pal.ink3)
+        LeanIcon(icon, size: 22).foregroundStyle(Pal.ink3)
         Text(text).font(.system(size: 13)).foregroundStyle(Pal.ink2)
     }
     .frame(maxWidth: .infinity).padding(.vertical, 28)
@@ -245,7 +245,7 @@ private struct AppUninstallView: View {
 
             if let msg = manager.uninstallMessage {
                 HStack(spacing: 6) {
-                    Image(systemName: "info.circle")
+                    LeanIcon("info.circle", size: 16)
                     VStack(alignment: .leading, spacing: 6) {
                         Text(msg).font(.system(size: 12)).frame(maxWidth: .infinity, alignment: .leading)
                         if !manager.uninstallFailedURLs.isEmpty {
@@ -378,7 +378,7 @@ private struct LargeFilesView: View {
             Spacer(minLength: 4)
             Text(file.sizeFormatted).font(.system(size: 12, weight: .medium)).foregroundStyle(Pal.ink)
             Button { manager.revealInFinder(file.url) } label: {
-                Image(systemName: "folder").font(.system(size: 12)).foregroundStyle(Pal.ink2)
+                LeanIcon("folder", size: 12).foregroundStyle(Pal.ink2)
             }
             .buttonStyle(.plain)
             .help(tr("Reveal in Finder"))

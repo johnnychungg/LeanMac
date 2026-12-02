@@ -51,7 +51,7 @@ struct DisplaysSection: View {
     var body: some View {
         if displayManager.monitors.isEmpty {
             VStack(spacing: 6) {
-                Image(systemName: "display.trianglebadge.exclamationmark").font(.system(size: 22)).foregroundStyle(Pal.ink3)
+                LeanIcon("display.trianglebadge.exclamationmark", size: 22).foregroundStyle(Pal.ink3)
                 Text(tr("No displays found")).font(.system(size: 13)).foregroundStyle(Pal.ink2)
             }
             .frame(maxWidth: .infinity).padding(.vertical, 24)
@@ -135,7 +135,7 @@ struct SMCPowerView: View {
             HStack {
                 if batteryManager.adapterWatts > 0 { Text(tr("Adapter") + " · \(batteryManager.adapterWatts) W") }
                 Spacer()
-                Label(String(format: "%.1f W", abs(batteryManager.wattage)), systemImage: "waveform.path.ecg")
+                LeanIconLabel(String(format: "%.1f W", abs(batteryManager.wattage)), icon: "waveform.path.ecg")
             }.font(.caption)
         }.jCard()
 
@@ -170,7 +170,7 @@ struct SMCPowerView: View {
                     HStack {
                         Text(entry.status.pluggedIn ? (entry.status.charging ? tr("Charging") : tr("Not charging")) : tr("On battery"))
                         if let limit = entry.status.limit { Text("· " + tr("Limit \(limit) %")) }
-                        if entry.status.failed { Image(systemName: "exclamationmark.triangle").accessibilityLabel(tr("Charge control failed")) }
+                        if entry.status.failed { LeanIcon("exclamationmark.triangle", size: 16).accessibilityLabel(tr("Charge control failed")) }
                     }.foregroundStyle(Pal.ink2)
                 }.font(.caption).padding(.vertical, 4)
             }
@@ -289,7 +289,7 @@ struct ChargeLockCard: View {
             }
             Button { batteryManager.isTopUpActive.toggle() } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: batteryManager.isTopUpActive ? "xmark.circle" : "bolt.fill")
+                    LeanIcon(batteryManager.isTopUpActive ? "xmark.circle" : "bolt.fill", size: 16)
                     Text(batteryManager.isTopUpActive ? tr("Cancel 100%, re-lock") : tr("Temporary 100% top-up"))
                 }
             }
@@ -516,7 +516,7 @@ private struct MonRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: icon).font(.system(size: 13)).foregroundStyle(Pal.accent).frame(width: 18)
+            LeanIcon(icon, size: 16).foregroundStyle(Pal.accent).frame(width: 18)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 4) {
@@ -592,7 +592,7 @@ struct ThermalView: View {
     private func menuBarToggle(_ title: String, icon: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
             HStack(spacing: 8) {
-                Image(systemName: icon).foregroundStyle(Pal.accent).frame(width: 18)
+                LeanIcon(icon, size: 16).foregroundStyle(Pal.accent).frame(width: 18)
                 Text(title)
                 Spacer(minLength: 8)
             }
@@ -605,7 +605,7 @@ struct ThermalView: View {
     @ViewBuilder private var monitorContent: some View {
         // Machine overview (one line)
         HStack(spacing: 8) {
-            Image(systemName: "laptopcomputer").font(.system(size: 13)).foregroundStyle(Pal.accent)
+            LeanIcon("laptopcomputer", size: 13).foregroundStyle(Pal.accent)
             Text(thermalManager.machineModelName).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink).lineLimit(1)
             Spacer()
             let temperature = thermalManager.displayTemp
@@ -635,7 +635,7 @@ struct ThermalView: View {
                    titleHelp: MemoryPressure.percentageHelp,
                    secondaryHelp: memoryTemperature == nil && memoryUsage == nil ? tr("RAM temperature sensor unavailable.") : nil)
             JDivider().padding(.leading, 38)
-            MonRow(icon: "display", title: "GPU", value: monitor.gpuSampleAvailable ? pct(monitor.gpuUsagePercent) : "–",
+            MonRow(icon: "leanmac.graphics", title: "GPU", value: monitor.gpuSampleAvailable ? pct(monitor.gpuUsagePercent) : "–",
                    valueLevel: gpuLevel, secondary: t(thermalManager.gpuAvgTemp),
                    secondaryLevel: MonLevel.temp(thermalManager.gpuAvgTemp), status: gpuLevel?.usageLabel)
             JDivider().padding(.leading, 38)
@@ -675,7 +675,7 @@ struct ThermalView: View {
                     .help(MemoryPressure.percentageHelp)
                 if monitor.hasGPU {
                     JDivider()
-                    menuBarToggle("GPU", icon: "display", isOn: $monitor.showGPUMenuBar)
+                    menuBarToggle("GPU", icon: "leanmac.graphics", isOn: $monitor.showGPUMenuBar)
                 }
                 JDivider()
                 menuBarToggle(tr("Temperature"), icon: "thermometer.medium", isOn: $thermalManager.showMenuBarMetrics)
@@ -703,7 +703,7 @@ struct ThermalView: View {
             VStack(spacing: 0) {
                 Button { withAnimation(.easeOut(duration: 0.15)) { thermalManager.isDetailExpanded.toggle() } } label: {
                     HStack {
-                        Label(tr("Temperature sensors"), systemImage: "thermometer.medium")
+                        LeanIconLabel(tr("Temperature sensors"), icon: "thermometer.medium")
                             .font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
                         Spacer()
                         Text("\(thermalManager.detailedSensors.count)").font(.caption).foregroundStyle(Pal.ink2)

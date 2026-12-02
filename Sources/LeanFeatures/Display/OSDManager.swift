@@ -11,8 +11,7 @@ public struct OSDView: View {
 
     public var body: some View {
         VStack(spacing: 12) {
-            Image(systemName: value > 0.01 ? "sun.max.fill" : "sun.min")
-                .font(.system(size: FS.mega, weight: .medium))
+            LeanIcon(value > 0.01 ? "sun.max.fill" : "sun.min", size: FS.mega)
                 .foregroundStyle(.primary)
 
             Text(title)

@@ -95,8 +95,7 @@ public struct AltTabOverlayView: View {
 
             if windowManager.showOnlyCurrentScreenWindows {
                 HStack(spacing: 3.5) {
-                    Image(systemName: "display")
-                        .font(.system(size: FS.caption))
+                    LeanIcon("display", size: FS.caption)
                     Text(tr("This Display"))
                         .font(.system(size: FS.caption, weight: .semibold))
                 }
@@ -355,8 +354,7 @@ struct HintChip: View {
 
     var body: some View {
         HStack(spacing: 3.5) {
-            Image(systemName: icon)
-                .font(.system(size: FS.caption))
+            LeanIcon(icon, size: FS.caption)
                 .foregroundStyle(.secondary)
             Text(text)
                 .font(.system(size: FS.caption, weight: .medium))

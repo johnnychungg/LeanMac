@@ -73,7 +73,7 @@ struct OverviewTabView: View {
             if batteryManager.hasBattery {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Label(tr("Battery"), systemImage: "battery.75percent")
+                        LeanIconLabel(tr("Battery"), icon: "battery.75percent")
                         Spacer()
                         Text(batteryManager.isPowerCableConnected ? tr("Plugged in") : tr("On battery"))
                     }.font(.caption)
@@ -108,7 +108,7 @@ struct OverviewTabView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(tr("Quick actions")).font(.headline)
                 HStack {
-                    Label(tr("Keep awake"), systemImage: "cup.and.saucer")
+                    LeanIconLabel(tr("Keep awake"), icon: "cup.and.saucer")
                     Spacer()
                     if caffeine.isActive { Text(caffeine.remainingFormatted).font(.caption) }
                     Button(caffeine.isActive ? tr("Stop") : tr("Start 30 min")) {
@@ -117,7 +117,7 @@ struct OverviewTabView: View {
                 }
                 JDivider()
                 HStack {
-                    Label(tr("Annotated screenshots"), systemImage: "camera.viewfinder")
+                    LeanIconLabel(tr("Annotated screenshots"), icon: "camera.viewfinder")
                     Spacer()
                     Button(tr("Capture now")) { shots.startCapture() }.disabled(!shots.isScreenshotEnabled)
                 }
@@ -145,7 +145,7 @@ struct OverviewTabView: View {
 
             if !displayManager.monitors.isEmpty {
                 linkCard({ go(1, sub: 1) }) {
-                    Label(tr("Displays"), systemImage: "display")
+                    LeanIconLabel(tr("Displays"), icon: "display")
                     Spacer()
                     Text("\(displayManager.monitors.count)").monospacedDigit()
                 }
@@ -236,7 +236,7 @@ struct ToolsTabView: View {
                     .padding(.vertical, 8)
                 if shots.isScreenshotEnabled {
                     Button { shots.startCapture() } label: {
-                        HStack(spacing: 6) { Image(systemName: "camera.viewfinder"); Text(tr("Capture now")) }
+                        HStack(spacing: 6) { LeanIcon("camera.viewfinder", size: 16); Text(tr("Capture now")) }
                     }
                     .buttonStyle(JButtonStyle(kind: .ghost))
                 }
@@ -288,7 +288,7 @@ struct SettingsView: View {
     private func destination(_ title: String, icon: String, detail target: Detail) -> some View {
         Button { detail = target } label: {
             HStack {
-                Label(title, systemImage: icon)
+                LeanIconLabel(title, icon: icon)
                 Spacer()
                 Image(systemName: "chevron.right").foregroundStyle(Pal.ink3)
             }.padding(.vertical, 8).contentShape(Rectangle())
