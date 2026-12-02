@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.4.0 - 2026-12-02
+
+### Added
+
+- **Hold around a level** (Hardware → Battery). On compatible Macs with the SMC helper, choose 50–70% in five-point steps. LeanMac may discharge the battery while plugged in to reach the displayed range. macOS takes over when the Mac sleeps or LeanMac quits.
+- **RAM pressure** in Overview, Hardware → Monitor and the optional menu-bar reading. Overview and Monitor show the macOS pressure status and an explanation beside RAM. Monitor shows RAM temperature when available and used / total memory otherwise.
+
+### Changed
+
+- **Charge limit** (Hardware → Battery). Supported Macs use the same 80–100% limit as System Settings. The native limit works with LeanMac closed and requires no helper.
+- **Battery history** groups repeated readings and shows a compact, paginated history.
+- **Uninstall** shows the full size of each app and its matched files before selection. The action moves both to Trash with a single confirmation. Protected app containers are left in place. Items macOS blocks can be revealed in Finder.
+- **Reduce effects** is directly visible in Tools → Utilities.
+
+### Fixed
+
+- **CPU readings** retain the last sample while switching tabs and refresh as soon as a new sample is available.
+- **Trash** stays selectable when Finder can count items but cannot measure them all. A size marked **≥** includes the files Finder could measure. Empty Trash still asks for confirmation.
+- **Cleaner** hides Xcode DerivedData when the scan finds no entries.
+
+### Compatibility and upgrade
+
+- Requires macOS 14 or later on Apple Silicon. The macOS Charge Limit and lower hold controls appear when the hardware and OS support them.
+- The helper shipped with the previous public release remains compatible. macOS can occasionally charge to 100% to keep its battery reading accurate.
+
 ## 1.3.2 - 2026-12-01
 
 ### Fixed
