@@ -52,7 +52,6 @@
 "Bottom left" = "Abajo a la izquierda";
 "Bottom right" = "Abajo a la derecha";
 "Built-in" = "Integrada";
-"Caches" = "Cachés";
 "Calibrate now" = "Calibrar ahora";
 "Calibration: complete" = "Calibración: completada";
 "Calibration: reached 100%%" = "Calibración: alcanzado el 100%%";
@@ -171,7 +170,6 @@
 "Light" = "Claro";
 "Logic Board" = "Placa lógica";
 "Logic Board Hotspot" = "Punto caliente de la placa lógica";
-"Logs" = "Registros";
 "Logs & crash reports" = "Registros e informes de fallos";
 "Low battery (20%%)" = "Batería baja (20%%)";
 "Mac is running hot" = "El Mac está caliente";
@@ -201,7 +199,6 @@
 "No apps found" = "No se encontraron apps";
 "No displays found" = "No se encontraron pantallas";
 "No files above this size" = "No hay archivos por encima de este tamaño";
-"No related files" = "Sin archivos relacionados";
 "No third-party startup items." = "No hay elementos de inicio de terceros.";
 "Normal" = "Normal";
 "Not charging" = "Sin cargar";
@@ -228,7 +225,6 @@
 "Plug in to avoid deep discharge that wears the battery." = "Conéctalo a la corriente para evitar una descarga profunda que desgasta la batería.";
 "Plugged in" = "Conectado a la corriente";
 "Pointer Arrow" = "Flecha del puntero";
-"Preferences" = "Preferencias";
 "Preparing blur…" = "Preparando el desenfoque…";
 "Press a combination, then click Save. Esc cancels." = "Pulsa una combinación y luego haz clic en Guardar. Esc cancela.";
 "Press a new key combination" = "Pulsa una nueva combinación de teclas";
@@ -251,7 +247,7 @@
 "Reinstall" = "Reinstalar";
 "Release ⌘ Select" = "Suelta ⌘ para seleccionar";
 "Remove %@" = "Eliminar %@";
-"Removed %@ app(s), freed %@" = "Se eliminaron %@ app(s), liberados %@";
+"Moved %@ app(s) and related files to the Trash (%@)" = "Se movieron %@ app(s) y los archivos relacionados a la papelera (%@)";
 "Required" = "Obligatorio";
 "Rescan" = "Volver a escanear";
 "Restore all defaults" = "Restaurar todos los valores";
@@ -374,7 +370,6 @@
 "🎉 Calibration complete! Next schedule in %@ days." = "🎉 ¡Calibración completada! Próxima programación en %@ días.";
 "Font size" = "Tamaño de fuente";
 "Temperature" = "Temperatura";
-"Saved State" = "Estado guardado";
 "file" = "archivo";
 "Checking..." = "Comprobando...";
 "Built-in Retina Display" = "Pantalla Retina integrada";
@@ -485,8 +480,6 @@
 "Diagnostics" = "Diagnóstico";
 "Icon only" = "Solo icono";
 "Limit %@ %%" = "Límite %@ %%";
-"Matches app name" = "Coincide con el nombre de la app";
-"Matches bundle identifier" = "Coincide con el identificador de la app";
 "No readings yet" = "Todavía no hay datos";
 "Open macOS Login Items" = "Abrir ítems de inicio de macOS";
 "Quit this app?" = "¿Salir de esta app?";
@@ -515,8 +508,12 @@
 "%@ %% hold paused. macOS is managing charging." = "Mantenimiento del %@ %% pausado. macOS gestiona la carga.";
 "Warning" = "Advertencia";
 "Critical" = "Crítica";
-"Estimated as 100%% minus macOS system-wide available memory. Color follows the macOS pressure status." = "Se estima restando del 100%% la memoria disponible en todo el sistema. El color sigue el estado de presión de macOS.";
-"Pressure" = "Presión";
 "Memory proximity" = "Proximidad de la memoria";
 "Memory temperature" = "Temperatura de la memoria";
 "RAM temperature sensor unavailable." = "Sensor de temperatura de RAM no disponible.";
+"Memory pressure" = "Presión de memoria";
+"The Memory Pressure percentage is estimated as 100%% minus system-wide available memory. The color follows the macOS pressure status." = "El porcentaje de presión de memoria se estima restando del 100%% la memoria disponible en todo el sistema. El color sigue el estado de presión de macOS.";
+"Protected app containers are left in place." = "Los contenedores protegidos de las apps se conservan.";
+"Show in Finder" = "Mostrar en Finder";
+"Trash emptied" = "Papelera vaciada";
+"Could not empty Trash" = "No se pudo vaciar la Papelera";

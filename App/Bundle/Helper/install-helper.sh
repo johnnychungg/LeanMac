@@ -49,7 +49,7 @@ install -o root -g wheel -m 755 "$SRC_HELPER" "$POWER"
 # Only the installing user, only this helper. The helper validates every argument itself before acting.
 TMP=$(mktemp "$DIR/.sudoers.XXXXXX")
 trap 'rm -f "$TMP"' EXIT
-echo "$TARGET_USER ALL=(root) NOPASSWD: $POWER version, $POWER status, $POWER charge-off *, $POWER charge-on *, $POWER discharge-on *, $POWER discharge-off, $POWER purge-memory-cache" > "$TMP"
+echo "$TARGET_USER ALL=(root) NOPASSWD: $POWER version, $POWER status, $POWER charge-off *, $POWER charge-on *, $POWER discharge-on *, $POWER discharge-off" > "$TMP"
 visudo -cf "$TMP" >/dev/null
 install -o root -g wheel -m 440 "$TMP" "$SUDOERS"
 

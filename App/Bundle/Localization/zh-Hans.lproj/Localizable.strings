@@ -52,7 +52,6 @@
 "Bottom left" = "左下";
 "Bottom right" = "右下";
 "Built-in" = "内置";
-"Caches" = "缓存";
 "Calibrate now" = "立即校准";
 "Calibration: complete" = "校准：完成";
 "Calibration: reached 100%%" = "校准：已达到 100%%";
@@ -171,7 +170,6 @@
 "Light" = "浅色";
 "Logic Board" = "逻辑板";
 "Logic Board Hotspot" = "逻辑板热点";
-"Logs" = "日志";
 "Logs & crash reports" = "日志和崩溃报告";
 "Low battery (20%%)" = "电量低 (20%%)";
 "Mac is running hot" = "Mac 正在发热";
@@ -201,7 +199,6 @@
 "No apps found" = "未找到应用";
 "No displays found" = "未找到显示器";
 "No files above this size" = "没有超过此大小的文件";
-"No related files" = "没有相关文件";
 "No third-party startup items." = "没有第三方启动项。";
 "Normal" = "正常";
 "Not charging" = "未在充电";
@@ -228,7 +225,6 @@
 "Plug in to avoid deep discharge that wears the battery." = "请接入电源，避免深度放电损耗电池。";
 "Plugged in" = "已接入电源";
 "Pointer Arrow" = "指针箭头";
-"Preferences" = "偏好设置";
 "Preparing blur…" = "正在准备模糊…";
 "Press a combination, then click Save. Esc cancels." = "按下组合键，然后点击“存储”。按 Esc 取消。";
 "Press a new key combination" = "请按下新的组合键";
@@ -251,7 +247,7 @@
 "Reinstall" = "重新安装";
 "Release ⌘ Select" = "松开 ⌘ 选择";
 "Remove %@" = "移除 %@";
-"Removed %@ app(s), freed %@" = "已移除 %@ 个应用，释放 %@";
+"Moved %@ app(s) and related files to the Trash (%@)" = "已将 %@ 个应用及相关文件移到废纸篓（%@）";
 "Required" = "必需";
 "Rescan" = "重新扫描";
 "Restore all defaults" = "恢复全部默认设置";
@@ -374,7 +370,6 @@
 "🎉 Calibration complete! Next schedule in %@ days." = "🎉 校准完成！下次将在 %@ 天后进行。";
 "Font size" = "字体大小";
 "Temperature" = "温度";
-"Saved State" = "已存储状态";
 "file" = "文件";
 "Checking..." = "正在检查...";
 "Built-in Retina Display" = "内置视网膜显示器";
@@ -485,8 +480,6 @@
 "Diagnostics" = "诊断信息";
 "Icon only" = "仅图标";
 "Limit %@ %%" = "上限 %@ %%";
-"Matches app name" = "匹配应用名称";
-"Matches bundle identifier" = "匹配包标识符";
 "No readings yet" = "暂无读数";
 "Open macOS Login Items" = "打开 macOS 登录项";
 "Quit this app?" = "退出此应用？";
@@ -515,8 +508,12 @@
 "%@ %% hold paused. macOS is managing charging." = "已暂停维持 %@ %%。目前由 macOS 管理充电。";
 "Warning" = "警告";
 "Critical" = "严重";
-"Estimated as 100%% minus macOS system-wide available memory. Color follows the macOS pressure status." = "估算值为 100%% 减去 macOS 全系统的可用内存百分比。颜色跟随 macOS 的内存压力状态。";
-"Pressure" = "压力";
 "Memory proximity" = "内存附近";
 "Memory temperature" = "内存温度";
 "RAM temperature sensor unavailable." = "RAM 温度传感器不可用。";
+"Memory pressure" = "内存压力";
+"The Memory Pressure percentage is estimated as 100%% minus system-wide available memory. The color follows the macOS pressure status." = "内存压力百分比估算为 100%% 减去全系统可用内存百分比。颜色跟随 macOS 的压力状态。";
+"Protected app containers are left in place." = "受保护的应用容器将保留在原处。";
+"Show in Finder" = "在访达中显示";
+"Trash emptied" = "废纸篓已清空";
+"Could not empty Trash" = "无法清空废纸篓";

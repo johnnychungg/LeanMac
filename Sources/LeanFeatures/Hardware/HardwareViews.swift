@@ -233,23 +233,23 @@ struct ChargeLockCard: View {
                     ))
                     .disabled(!batteryManager.isLowChargeHoldEnabled &&
                               (!batteryManager.isHelperInstalled || batteryManager.isInstallingHelper))
-                    let targets = BatteryManager.lowChargeTargets
-                    JSegmented(items: targets.map { "\($0) %" }, selection: Binding(
-                        get: { targets.firstIndex(of: batteryManager.lowChargeTarget) ?? targets.count - 1 },
-                        set: { batteryManager.setLowChargeTarget(targets[$0]) }
-                    ))
-                    let band = batteryManager.lowChargeBand
-                    Text(tr("Targets \(band.lowerBound)–\(band.upperBound) % while awake. macOS takes over during sleep or when LeanMac quits."))
-                        .font(.caption).foregroundStyle(Pal.ink2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if !batteryManager.isHelperInstalled && batteryManager.supportsLowChargeHold {
-                        Button(tr("Set up charge helper")) { batteryManager.installHelper(enableChargeProtection: false) }
-                            .disabled(batteryManager.isInstallingHelper || batteryManager.isRemovingHelper)
-                    }
                     if batteryManager.isLowChargeHoldEnabled {
+                        let targets = BatteryManager.lowChargeTargets
+                        JSegmented(items: targets.map { "\($0) %" }, selection: Binding(
+                            get: { targets.firstIndex(of: batteryManager.lowChargeTarget) ?? targets.count - 1 },
+                            set: { batteryManager.setLowChargeTarget(targets[$0]) }
+                        ))
+                        let band = batteryManager.lowChargeBand
+                        Text(tr("Targets \(band.lowerBound)–\(band.upperBound) % while awake. macOS takes over during sleep or when LeanMac quits."))
+                            .font(.caption).foregroundStyle(Pal.ink2)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         Text(batteryManager.statusMessage)
                             .font(.caption).foregroundStyle(Pal.ink2)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    if !batteryManager.isHelperInstalled && batteryManager.supportsLowChargeHold {
+                        Button(tr("Set up charge helper")) { batteryManager.installHelper(enableChargeProtection: false) }
+                            .disabled(batteryManager.isInstallingHelper || batteryManager.isRemovingHelper)
                     }
                 }
             } else {
@@ -511,13 +511,20 @@ private struct MonRow: View {
     var secondary: String?
     var secondaryLevel: MonLevel?
     var status: String?
+    var titleHelp: String?
+    var secondaryHelp: String?
 
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: icon).font(.system(size: 13)).foregroundStyle(Pal.accent).frame(width: 18)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+                HStack(spacing: 4) {
+                    Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+                    if let titleHelp {
+                        JInfoButton(text: titleHelp).accessibilityLabel(tr("Memory pressure"))
+                    }
+                }
                 if let status {
                     Text(status).font(.caption2).foregroundStyle(valueLevel?.color ?? Pal.ink2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -535,12 +542,13 @@ private struct MonRow: View {
                     .foregroundStyle(secondary == "–" ? Pal.ink3 : (secondaryLevel?.color ?? Pal.ink2))
                     .lineLimit(1).minimumScaleFactor(0.85)
                     .frame(width: 92, alignment: .trailing)
+                    .help(secondaryHelp ?? "")
             }
         }
         .padding(.vertical, 3)
         .frame(minHeight: 34)
         .padding(.horizontal, 12)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: titleHelp == nil ? .combine : .contain)
     }
 }
 
@@ -614,6 +622,7 @@ struct ThermalView: View {
         let gpuLevel = monitor.gpuSampleAvailable ? MonLevel.percent(monitor.gpuUsagePercent) : nil
         let memoryLevel = MonLevel.pressure(monitor.memoryPressure)
         let memoryTemperature = thermalManager.memoryTemperature
+        let memoryUsage = monitor.memoryStats?.summary
         let batteryLevel = battery.hasBattery ? MonLevel.charge(battery.currentLevel) : nil
         VStack(spacing: 0) {
             MonRow(icon: "cpu", title: "CPU", value: monitor.cpuSampleAvailable ? pct(monitor.cpuUsagePercent) : "–", valueLevel: cpuLevel,
@@ -621,11 +630,10 @@ struct ThermalView: View {
                    status: cpuLevel?.usageLabel)
             JDivider().padding(.leading, 38)
             MonRow(icon: "memorychip", title: "RAM", value: monitor.memoryPressurePercentLabel ?? "–",
-                   valueLevel: memoryLevel, secondary: memoryTemperature.map(t) ?? "–",
-                   secondaryLevel: memoryTemperature.map(MonLevel.temp), status: tr("Pressure"))
-                .help(memoryTemperature == nil
-                      ? MemoryPressure.percentageHelp + "\n" + tr("RAM temperature sensor unavailable.")
-                      : MemoryPressure.percentageHelp)
+                   valueLevel: memoryLevel, secondary: memoryTemperature.map(t) ?? memoryUsage ?? "–",
+                   secondaryLevel: memoryTemperature.map(MonLevel.temp) ?? memoryLevel, status: monitor.memoryPressure?.displayLabel,
+                   titleHelp: MemoryPressure.percentageHelp,
+                   secondaryHelp: memoryTemperature == nil && memoryUsage == nil ? tr("RAM temperature sensor unavailable.") : nil)
             JDivider().padding(.leading, 38)
             MonRow(icon: "display", title: "GPU", value: monitor.gpuSampleAvailable ? pct(monitor.gpuUsagePercent) : "–",
                    valueLevel: gpuLevel, secondary: t(thermalManager.gpuAvgTemp),

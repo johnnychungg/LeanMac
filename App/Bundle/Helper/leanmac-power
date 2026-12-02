@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-only
-# LeanMac privileged helper (v3)
+# LeanMac Power & Battery SMC Management Helper (v2)
 
 # Runs as root through sudo: it never trusts the caller's $PATH and only uses an smc that is a regular, root-owned file
 # next to the helper (installed by install-helper.sh). It never looks for smc in a user-writable folder.
@@ -247,10 +247,6 @@ case "$1" in
         echo "DISCHARGE_OFF_OK"
         exit 0
         ;;
-    purge-memory-cache)
-        [ "$#" -eq 1 ] || exit 2
-        exec /usr/sbin/purge
-        ;;
     watchdog)
         LIMIT="${2:-100}"
         valid_limit "$LIMIT" || exit 2
@@ -273,10 +269,10 @@ case "$1" in
         done
         ;;
     version)
-        echo "HELPER_VERSION:3"
+        echo "HELPER_VERSION:2"
         ;;
     *)
-        echo "Usage: $0 {status|charge-off limit pid|charge-on [limit]|discharge-on pid|discharge-off|purge-memory-cache|version}"
+        echo "Usage: $0 {status|charge-off limit pid|charge-on [limit]|discharge-on pid|discharge-off|version}"
         exit 1
         ;;
 esac

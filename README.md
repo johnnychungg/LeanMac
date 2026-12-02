@@ -66,7 +66,7 @@ works with this release.
 
 ### 📊 Monitor
 - Show CPU, RAM, GPU, temperature or network rates alongside the LeanMac icon using the Icon only, Compact or Custom preset.
-- The RAM reading estimates Memory Pressure as 100% minus macOS system-wide available memory. Its color follows the kernel's Normal, Warning or Critical state. Hardware Monitor shows RAM temperature when the Mac exposes a supported sensor. CPU and GPU display utilization.
+- The RAM reading estimates Memory Pressure as 100% minus macOS system-wide available memory. Its color follows the kernel's Normal, Warning or Critical state. Hardware Monitor shows RAM temperature when a supported sensor is available and used / total RAM otherwise. CPU and GPU display utilization.
 - The Monitor tab shows battery status, SSD space, network speed, read-only fan speed and a searchable, paginated temperature sensor list.
 
 ### 🖥️ Displays
@@ -75,7 +75,7 @@ works with this release.
 
 ### 🧹 Cleaner
 - **Junk**: app caches, logs and crash reports, Trash and Xcode DerivedData, listed with sizes. Folders macOS owns are hidden instead of being shown locked.
-- **Uninstall**: moves the selected app to the Trash, then moves related files you explicitly selected.
+- **Uninstall**: moves the selected app and its matched related files to the Trash using your current permissions. LeanMac uses the bundle identifier and exact app folder names, leaving ambiguous matches and macOS-protected app containers in place. If an item cannot be moved, LeanMac can reveal it in Finder.
 - **Large files**: finds what is eating your disk.
 - Selected files and apps move to the **Trash**. Emptying the Trash is a separate, permanent action.
 

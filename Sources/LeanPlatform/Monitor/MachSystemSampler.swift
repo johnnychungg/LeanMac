@@ -10,6 +10,13 @@ package struct MachSystemSampler: SystemSampling {
 
     // Cache the port so repeated CPU samples do not acquire additional Mach send rights.
     private static let machHostPort: mach_port_t = mach_host_self()
+    private static let hostPageSizeBytes: UInt64 = {
+        var size: vm_size_t = 0
+        if host_page_size(machHostPort, &size) == KERN_SUCCESS, size > 0 {
+            return UInt64(size)
+        }
+        return UInt64(vm_kernel_page_size)
+    }()
 
     package func coreTicks() -> [SystemCoreTicks]? {
         var numCPUs: natural_t = 0
@@ -46,6 +53,25 @@ package struct MachSystemSampler: SystemSampling {
             }
         }
         return resultCores
+    }
+
+    package func memory() -> MemoryStats? {
+        let totalBytes = ProcessInfo.processInfo.physicalMemory
+        guard totalBytes > 0, Self.hostPageSizeBytes > 0 else { return nil }
+
+        var stats = vm_statistics64_data_t()
+        var count = mach_msg_type_number_t(
+            MemoryLayout<vm_statistics64_data_t>.stride / MemoryLayout<integer_t>.stride
+        )
+        let result = withUnsafeMutablePointer(to: &stats) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                host_statistics64(Self.machHostPort, HOST_VM_INFO64, $0, &count)
+            }
+        }
+        guard result == KERN_SUCCESS else { return nil }
+        return MemoryStats(internalPages: UInt64(stats.internal_page_count), purgeablePages: UInt64(stats.purgeable_count),
+                           wiredPages: UInt64(stats.wire_count), compressedPages: UInt64(stats.compressor_page_count),
+                           pageSize: Self.hostPageSizeBytes, totalBytes: totalBytes)
     }
 
     package func memoryPressure() -> MemoryPressureSample? {

@@ -67,6 +67,7 @@ public final class SystemMonitorManager: ObservableObject {
     private var prevNet: [String: (rx: UInt32, tx: UInt32)] = [:]
     private var prevNetDate: Date?
     @Published private var memoryPressureSample: MemoryPressureSample?
+    @Published private(set) var memoryStats: MemoryStats?
     public var memoryPressure: MemoryPressure? { memoryPressureSample?.level }
     var memoryPressurePercentLabel: String? { memoryPressureSample?.estimatedPercent.map { "\($0) %" } }
     @Published public private(set) var cpuSampleAvailable = false
@@ -236,6 +237,9 @@ public final class SystemMonitorManager: ObservableObject {
         if wantsRAM || isPreviewing {
             memoryPressureSample = SystemSamplingServices.current.memoryPressure()
         }
+        if isPreviewing {
+            memoryStats = SystemSamplingServices.current.memory()
+        }
 
         if wantsNetwork || isPreviewing {
             sampleNetwork()
@@ -317,7 +321,7 @@ public final class SystemMonitorManager: ObservableObject {
 
 extension MemoryPressure {
     static var percentageHelp: String {
-        tr("Estimated as 100% minus macOS system-wide available memory. Color follows the macOS pressure status.")
+        tr("The Memory Pressure percentage is estimated as 100% minus system-wide available memory. The color follows the macOS pressure status.")
     }
 
     var displayLabel: String {

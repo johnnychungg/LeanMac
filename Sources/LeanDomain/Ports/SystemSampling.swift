@@ -30,6 +30,7 @@ package struct MemoryPressureSample {
 @MainActor
 package protocol SystemSampling {
     func coreTicks() -> [SystemCoreTicks]?
+    func memory() -> MemoryStats?
     func memoryPressure() -> MemoryPressureSample?
     func gpuUtilization() -> Double?
 }
@@ -41,6 +42,7 @@ package enum SystemSamplingServices {
 
 private struct UnavailableSystemSampler: SystemSampling {
     func coreTicks() -> [SystemCoreTicks]? { nil }
+    func memory() -> MemoryStats? { nil }
     func memoryPressure() -> MemoryPressureSample? { nil }
     func gpuUtilization() -> Double? { nil }
 }

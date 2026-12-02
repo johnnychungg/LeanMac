@@ -44,9 +44,15 @@ struct OverviewTabView: View {
         .buttonStyle(.plain)
     }
 
-    private func metric(_ title: String, _ value: String, _ level: MonLevel?, status: String?) -> some View {
+    private func metric(_ title: String, _ value: String, _ level: MonLevel?, status: String?,
+                        titleHelp: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).foregroundStyle(Pal.ink2)
+            HStack(spacing: 4) {
+                Text(title).foregroundStyle(Pal.ink2)
+                if let titleHelp {
+                    JInfoButton(text: titleHelp).accessibilityLabel(tr("Memory pressure"))
+                }
+            }
             Text(value).font(.headline).monospacedDigit()
             if let status { Text(status).foregroundStyle(level?.color ?? Pal.ink2) }
         }
@@ -117,19 +123,25 @@ struct OverviewTabView: View {
                 }
             }.controlSize(.small).jCard()
 
-            linkCard({ go(1, sub: 2) }) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(tr("Monitor")).font(.headline)
-                    HStack(alignment: .top) {
-                        let cpuLevel = monitor.cpuSampleAvailable ? MonLevel.percent(monitor.cpuUsagePercent) : nil
-                        let temperatureLevel = thermalManager.displayTemp > 0 ? MonLevel.temp(thermalManager.displayTemp) : nil
-                        metric("CPU", monitor.cpuSampleAvailable ? pct(monitor.cpuUsagePercent) : "–", cpuLevel, status: cpuLevel?.usageLabel)
-                        metric("RAM", monitor.memoryPressurePercentLabel ?? "–", MonLevel.pressure(monitor.memoryPressure),
-                               status: tr("Pressure")).help(MemoryPressure.percentageHelp)
-                        metric(tr("Temperature"), temp(thermalManager.displayTemp), temperatureLevel, status: temperatureLevel?.temperatureLabel)
+            VStack(alignment: .leading, spacing: 6) {
+                Button { go(1, sub: 2) } label: {
+                    HStack {
+                        Text(tr("Monitor")).font(.headline)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .medium)).foregroundStyle(Pal.ink3)
                     }
+                    .contentShape(Rectangle())
                 }
-            }.onAppear { monitor.beginPreview() }.onDisappear { monitor.endPreview() }
+                .buttonStyle(.plain)
+                HStack(alignment: .top) {
+                    let cpuLevel = monitor.cpuSampleAvailable ? MonLevel.percent(monitor.cpuUsagePercent) : nil
+                    let temperatureLevel = thermalManager.displayTemp > 0 ? MonLevel.temp(thermalManager.displayTemp) : nil
+                    metric("CPU", monitor.cpuSampleAvailable ? pct(monitor.cpuUsagePercent) : "–", cpuLevel, status: cpuLevel?.usageLabel)
+                    metric("RAM", monitor.memoryPressurePercentLabel ?? "–", MonLevel.pressure(monitor.memoryPressure),
+                           status: monitor.memoryPressure?.displayLabel, titleHelp: MemoryPressure.percentageHelp)
+                    metric(tr("Temperature"), temp(thermalManager.displayTemp), temperatureLevel, status: temperatureLevel?.temperatureLabel)
+                }
+            }.jCard().onAppear { monitor.beginPreview() }.onDisappear { monitor.endPreview() }
 
             if !displayManager.monitors.isEmpty {
                 linkCard({ go(1, sub: 1) }) {
