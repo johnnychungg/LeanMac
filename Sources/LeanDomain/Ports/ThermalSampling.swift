@@ -16,7 +16,8 @@ public struct SensorReading: Identifiable, Equatable, Sendable {
     }
 }
 
-package typealias SMCTemperatures = (cpu: [SensorReading], gpu: [SensorReading], battery: Double, nand: Double, hotspot: Double)
+package typealias SMCTemperatures = (cpu: [SensorReading], gpu: [SensorReading], memory: [SensorReading],
+                                     battery: Double, nand: Double, hotspot: Double)
 package typealias HIDTemperatures = (cpuAvg: Double, cpuPeak: Double, gpuAvg: Double, battery: Double, nand: Double, hotspot: Double, sensors: [SensorReading])
 
 @MainActor
@@ -32,7 +33,7 @@ package enum ThermalSamplingServices {
 }
 
 private struct UnavailableThermalSampler: ThermalSampling {
-    func smcTemperatures() -> SMCTemperatures { ([], [], 0, 0, 0) }
+    func smcTemperatures() -> SMCTemperatures { ([], [], [], 0, 0, 0) }
     func hidTemperatures() -> HIDTemperatures { (0, 0, 0, 0, 0, 0, []) }
     func hardwareName() -> String? { nil }
 }

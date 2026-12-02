@@ -79,8 +79,7 @@ package struct JIcon: View {
         self.name = name
     }
     package var body: some View {
-        Image(systemName: name)
-            .font(.system(size: 14, weight: .medium))
+        LeanIcon(name, size: 17)
             .foregroundStyle(Pal.accent)
             .frame(width: 30, height: 30)
             .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Pal.accentBg))
@@ -133,7 +132,7 @@ package struct JInfoButton: View {
     @State private var shown = false
     package var body: some View {
         Button { shown.toggle() } label: {
-            Image(systemName: "info.circle").font(.system(size: 13)).foregroundStyle(Pal.ink3)
+            LeanIcon("info.circle", size: 13).foregroundStyle(Pal.ink3)
         }
         .buttonStyle(.plain)
         .help(text)
@@ -198,7 +197,7 @@ package struct JChip: View {
 
     package var body: some View {
         let label = HStack(spacing: 4) {
-            if let icon { Image(systemName: icon).font(.system(size: 11)) }
+            if let icon { LeanIcon(icon, size: 11) }
             Text(text).font(.system(size: 12)).lineLimit(1)
         }
         .foregroundStyle(selected ? Pal.accent : Pal.ink2)
@@ -234,7 +233,7 @@ package struct JStatusChip: View {
             }
         }()
         HStack(spacing: 4) {
-            if let icon { Image(systemName: icon).font(.system(size: 11, weight: .medium)) }
+            if let icon { LeanIcon(icon, size: 11) }
             Text(text).font(.system(size: 12)).lineLimit(1)
         }
         .foregroundStyle(fg)
@@ -366,10 +365,10 @@ package struct JBanner: View {
     package var body: some View {
         Button { action?() } label: {
             HStack(spacing: 8) {
-                Image(systemName: icon).font(.system(size: 14))
+                LeanIcon(icon, size: 14)
                 Text(text).font(.system(size: 12)).frame(maxWidth: .infinity, alignment: .leading)
                 if let actionTitle { Text(actionTitle).font(.system(size: 12, weight: .medium)) }
-                if let chevron { Image(systemName: chevron).font(.system(size: 11, weight: .medium)) }
+                if let chevron { LeanIcon(chevron, size: 11) }
             }
             .foregroundStyle(Pal.warn)
             .padding(.horizontal, 10).padding(.vertical, 8)

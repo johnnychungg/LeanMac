@@ -21,11 +21,11 @@ struct DisplayCard: View {
         DisclosureGroup(isExpanded: $expanded) {
             if monitor.isConnected {
                 HStack(spacing: 8) {
-                    Image(systemName: "sun.min").font(.system(size: 12)).foregroundStyle(Pal.ink3)
+                    LeanIcon("sun.min", size: 12).foregroundStyle(Pal.ink3)
                     Slider(value: Binding(get: { monitor.brightness }, set: { displayManager.setBrightness($0, for: monitor) }), in: 0...1)
                         .tint(Pal.accent)
                         .controlSize(.small)
-                    Image(systemName: "sun.max").font(.system(size: 13)).foregroundStyle(Pal.ink3)
+                    LeanIcon("sun.max", size: 13).foregroundStyle(Pal.ink3)
                 }
                 DisplayModeControls(displayID: monitor.id, manager: .shared) { EmptyView() }
             } else {
@@ -33,8 +33,7 @@ struct DisplayCard: View {
             }
         } label: {
             HStack(spacing: 10) {
-                Image(systemName: monitor.isBuiltIn ? "laptopcomputer" : "display")
-                    .font(.system(size: 20)).foregroundStyle(Pal.accent).frame(width: 26)
+                LeanIcon(monitor.isBuiltIn ? "laptopcomputer" : "display", size: 20).foregroundStyle(Pal.accent).frame(width: 26)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(monitor.name).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink).lineLimit(1)
                     Text("\(monitor.resolution) · " + (monitor.isBuiltIn ? tr("Built-in") : tr("External")))
@@ -85,7 +84,7 @@ struct PermissionsStrip: View {
             if !alwaysOpen {
             Button { withAnimation(.easeOut(duration: 0.15)) { ui.permissionsOpen.toggle() } } label: {
                 HStack(spacing: 8) {
-                    Image(systemName: allOK ? "checkmark.shield" : "exclamationmark.shield").font(.system(size: 14))
+                    LeanIcon(allOK ? "checkmark.shield" : "exclamationmark.shield", size: 14)
                     Text(allOK
                          ? tr("All permissions granted")
                          : tr("Permissions \(items.count - missing.count)/\(items.count), missing \(missing.map { $0.title.components(separatedBy: " (").first ?? $0.title }.joined(separator: ", "))"))

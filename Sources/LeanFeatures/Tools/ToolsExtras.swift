@@ -296,7 +296,7 @@ struct EnergyView: View {
             if let icon = app?.icon {
                 Image(nsImage: icon).resizable().frame(width: 22, height: 22)
             } else {
-                Image(systemName: "gearshape").font(.system(size: 13)).foregroundStyle(Pal.ink3).frame(width: 22, height: 22)
+                LeanIcon("gearshape", size: 13).foregroundStyle(Pal.ink3).frame(width: 22, height: 22)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(app?.localizedName ?? p.name).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink).lineLimit(1)
@@ -316,12 +316,11 @@ struct EffectsCard: View {
     @ObservedObject private var mgr = EffectsManager.shared
 
     var body: some View {
-        DisclosureGroup(tr("Advanced")) {
         JToggleRow(icon: "wind", title: tr("Reduce effects"),
                    subtitle: mgr.isWorking ? tr("Applying...") : (mgr.changeFailed ? tr("Some changes could not be applied") : nil),
                    isOn: Binding(get: { mgr.isOn }, set: { mgr.setOn($0) }),
                    trailing: AnyView(JInfoButton(text: tr("Disables window/Dock/Mission Control animations. Dock restarts once. Turning it off restores your previous values."))))
             .disabled(mgr.isWorking)
-        }.jCard()
+            .jCard()
     }
 }

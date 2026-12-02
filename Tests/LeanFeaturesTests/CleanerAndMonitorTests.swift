@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import Testing
+import Foundation
+import LeanDomain
+@testable import LeanFeatures
+
+struct CleanerAndMonitorTests {
+    @Test func uninstallMoveReportsFailureForMissingItem() {
+        let missing = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        #expect(throws: (any Error).self) {
+            try SystemCleanerManager.moveUninstallItemToTrash(missing)
+        }
+    }
+
+    @Test func uninstallScanIncludesRelatedFilesBeforeSelection() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let bundle = root.appendingPathComponent("Example.app", isDirectory: true)
+        try fm.createDirectory(at: bundle, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: root) }
+        try Data(count: 12_100).write(to: bundle.appendingPathComponent("AppBinary"))
+        let library = root.appendingPathComponent("Library")
+        let preferencesDir = library.appendingPathComponent("Preferences")
+        try fm.createDirectory(at: preferencesDir, withIntermediateDirectories: true)
+        let preferences = preferencesDir.appendingPathComponent("com.example.app.plist")
+        try Data(count: 953).write(to: preferences)
+        let support = library.appendingPathComponent("Application Support")
+        for folder in ["Containers", "Group Containers"] {
+            let container = library.appendingPathComponent(folder).appendingPathComponent("com.example.app")
+            try fm.createDirectory(at: container, withIntermediateDirectories: true)
+            try Data(count: 3_000).write(to: container.appendingPathComponent("ProtectedData"))
+        }
+        let appData = support.appendingPathComponent("Example")
+        let vendorData = support.appendingPathComponent("Vendor")
+        try fm.createDirectory(at: appData, withIntermediateDirectories: true)
+        try fm.createDirectory(at: vendorData, withIntermediateDirectories: true)
+        try Data(count: 247).write(to: appData.appendingPathComponent("com.example.app"))
+        try Data(count: 100).write(to: vendorData.appendingPathComponent("com.example.app"))
+        let app = InstalledAppItem(name: "Example", bundleID: "com.example.app", appURL: bundle,
+                                   appSizeBytes: SystemCleanerManager.calculateSize(at: bundle, logical: true))
+        let scanned = try #require(SystemCleanerManager.addingAppLeftovers(to: [app], in: library).first)
+        #expect(scanned.appSizeBytes == 12_100)
+        #expect(scanned.totalSizeBytes == 13_400)
+        #expect(scanned.leftovers.count == 3)
+    }
+
+    @Test func automaticUninstallIncludesOnlyUnambiguousMatches() {
+        let app = InstalledAppItem(name: "HyperMac", bundleID: "com.example.hypermac",
+                                   appURL: URL(fileURLWithPath: "/Applications/HyperMac.app"), appSizeBytes: 0)
+        let copy = InstalledAppItem(name: "HyperMac", bundleID: app.bundleID,
+                                    appURL: URL(fileURLWithPath: "/Other/HyperMac.app"), appSizeBytes: 0)
+        let sibling = InstalledAppItem(name: "HyperMac Beta", bundleID: "com.example.hypermac.beta",
+                                       appURL: URL(fileURLWithPath: "/Applications/HyperMac Beta.app"), appSizeBytes: 0)
+        #expect(SystemCleanerManager.relatedFileMatch("com.example.hypermac.plist", app: app, otherApps: [sibling],
+                                                      allowsAppName: false) == true)
+        #expect(SystemCleanerManager.relatedFileMatch("HyperMac", app: app, otherApps: [sibling],
+                                                      allowsAppName: true) == false)
+        #expect(SystemCleanerManager.relatedFileMatch("HyperMac", app: app, otherApps: [],
+                                                      allowsAppName: false) == nil)
+        #expect(SystemCleanerManager.relatedFileMatch("HyperMac.Beta.plist", app: app, otherApps: [],
+                                                      allowsAppName: true) == nil)
+        #expect(SystemCleanerManager.relatedFileMatch(sibling.bundleID, app: app, otherApps: [sibling],
+                                                      allowsAppName: true) == nil)
+        #expect(SystemCleanerManager.relatedFileMatch(app.bundleID, app: app, otherApps: [copy],
+                                                      allowsAppName: true) == nil)
+    }
+
+    @Test func finderTrashSummaryHandlesLargeTotalsAndUnknownSizes() throws {
+        let large = try #require(SystemCleanerManager.parseFinderTrashSummary("53\n2,760136769E+9"))
+        #expect(large.count == 53)
+        #expect(large.bytes == 2_760_136_769)
+        let unavailableSize = try #require(SystemCleanerManager.parseFinderTrashSummary("53"))
+        #expect(unavailableSize.count == 53)
+        #expect(unavailableSize.bytes == nil)
+        let empty = try #require(SystemCleanerManager.parseFinderTrashSummary("0\n0.0"))
+        #expect(empty.count == 0)
+        #expect(empty.bytes == 0)
+        #expect(SystemCleanerManager.parseFinderTrashSummary("") == nil)
+    }
+
+    @Test func finderTrashCanBeSelectedWithOnlyAnItemCount() throws {
+        let url = URL(fileURLWithPath: "/example/.Trash", isDirectory: true)
+        let summary = try #require(SystemCleanerManager.parseFinderTrashSummary("86"))
+        let trash = SystemCleanerManager.finderTrashCategory(summary, at: url, isSelected: true)
+        #expect(trash.trashItemCount == 86)
+        #expect(trash.sizeFormatted.isEmpty)
+        #expect(trash.selectableCount == 1)
+        #expect(trash.selectedCount == 1)
+        #expect(trash.children.first?.id == "trash-all")
+        #expect(SystemCleanerManager.finderTrashCategory((0, 0, false), at: url, isSelected: true).selectableCount == 0)
+        #expect(SystemCleanerManager.finderTrashCategory(nil, at: url, isSelected: true).selectableCount == 0)
+    }
+
+    @Test func finderTrashShowsKnownBytesWhenSomeSizesAreMissing() throws {
+        let summary = try #require(SystemCleanerManager.parseFinderTrashSummary("86\n5,33976815E+9\n77"))
+        let url = URL(fileURLWithPath: "/example/.Trash", isDirectory: true)
+        let trash = SystemCleanerManager.finderTrashCategory(summary, at: url, isSelected: false)
+        #expect(trash.trashItemCount == 86)
+        #expect(trash.sizeBytes == 5_339_768_150)
+        #expect(trash.sizeFormatted.hasPrefix("≥ "))
+        #expect(trash.selectableCount == 1)
+        #expect(SystemCleanerManager.parseFinderTrashSummary("86\n5339768150\n86")?.sizeIsPartial == false)
+    }
+
+    @Test @MainActor func cpuDoesNotReplaceTheLastValueWhenTicksHaveNotAdvanced() {
+        let initial = [SystemCoreTicks(user: 20, sys: 10, idle: 70, nice: 0)]
+        let later = [SystemCoreTicks(user: 25, sys: 15, idle: 80, nice: 0)]
+        #expect(SystemMonitorManager.computeCPUDelta(from: initial, to: initial) == nil)
+        #expect(SystemMonitorManager.computeCPUDelta(from: initial, to: later) == 50)
+        #expect(SystemMonitorManager.computeCPUDelta(from: initial, to: []) == nil)
+    }
+}

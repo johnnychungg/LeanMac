@@ -52,7 +52,6 @@
 "Bottom left" = "왼쪽 아래";
 "Bottom right" = "오른쪽 아래";
 "Built-in" = "내장";
-"Caches" = "캐시";
 "Calibrate now" = "지금 보정";
 "Calibration: complete" = "보정: 완료";
 "Calibration: reached 100%%" = "보정: 100%% 도달";
@@ -171,7 +170,6 @@
 "Light" = "라이트";
 "Logic Board" = "로직 보드";
 "Logic Board Hotspot" = "로직 보드 핫스팟";
-"Logs" = "로그";
 "Logs & crash reports" = "로그 및 충돌 보고서";
 "Low battery (20%%)" = "배터리 부족 (20%%)";
 "Mac is running hot" = "Mac이 뜨겁습니다";
@@ -201,7 +199,6 @@
 "No apps found" = "앱을 찾을 수 없습니다";
 "No displays found" = "디스플레이를 찾을 수 없습니다";
 "No files above this size" = "이 크기를 넘는 파일이 없습니다";
-"No related files" = "관련 파일 없음";
 "No third-party startup items." = "서드파티 시작 항목이 없습니다.";
 "Normal" = "보통";
 "Not charging" = "충전 중 아님";
@@ -228,7 +225,6 @@
 "Plug in to avoid deep discharge that wears the battery." = "깊은 방전으로 배터리가 마모되지 않도록 충전기를 연결하세요.";
 "Plugged in" = "전원 연결됨";
 "Pointer Arrow" = "포인터 화살표";
-"Preferences" = "환경설정";
 "Preparing blur…" = "흐림 효과 준비 중…";
 "Press a combination, then click Save. Esc cancels." = "조합을 누른 다음 저장을 클릭하세요. Esc로 취소합니다.";
 "Press a new key combination" = "새 키 조합을 누르세요";
@@ -251,7 +247,7 @@
 "Reinstall" = "다시 설치";
 "Release ⌘ Select" = "⌘를 놓아 선택";
 "Remove %@" = "%@ 제거";
-"Removed %@ app(s), freed %@" = "앱 %@개 제거됨, %@ 확보";
+"Moved %@ app(s) and related files to the Trash (%@)" = "앱 %@개와 관련 파일을 휴지통으로 이동했습니다 (%@)";
 "Required" = "필수";
 "Rescan" = "다시 검색";
 "Restore all defaults" = "모든 기본값 복원";
@@ -374,7 +370,6 @@
 "🎉 Calibration complete! Next schedule in %@ days." = "🎉 보정 완료! 다음 일정은 %@일 후입니다.";
 "Font size" = "글꼴 크기";
 "Temperature" = "온도";
-"Saved State" = "저장된 상태";
 "file" = "파일";
 "Checking..." = "확인 중...";
 "Built-in Retina Display" = "내장 Retina 디스플레이";
@@ -485,10 +480,7 @@
 "Diagnostics" = "진단 정보";
 "Icon only" = "아이콘만";
 "Limit %@ %%" = "한도 %@ %%";
-"Matches app name" = "앱 이름과 일치";
-"Matches bundle identifier" = "번들 식별자와 일치";
 "No readings yet" = "아직 측정값 없음";
-"Open Battery settings" = "배터리 설정 열기";
 "Open macOS Login Items" = "macOS 로그인 항목 열기";
 "Quit this app?" = "이 앱을 종료할까요?";
 "Redact — cover an area" = "영역 가리기";
@@ -496,7 +488,6 @@
 "Screen Recording" = "화면 기록";
 "Some changes could not be applied" = "일부 변경 사항을 적용할 수 없습니다";
 "Unavailable" = "사용 불가";
-"Use macOS charge limit" = "macOS 충전 한도 사용";
 "Remove helper" = "도우미 제거";
 "Could not remove the helper" = "도우미를 제거할 수 없습니다";
 "Remove the charge-control helper?" = "충전 제어 도우미를 제거할까요?";
@@ -504,6 +495,25 @@
 "Could not restore adapter power" = "어댑터 전원을 복구할 수 없습니다";
 "Discharging to %@ %%" = "%@ %%까지 방전 중";
 "Restoring adapter power" = "어댑터 전원 복구 중";
-"Selected %@ %% · Hardware limit %@ %%" = "선택 %@ %% · 하드웨어 한도 %@ %%";
-"macOS manages charging with the limit you choose in System Settings → Battery. That limit applies even when LeanMac is closed." = "macOS가 시스템 설정 → 배터리에서 선택한 한도에 따라 충전을 관리합니다. LeanMac을 종료해도 이 한도가 적용됩니다.";
 "LeanMac uses its helper to manage a 70%%, 80%%, or 90%% limit. Lowering the limit while plugged in uses the battery until it reaches the target. If the Mac cannot hold 70%%, LeanMac drains to 70%% once. The Mac may then charge to its built-in limit." = "LeanMac은 도우미를 사용하여 70%%, 80%% 또는 90%% 한도를 관리합니다. 전원을 연결한 상태에서 한도를 낮추면 목표에 도달할 때까지 배터리를 사용합니다. Mac이 70%%를 유지할 수 없으면 LeanMac이 한 번 70%%까지 방전합니다. 그 후에는 Mac의 내장 한도까지 충전될 수 있습니다.";
+"Newer" = "더 최근";
+"Older" = "더 이전";
+"Trash access unavailable" = "휴지통에 접근할 수 없습니다";
+"One-time discharge to %@ %% · macOS can recharge to %@ %%" = "한 번 %@ %%까지 방전 · macOS에서 %@ %%까지 다시 충전할 수 있음";
+"This is the same limit as System Settings → Battery. It works when LeanMac is closed." = "시스템 설정 → 배터리와 동일한 한도입니다. LeanMac을 종료해도 적용됩니다.";
+"macOS did not apply the charge limit. Check Battery settings." = "macOS가 충전 한도를 적용하지 못했습니다. 배터리 설정을 확인하세요.";
+"Set up charge helper" = "충전 보조 도구 설정";
+"Hold around a level" = "지정한 수준 안팎 유지";
+"Targets %@–%@ %% while awake. macOS takes over during sleep or when LeanMac quits." = "Mac이 깨어 있는 동안 %@–%@ %%를 목표로 유지합니다. 잠자기 중이거나 LeanMac이 종료되면 macOS가 관리합니다.";
+"%@ %% hold paused. macOS is managing charging." = "%@ %% 유지가 일시 중지되었습니다. macOS가 충전을 관리합니다.";
+"Warning" = "경고";
+"Critical" = "위험";
+"Memory proximity" = "메모리 주변";
+"Memory temperature" = "메모리 온도";
+"RAM temperature sensor unavailable." = "RAM 온도 센서를 사용할 수 없습니다.";
+"Memory pressure" = "메모리 압력";
+"The Memory Pressure percentage is estimated as 100%% minus system-wide available memory. The color follows the macOS pressure status." = "메모리 압력 비율은 100%%에서 시스템 전체의 사용 가능한 메모리 비율을 뺀 추정치입니다. 색상은 macOS의 상태를 따릅니다.";
+"Protected app containers are left in place." = "보호된 앱 컨테이너는 그대로 유지됩니다.";
+"Show in Finder" = "Finder에서 보기";
+"Trash emptied" = "휴지통을 비웠습니다";
+"Could not empty Trash" = "휴지통을 비울 수 없습니다";

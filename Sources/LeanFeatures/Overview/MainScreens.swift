@@ -44,13 +44,17 @@ struct OverviewTabView: View {
         .buttonStyle(.plain)
     }
 
-    private func metric(_ title: String, _ value: String, _ level: MonLevel?, thermal: Bool = false) -> some View {
+    private func metric(_ title: String, _ value: String, _ level: MonLevel?, status: String?,
+                        titleHelp: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).foregroundStyle(Pal.ink2)
-            Text(value).font(.headline).monospacedDigit()
-            if value != "–", let level {
-                Text(thermal ? level.temperatureLabel : level.usageLabel)
+            HStack(spacing: 4) {
+                Text(title).foregroundStyle(Pal.ink2)
+                if let titleHelp {
+                    JInfoButton(text: titleHelp).accessibilityLabel(tr("Memory pressure"))
+                }
             }
+            Text(value).font(.headline).monospacedDigit()
+            if let status { Text(status).foregroundStyle(level?.color ?? Pal.ink2) }
         }
         .font(.caption).foregroundStyle(value == "–" ? Pal.ink3 : (level?.color ?? Pal.ink2))
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -69,7 +73,7 @@ struct OverviewTabView: View {
             if batteryManager.hasBattery {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Label(tr("Battery"), systemImage: "battery.75percent")
+                        LeanIconLabel(tr("Battery"), icon: "battery.75percent")
                         Spacer()
                         Text(batteryManager.isPowerCableConnected ? tr("Plugged in") : tr("On battery"))
                     }.font(.caption)
@@ -86,10 +90,12 @@ struct OverviewTabView: View {
                     }
                     ProgressView(value: Double(batteryManager.currentLevel), total: 100).tint(Pal.accent)
                     HStack {
-                        Button(batteryManager.isTopUpActive ? tr("Cancel top-up") : tr("Charge to 100 %")) {
-                            batteryManager.isTopUpActive.toggle()
-                        }.buttonStyle(.borderedProminent).tint(Pal.accent)
-                            .disabled(batteryManager.followsSystemChargeLimit || !batteryManager.isHelperInstalled || !batteryManager.isProtectionEnabled || batteryManager.calibrationState != .idle)
+                        if !batteryManager.followsSystemChargeLimit {
+                            Button(batteryManager.isTopUpActive ? tr("Cancel top-up") : tr("Charge to 100 %")) {
+                                batteryManager.isTopUpActive.toggle()
+                            }.buttonStyle(.borderedProminent).tint(Pal.accent)
+                                .disabled(!batteryManager.isHelperInstalled || !batteryManager.isProtectionEnabled || batteryManager.calibrationState != .idle)
+                        }
                         Spacer()
                         Button(tr("Battery details")) { go(1, sub: 0) }
                     }.controlSize(.small)
@@ -102,7 +108,7 @@ struct OverviewTabView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(tr("Quick actions")).font(.headline)
                 HStack {
-                    Label(tr("Keep awake"), systemImage: "cup.and.saucer")
+                    LeanIconLabel(tr("Keep awake"), icon: "cup.and.saucer")
                     Spacer()
                     if caffeine.isActive { Text(caffeine.remainingFormatted).font(.caption) }
                     Button(caffeine.isActive ? tr("Stop") : tr("Start 30 min")) {
@@ -111,26 +117,35 @@ struct OverviewTabView: View {
                 }
                 JDivider()
                 HStack {
-                    Label(tr("Annotated screenshots"), systemImage: "camera.viewfinder")
+                    LeanIconLabel(tr("Annotated screenshots"), icon: "camera.viewfinder")
                     Spacer()
                     Button(tr("Capture now")) { shots.startCapture() }.disabled(!shots.isScreenshotEnabled)
                 }
             }.controlSize(.small).jCard()
 
-            linkCard({ go(1, sub: 2) }) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(tr("Monitor")).font(.headline)
+            VStack(alignment: .leading, spacing: 6) {
+                Button { go(1, sub: 2) } label: {
                     HStack {
-                        metric("CPU", monitor.cpuSampleAvailable ? pct(monitor.cpuUsagePercent) : "–", MonLevel.percent(monitor.cpuUsagePercent))
-                        metric("RAM", monitor.memoryStats == nil ? "–" : pct(monitor.ramUsagePercent), MonLevel.pressure(monitor.memoryPressure, usedPercent: monitor.ramUsagePercent))
-                        metric(tr("Temperature"), temp(thermalManager.displayTemp), MonLevel.temp(thermalManager.displayTemp), thermal: true)
+                        Text(tr("Monitor")).font(.headline)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .medium)).foregroundStyle(Pal.ink3)
                     }
+                    .contentShape(Rectangle())
                 }
-            }.onAppear { monitor.beginPreview() }.onDisappear { monitor.endPreview() }
+                .buttonStyle(.plain)
+                HStack(alignment: .top) {
+                    let cpuLevel = monitor.cpuSampleAvailable ? MonLevel.percent(monitor.cpuUsagePercent) : nil
+                    let temperatureLevel = thermalManager.displayTemp > 0 ? MonLevel.temp(thermalManager.displayTemp) : nil
+                    metric("CPU", monitor.cpuSampleAvailable ? pct(monitor.cpuUsagePercent) : "–", cpuLevel, status: cpuLevel?.usageLabel)
+                    metric("RAM", monitor.memoryPressurePercentLabel ?? "–", MonLevel.pressure(monitor.memoryPressure),
+                           status: monitor.memoryPressure?.displayLabel, titleHelp: MemoryPressure.percentageHelp)
+                    metric(tr("Temperature"), temp(thermalManager.displayTemp), temperatureLevel, status: temperatureLevel?.temperatureLabel)
+                }
+            }.jCard().onAppear { monitor.beginPreview() }.onDisappear { monitor.endPreview() }
 
             if !displayManager.monitors.isEmpty {
                 linkCard({ go(1, sub: 1) }) {
-                    Label(tr("Displays"), systemImage: "display")
+                    LeanIconLabel(tr("Displays"), icon: "display")
                     Spacer()
                     Text("\(displayManager.monitors.count)").monospacedDigit()
                 }
@@ -221,7 +236,7 @@ struct ToolsTabView: View {
                     .padding(.vertical, 8)
                 if shots.isScreenshotEnabled {
                     Button { shots.startCapture() } label: {
-                        HStack(spacing: 6) { Image(systemName: "camera.viewfinder"); Text(tr("Capture now")) }
+                        HStack(spacing: 6) { LeanIcon("camera.viewfinder", size: 16); Text(tr("Capture now")) }
                     }
                     .buttonStyle(JButtonStyle(kind: .ghost))
                 }
@@ -273,7 +288,7 @@ struct SettingsView: View {
     private func destination(_ title: String, icon: String, detail target: Detail) -> some View {
         Button { detail = target } label: {
             HStack {
-                Label(title, systemImage: icon)
+                LeanIconLabel(title, icon: icon)
                 Spacer()
                 Image(systemName: "chevron.right").foregroundStyle(Pal.ink3)
             }.padding(.vertical, 8).contentShape(Rectangle())

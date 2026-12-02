@@ -19,6 +19,11 @@ public class ThermalManager: ObservableObject {
 
     // Detailed Sensor Breakdown
     @Published public var detailedSensors: [SensorReading] = []
+    var memoryTemperature: Double? {
+        let readings = detailedSensors.filter { $0.category == "RAM" }
+        guard !readings.isEmpty else { return nil }
+        return readings.reduce(0) { $0 + $1.temp } / Double(readings.count)
+    }
     @Published public var isDetailExpanded: Bool = false
 
     // UI View State (Stored here to prevent CommandLineTools SwiftUIMacros @State crash)
@@ -220,7 +225,7 @@ public class ThermalManager: ObservableObject {
         if nand <= 0 && smc.nand > 0 { nand = smc.nand }
         if hot <= 0 && smc.hotspot > 0 { hot = smc.hotspot }
 
-        sensors = smc.cpu + smc.gpu + sensors
+        sensors = smc.cpu + smc.gpu + smc.memory + sensors
         let newCpu = cpu > 0 ? smooth(self.cpuAvgTemp, cpu) : 0
         let newPeak = peak > 0 ? smooth(self.cpuPeakTemp, peak) : 0
         let newGpu = gpu > 0 ? smooth(self.gpuAvgTemp, gpu) : 0

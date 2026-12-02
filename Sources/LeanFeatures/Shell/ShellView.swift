@@ -85,7 +85,7 @@ struct HeaderBar: View {
             Spacer(minLength: 4)
 
             Button { withAnimation(.easeOut(duration: 0.15)) { ui.openPermissionDetails = false; ui.settingsOpen.toggle() } } label: {
-                Label(tr("Settings"), systemImage: "slider.horizontal.3")
+                LeanIconLabel(tr("Settings"), icon: "slider.horizontal.3")
                     .font(.system(size: 12)).foregroundStyle(ui.settingsOpen ? Pal.accent : Pal.ink2)
             }
             .buttonStyle(.plain)
@@ -112,7 +112,7 @@ struct BottomTabBar: View {
                 ForEach(items.indices, id: \.self) { i in
                     Button { selected = i } label: {
                         VStack(spacing: 2) {
-                            Image(systemName: items[i].0).font(.system(size: 17))
+                            LeanIcon(items[i].0, size: 17)
                             Text(items[i].1).font(.system(size: 11)).lineLimit(1)
                         }
                         .foregroundStyle(selected == i ? Pal.accent : Pal.ink2)

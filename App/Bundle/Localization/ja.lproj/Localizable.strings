@@ -52,7 +52,6 @@
 "Bottom left" = "左下";
 "Bottom right" = "右下";
 "Built-in" = "内蔵";
-"Caches" = "キャッシュ";
 "Calibrate now" = "今すぐキャリブレーション";
 "Calibration: complete" = "キャリブレーション：完了";
 "Calibration: reached 100%%" = "キャリブレーション：100%%に到達";
@@ -171,7 +170,6 @@
 "Light" = "ライト";
 "Logic Board" = "ロジックボード";
 "Logic Board Hotspot" = "ロジックボードのホットスポット";
-"Logs" = "ログ";
 "Logs & crash reports" = "ログとクラッシュレポート";
 "Low battery (20%%)" = "バッテリー残量低下 (20%%)";
 "Mac is running hot" = "Mac が高温になっています";
@@ -201,7 +199,6 @@
 "No apps found" = "アプリが見つかりません";
 "No displays found" = "ディスプレイが見つかりません";
 "No files above this size" = "このサイズを超えるファイルはありません";
-"No related files" = "関連ファイルなし";
 "No third-party startup items." = "サードパーティのスタートアップ項目はありません。";
 "Normal" = "通常";
 "Not charging" = "充電していません";
@@ -228,7 +225,6 @@
 "Plug in to avoid deep discharge that wears the battery." = "深放電によるバッテリーの劣化を防ぐため、充電器を接続してください。";
 "Plugged in" = "電源接続中";
 "Pointer Arrow" = "ポインタ矢印";
-"Preferences" = "環境設定";
 "Preparing blur…" = "ぼかしを準備中…";
 "Press a combination, then click Save. Esc cancels." = "組み合わせを押してから「保存」をクリックします。Esc でキャンセル。";
 "Press a new key combination" = "新しいキーの組み合わせを押してください";
@@ -251,7 +247,7 @@
 "Reinstall" = "再インストール";
 "Release ⌘ Select" = "⌘ を離して選択";
 "Remove %@" = "%@ を削除";
-"Removed %@ app(s), freed %@" = "%@ 個のアプリを削除し、%@ を解放しました";
+"Moved %@ app(s) and related files to the Trash (%@)" = "%@ 個のアプリと関連ファイルをゴミ箱に移動しました（%@）";
 "Required" = "必須";
 "Rescan" = "再スキャン";
 "Restore all defaults" = "すべて初期設定に戻す";
@@ -374,7 +370,6 @@
 "🎉 Calibration complete! Next schedule in %@ days." = "🎉 キャリブレーション完了！次回は %@ 日後です。";
 "Font size" = "フォントサイズ";
 "Temperature" = "温度";
-"Saved State" = "保存された状態";
 "file" = "ファイル";
 "Checking..." = "確認中...";
 "Built-in Retina Display" = "内蔵 Retina ディスプレイ";
@@ -485,10 +480,7 @@
 "Diagnostics" = "診断情報";
 "Icon only" = "アイコンのみ";
 "Limit %@ %%" = "上限 %@ %%";
-"Matches app name" = "アプリ名と一致";
-"Matches bundle identifier" = "バンドル識別子と一致";
 "No readings yet" = "測定値はまだありません";
-"Open Battery settings" = "バッテリー設定を開く";
 "Open macOS Login Items" = "macOSのログイン項目を開く";
 "Quit this app?" = "このアプリを終了しますか？";
 "Redact — cover an area" = "領域を塗りつぶして隠す";
@@ -496,7 +488,6 @@
 "Screen Recording" = "画面収録";
 "Some changes could not be applied" = "一部の変更を適用できませんでした";
 "Unavailable" = "利用不可";
-"Use macOS charge limit" = "macOSの充電上限を使う";
 "Remove helper" = "ヘルパーを削除";
 "Could not remove the helper" = "ヘルパーを削除できませんでした";
 "Remove the charge-control helper?" = "充電制御ヘルパーを削除しますか？";
@@ -504,6 +495,25 @@
 "Could not restore adapter power" = "アダプタの電源を復元できませんでした";
 "Discharging to %@ %%" = "%@ %%まで放電中";
 "Restoring adapter power" = "アダプタの電源を復元中";
-"Selected %@ %% · Hardware limit %@ %%" = "選択 %@ %% · ハードウェア上限 %@ %%";
-"macOS manages charging with the limit you choose in System Settings → Battery. That limit applies even when LeanMac is closed." = "macOS が「システム設定」→「バッテリー」で選んだ上限に従って充電を管理します。LeanMac を終了しても上限は適用されます。";
 "LeanMac uses its helper to manage a 70%%, 80%%, or 90%% limit. Lowering the limit while plugged in uses the battery until it reaches the target. If the Mac cannot hold 70%%, LeanMac drains to 70%% once. The Mac may then charge to its built-in limit." = "LeanMac はヘルパーを使って 70%%、80%%、90%% の充電上限を管理します。電源接続中に上限を下げると、目標に達するまでバッテリーを使用します。Mac が 70%% を維持できない場合、LeanMac は一度だけ 70%% まで放電します。その後、Mac は内蔵の充電上限まで充電することがあります。";
+"Newer" = "新しい履歴";
+"Older" = "古い履歴";
+"Trash access unavailable" = "ゴミ箱にアクセスできません";
+"One-time discharge to %@ %% · macOS can recharge to %@ %%" = "一度だけ %@ %% まで放電 · macOS は %@ %% まで再充電する場合があります";
+"This is the same limit as System Settings → Battery. It works when LeanMac is closed." = "「システム設定」→「バッテリー」と同じ上限です。LeanMac を終了しても有効です。";
+"macOS did not apply the charge limit. Check Battery settings." = "macOS が充電上限を適用できませんでした。「バッテリー」の設定を確認してください。";
+"Set up charge helper" = "充電ヘルパーを設定";
+"Hold around a level" = "指定した残量の前後を維持";
+"Targets %@–%@ %% while awake. macOS takes over during sleep or when LeanMac quits." = "Mac が起きている間は %@–%@ %% を目標にします。スリープ中や LeanMac の終了後は macOS が管理します。";
+"%@ %% hold paused. macOS is managing charging." = "%@ %% の維持を一時停止しました。macOS が充電を管理しています。";
+"Warning" = "警告";
+"Critical" = "危険";
+"Memory proximity" = "メモリ近傍";
+"Memory temperature" = "メモリ温度";
+"RAM temperature sensor unavailable." = "RAM 温度センサーを利用できません。";
+"Memory pressure" = "メモリプレッシャー";
+"The Memory Pressure percentage is estimated as 100%% minus system-wide available memory. The color follows the macOS pressure status." = "メモリプレッシャーの割合は、100%% からシステム全体で利用可能なメモリの割合を引いた推定値です。色は macOS のプレッシャー状態を示します。";
+"Protected app containers are left in place." = "保護されたアプリのコンテナはそのまま残ります。";
+"Show in Finder" = "Finderで表示";
+"Trash emptied" = "ゴミ箱を空にしました";
+"Could not empty Trash" = "ゴミ箱を空にできませんでした";

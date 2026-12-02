@@ -22,8 +22,7 @@ public struct FinderCutToastView: View {
                     .fill(iconColor.opacity(0.18))
                     .frame(width: 28, height: 28)
 
-                Image(systemName: icon)
-                    .font(.system(size: FS.title, weight: .semibold))
+                LeanIcon(icon, size: FS.title)
                     .foregroundStyle(iconColor)
             }
 

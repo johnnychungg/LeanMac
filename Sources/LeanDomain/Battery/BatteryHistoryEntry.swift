@@ -18,6 +18,11 @@ public struct BatteryHistoryEntry: Codable, Equatable, Identifiable, Sendable {
             self.adapterWatts = adapterWatts
             self.failed = failed
         }
+
+        public func hasSameChargeState(as other: Self) -> Bool {
+            limit == other.limit && pluggedIn == other.pluggedIn &&
+                (pluggedIn && charging) == (other.pluggedIn && other.charging) && failed == other.failed
+        }
     }
 
     public var id: Date { date }
@@ -31,6 +36,12 @@ public struct BatteryHistoryEntry: Codable, Equatable, Identifiable, Sendable {
 
     public static func retain(_ entries: [Self], now: Date) -> [Self] {
         let cutoff = now.addingTimeInterval(-7 * 24 * 60 * 60)
-        return Array(entries.lazy.filter { $0.date >= cutoff }.suffix(120))
+        var changes: [Self] = []
+        for entry in entries where entry.date >= cutoff {
+            if changes.last?.status.hasSameChargeState(as: entry.status) != true {
+                changes.append(entry)
+            }
+        }
+        return Array(changes.suffix(120))
     }
 }

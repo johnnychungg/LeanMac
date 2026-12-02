@@ -94,8 +94,7 @@ public struct ScreenshotOverlayView: View {
 
     private func initialHintBar(in geo: GeometryProxy) -> some View {
         HStack(spacing: 8) {
-            Image(systemName: "viewfinder")
-                .font(.system(size: FS.body, weight: .semibold))
+            LeanIcon("viewfinder", size: FS.body)
                 .foregroundStyle(Color.accentColor)
             if NSScreen.screens.count > 1 {
                 Text(tr("Drag area • Hold Space to move • ⇥ Switch screen • ⎋ Cancel"))
@@ -658,8 +657,7 @@ public struct ScreenshotOverlayView: View {
             Button {
                 manager.clearAllStrokes()
             } label: {
-                Image(systemName: "trash")
-                    .font(.system(size: FS.caption))
+                LeanIcon("trash", size: FS.caption)
                     .foregroundStyle(Color.red.opacity(0.9))
                     .frame(width: 28, height: 28)
             }
@@ -674,8 +672,7 @@ public struct ScreenshotOverlayView: View {
         return Button {
             manager.selectTool(tool)
         } label: {
-            Image(systemName: icon)
-                .font(.system(size: FS.body, weight: isSelected ? .semibold : .medium))
+            LeanIcon(icon, size: FS.body)
                 .foregroundStyle(isSelected ? Color.white : Color.white.opacity(0.75))
                 .frame(width: 28, height: 28)
                 .background(
@@ -727,8 +724,7 @@ public struct ScreenshotOverlayView: View {
                 manager.copyToClipboard()
             } label: {
                 HStack(spacing: 4) {
-                    Image(systemName: "doc.on.doc.fill")
-                        .font(.system(size: FS.caption))
+                    LeanIcon("doc.on.doc.fill", size: FS.caption)
                     Text(tr("Copy (⌘C)"))
                         .font(.system(size: FS.caption, weight: .semibold))
                 }
@@ -749,8 +745,7 @@ public struct ScreenshotOverlayView: View {
                 manager.saveToDownloads()
             } label: {
                 HStack(spacing: 4) {
-                    Image(systemName: "arrow.down.to.line.compact")
-                        .font(.system(size: FS.caption))
+                    LeanIcon("arrow.down.to.line.compact", size: FS.caption)
                     Text(tr("Save (⌘S)"))
                         .font(.system(size: FS.caption, weight: .semibold))
                 }

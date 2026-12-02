@@ -55,7 +55,6 @@
 "Bottom left" = "Góc dưới trái";
 "Bottom right" = "Góc dưới phải";
 "Built-in" = "Màn hình chính";
-"Caches" = "Bộ nhớ đệm";
 "Calibrate now" = "Hiệu chuẩn ngay";
 "Calibration: complete" = "Hiệu chuẩn pin: hoàn tất";
 "Calibration: reached 100%%" = "Hiệu chuẩn pin: đã đầy 100%%";
@@ -174,7 +173,6 @@
 "Light" = "Sáng";
 "Logic Board" = "Bo mạch";
 "Logic Board Hotspot" = "Hotspot Bo mạch";
-"Logs" = "Nhật ký";
 "Logs & crash reports" = "Nhật ký & báo cáo lỗi";
 "Low battery (20%%)" = "Pin yếu (20%%)";
 "Mac is running hot" = "Máy đang nóng";
@@ -204,7 +202,6 @@
 "No apps found" = "Không có app nào";
 "No displays found" = "Chưa thấy màn hình nào";
 "No files above this size" = "Không có tệp nào lớn hơn mức này";
-"No related files" = "Không có tệp liên quan";
 "No third-party startup items." = "Không có mục khởi động của bên thứ ba.";
 "Normal" = "Bình thường";
 "Not charging" = "Không nạp thêm";
@@ -231,7 +228,6 @@
 "Plug in to avoid deep discharge that wears the battery." = "Hãy cắm sạc để tránh xả sâu làm chai pin.";
 "Plugged in" = "Đã cắm sạc";
 "Pointer Arrow" = "Mũi tên chỉ hướng";
-"Preferences" = "Cài đặt";
 "Preparing blur…" = "Đang chuẩn bị làm mờ…";
 "Press a combination, then click Save. Esc cancels." = "Nhấn tổ hợp rồi bấm Lưu. Esc để hủy.";
 "Press a new key combination" = "Nhấn tổ hợp phím mới";
@@ -254,7 +250,7 @@
 "Reinstall" = "Cài lại";
 "Release ⌘ Select" = "Thả ⌘ Chọn";
 "Remove %@" = "Xóa %1$@";
-"Removed %@ app(s), freed %@" = "Đã gỡ %1$@ app, giải phóng %2$@";
+"Moved %@ app(s) and related files to the Trash (%@)" = "Đã chuyển %@ ứng dụng và tệp liên quan vào Thùng rác (%@)";
 "Required" = "Bắt buộc";
 "Rescan" = "Quét lại";
 "Restore all defaults" = "Khôi phục tất cả";
@@ -377,7 +373,6 @@
 "🎉 Calibration complete! Next schedule in %@ days." = "🎉 Hiệu chuẩn hoàn tất! Lịch tiếp theo sau %1$@ ngày.";
 "Font size" = "Cỡ chữ";
 "Temperature" = "Nhiệt độ";
-"Saved State" = "Trạng thái lưu (Saved State)";
 "file" = "tệp";
 "Checking..." = "Đang kiểm tra...";
 "Built-in Retina Display" = "Màn hình Retina tích hợp";
@@ -488,10 +483,7 @@
 "Diagnostics" = "Chẩn đoán";
 "Icon only" = "Chỉ biểu tượng";
 "Limit %@ %%" = "Giới hạn %@ %%";
-"Matches app name" = "Khớp tên ứng dụng";
-"Matches bundle identifier" = "Khớp mã định danh ứng dụng";
 "No readings yet" = "Chưa có số liệu";
-"Open Battery settings" = "Mở cài đặt Pin";
 "Open macOS Login Items" = "Mở Mục đăng nhập của macOS";
 "Quit this app?" = "Thoát ứng dụng này?";
 "Redact — cover an area" = "Che kín vùng ảnh";
@@ -499,7 +491,6 @@
 "Screen Recording" = "Ghi màn hình";
 "Some changes could not be applied" = "Một số thay đổi chưa áp dụng được";
 "Unavailable" = "Không khả dụng";
-"Use macOS charge limit" = "Dùng giới hạn sạc của macOS";
 "Remove helper" = "Gỡ helper";
 "Could not remove the helper" = "Không gỡ được helper";
 "Remove the charge-control helper?" = "Gỡ helper điều khiển sạc?";
@@ -507,6 +498,25 @@
 "Could not restore adapter power" = "Không khôi phục được nguồn sạc";
 "Discharging to %@ %%" = "Đang xả pin về %@ %%";
 "Restoring adapter power" = "Đang khôi phục nguồn sạc";
-"Selected %@ %% · Hardware limit %@ %%" = "Đã chọn %@ %% · Giới hạn phần cứng %@ %%";
-"macOS manages charging with the limit you choose in System Settings → Battery. That limit applies even when LeanMac is closed." = "macOS quản lý việc sạc theo mức anh chọn trong Cài đặt hệ thống → Pin. Giới hạn vẫn có hiệu lực khi LeanMac đã đóng.";
 "LeanMac uses its helper to manage a 70%%, 80%%, or 90%% limit. Lowering the limit while plugged in uses the battery until it reaches the target. If the Mac cannot hold 70%%, LeanMac drains to 70%% once. The Mac may then charge to its built-in limit." = "LeanMac dùng trình hỗ trợ để quản lý giới hạn 70%%, 80%% hoặc 90%%. Khi hạ giới hạn mà vẫn cắm sạc, máy dùng pin đến khi đạt mức đã chọn. Nếu máy không giữ được mức 70%%, LeanMac sẽ xả về 70%% một lần. Sau đó máy có thể sạc đến giới hạn tích hợp.";
+"Newer" = "Mới hơn";
+"Older" = "Cũ hơn";
+"Trash access unavailable" = "Không đọc được Thùng rác";
+"One-time discharge to %@ %% · macOS can recharge to %@ %%" = "Xả một lần về %@ %% · macOS có thể sạc lại đến %@ %%";
+"This is the same limit as System Settings → Battery. It works when LeanMac is closed." = "Đây là cùng giới hạn với Cài đặt hệ thống → Pin. Giới hạn vẫn hoạt động khi LeanMac đã đóng.";
+"macOS did not apply the charge limit. Check Battery settings." = "macOS chưa áp dụng giới hạn sạc. Hãy kiểm tra cài đặt Pin.";
+"Set up charge helper" = "Thiết lập trình hỗ trợ sạc";
+"Hold around a level" = "Giữ pin quanh một mức";
+"Targets %@–%@ %% while awake. macOS takes over during sleep or when LeanMac quits." = "Giữ pin trong khoảng %@–%@ %% khi máy thức. macOS tiếp quản khi máy ngủ hoặc LeanMac thoát.";
+"%@ %% hold paused. macOS is managing charging." = "Đã tạm dừng giữ pin quanh %@ %%. macOS đang quản lý sạc.";
+"Warning" = "Cảnh báo";
+"Critical" = "Nghiêm trọng";
+"Memory proximity" = "Gần bộ nhớ";
+"Memory temperature" = "Nhiệt độ bộ nhớ";
+"RAM temperature sensor unavailable." = "Không đọc được cảm biến nhiệt độ RAM.";
+"Memory pressure" = "Áp lực bộ nhớ";
+"The Memory Pressure percentage is estimated as 100%% minus system-wide available memory. The color follows the macOS pressure status." = "Tỷ lệ Pressure được ước tính bằng 100%% trừ tỷ lệ bộ nhớ khả dụng của toàn hệ thống. Màu theo trạng thái áp lực bộ nhớ của macOS.";
+"Protected app containers are left in place." = "Các thư mục dữ liệu ứng dụng được macOS bảo vệ sẽ được giữ lại.";
+"Show in Finder" = "Hiện trong Finder";
+"Trash emptied" = "Đã dọn sạch Thùng rác";
+"Could not empty Trash" = "Không thể dọn sạch Thùng rác";

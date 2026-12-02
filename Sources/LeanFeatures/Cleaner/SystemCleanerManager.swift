@@ -28,8 +28,20 @@ public struct JunkCategoryItem: Identifiable, Equatable, Sendable {
     public let icon: String
     public var sizeBytes: Int64
     public var children: [JunkItem]
+    var trashItemCount: Int? = nil
+    var trashAccessUnavailable = false
+    var trashSizeUnavailable = false
+    var trashSizeIsPartial = false
 
-    public var sizeFormatted: String { SystemCleanerManager.formatBytes(sizeBytes) }
+    public var sizeFormatted: String {
+        if trashAccessUnavailable { return "–" }
+        if trashSizeUnavailable { return "" }
+        if trashItemCount != nil {
+            let size = ByteCountFormatter.string(fromByteCount: sizeBytes, countStyle: .file)
+            return trashSizeIsPartial ? "≥ \(size)" : size
+        }
+        return SystemCleanerManager.formatBytes(sizeBytes)
+    }
     public var selectableCount: Int { children.filter { !$0.isLocked }.count }
     public var selectedCount: Int { children.filter { $0.isSelected && !$0.isLocked }.count }
     public var selectedBytes: Int64 { children.filter { $0.isSelected && !$0.isLocked }.reduce(0) { $0 + $1.sizeBytes } }
@@ -45,22 +57,9 @@ public struct JunkCategoryItem: Identifiable, Equatable, Sendable {
     }
 }
 
-public struct LeftoverFileItem: Identifiable, Equatable, Sendable {
-    public let id: UUID = UUID()
-    public let categoryName: String
+public struct LeftoverFileItem: Equatable, Sendable {
     public let url: URL
     public let sizeBytes: Int64
-    public let matchesBundleID: Bool
-    public var isSelected: Bool
-
-    public var sizeFormatted: String { SystemCleanerManager.formatBytes(sizeBytes) }
-
-    /// The category is already translated when the item is created.
-    public var localizedCategoryName: String { categoryName }
-
-    public static func == (lhs: LeftoverFileItem, rhs: LeftoverFileItem) -> Bool {
-        lhs.id == rhs.id && lhs.isSelected == rhs.isSelected && lhs.sizeBytes == rhs.sizeBytes
-    }
 }
 
 public struct InstalledAppItem: Identifiable, Equatable, Sendable {
@@ -70,17 +69,13 @@ public struct InstalledAppItem: Identifiable, Equatable, Sendable {
     public let appURL: URL
     public var appSizeBytes: Int64
     public var leftovers: [LeftoverFileItem] = []
-    public var isInspectingLeftovers: Bool = false
-    public var leftoversLoaded: Bool = false
 
-    public var leftoverBytes: Int64 { leftovers.filter { $0.isSelected }.reduce(0) { $0 + $1.sizeBytes } }
+    public var leftoverBytes: Int64 { leftovers.reduce(0) { $0 + $1.sizeBytes } }
     public var totalSizeBytes: Int64 { appSizeBytes + leftoverBytes }
-    public var totalSizeFormatted: String { SystemCleanerManager.formatBytes(totalSizeBytes) }
-    public var appSizeFormatted: String { SystemCleanerManager.formatBytes(appSizeBytes) }
+    public var totalSizeFormatted: String { SystemCleanerManager.formatUninstallSize(totalSizeBytes) }
 
     public static func == (lhs: InstalledAppItem, rhs: InstalledAppItem) -> Bool {
         lhs.id == rhs.id && lhs.appSizeBytes == rhs.appSizeBytes && lhs.leftovers == rhs.leftovers
-            && lhs.isInspectingLeftovers == rhs.isInspectingLeftovers
     }
 }
 
@@ -136,6 +131,7 @@ public class SystemCleanerManager: ObservableObject {
     @Published public var selectedAppIDs: Set<String> = []
     @Published public var isUninstalling: Bool = false
     @Published public var uninstallMessage: String? = nil
+    @Published private(set) var uninstallFailedURLs: [URL] = []
 
     // 3. Large files
     @Published public var largeFiles: [LargeFileItem] = []
@@ -147,9 +143,12 @@ public class SystemCleanerManager: ObservableObject {
     @Published public var largeFileMessage: String? = nil
 
     public var totalJunkBytes: Int64 { junkCategories.reduce(0) { $0 + $1.sizeBytes } }
+    var totalJunkSizeIsPartial: Bool {
+        junkCategories.contains { $0.trashSizeIsPartial || $0.trashSizeUnavailable || $0.trashAccessUnavailable }
+    }
     public var selectedJunkBytes: Int64 { junkCategories.reduce(0) { $0 + $1.selectedBytes } }
-    var includesEntireTrash: Bool {
-        junkCategories.contains { $0.children.contains { $0.id == "trash-all" && $0.isSelected } }
+    var selectedEntireTrash: JunkCategoryItem? {
+        junkCategories.first { $0.children.contains { $0.id == "trash-all" && $0.isSelected } }
     }
 
     public var selectedJunkCount: Int { junkCategories.reduce(0) { $0 + $1.selectedCount } }
@@ -158,7 +157,7 @@ public class SystemCleanerManager: ObservableObject {
         let q = appSearchQuery.trimmingCharacters(in: .whitespaces).lowercased()
         var list = q.isEmpty ? installedApps : installedApps.filter { $0.name.lowercased().contains(q) || $0.bundleID.lowercased().contains(q) }
         switch appSort {
-        case .size: list.sort { $0.appSizeBytes > $1.appSizeBytes }
+        case .size: list.sort { $0.totalSizeBytes > $1.totalSizeBytes }
         case .name: list.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         }
         return list
@@ -195,8 +194,12 @@ public class SystemCleanerManager: ObservableObject {
         return "\(bytes) B"
     }
 
-    /// Allocated size (like `du`), walked with fts inside the process, without spawning `du`.
-    nonisolated private static func directorySize(at path: String) -> Int64 {
+    nonisolated static func formatUninstallSize(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    }
+
+    /// Walks with fts inside the process. Uninstall shows file sizes, while junk scans estimate occupied space.
+    nonisolated private static func directorySize(at path: String, logical: Bool) -> Int64 {
         guard let cpath = strdup(path) else { return 0 }
         defer { free(cpath) }
         var argv: [UnsafeMutablePointer<CChar>?] = [cpath, nil]
@@ -205,7 +208,11 @@ public class SystemCleanerManager: ObservableObject {
         var total: Int64 = 0
         while let entry = fts_read(fts) {
             switch Int32(entry.pointee.fts_info) {
-            case FTS_F, FTS_SL, FTS_SLNONE, FTS_D, FTS_DEFAULT:
+            case FTS_F, FTS_SL, FTS_SLNONE, FTS_DEFAULT:
+                if let st = entry.pointee.fts_statp {
+                    total += logical ? Int64(st.pointee.st_size) : Int64(st.pointee.st_blocks) * 512
+                }
+            case FTS_D where !logical:
                 if let st = entry.pointee.fts_statp { total += Int64(st.pointee.st_blocks) * 512 }
             default:
                 break
@@ -214,13 +221,13 @@ public class SystemCleanerManager: ObservableObject {
         return total
     }
 
-    nonisolated private static func calculateSize(at url: URL) -> Int64 {
+    nonisolated static func calculateSize(at url: URL, logical: Bool = false) -> Int64 {
         var isDir: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) else { return 0 }
         if !isDir.boolValue {
             return (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int64) ?? 0
         }
-        return directorySize(at: url.path)
+        return directorySize(at: url.path, logical: logical)
     }
 
     private func confirm(_ title: String, _ message: String, button: String) -> Bool {
@@ -276,25 +283,60 @@ public class SystemCleanerManager: ObservableObject {
 
     // MARK: - SECTION 1: JUNK CLEANING
 
-    nonisolated private static func getTrashSizeKB() -> Int64 {
+    typealias FinderTrashSummary = (count: Int, bytes: Int64?, sizeIsPartial: Bool)
+
+    nonisolated static func parseFinderTrashSummary(_ output: String) -> FinderTrashSummary? {
+        let fields = output.split(whereSeparator: \.isNewline)
+        guard let countField = fields.first, let count = Int(countField), count >= 0 else { return nil }
+        if count == 0 { return (0, 0, false) }
+        let bytes = fields.dropFirst().first
+            .flatMap { Double($0.replacingOccurrences(of: ",", with: ".")) }
+            .flatMap { $0 >= 0 ? Int64(exactly: $0.rounded(.towardZero)) : nil }
+        let sizedCount = fields.dropFirst(2).first.flatMap { Int($0) }
+        return (count, bytes, sizedCount.map { $0 != count } ?? false)
+    }
+
+    nonisolated static func finderTrashCategory(_ summary: FinderTrashSummary?, at url: URL,
+                                               isSelected: Bool) -> JunkCategoryItem {
+        var category = JunkCategoryItem(id: "trash", icon: icon(for: "trash"), sizeBytes: summary?.bytes ?? 0, children: [])
+        guard let summary else {
+            category.trashAccessUnavailable = true
+            return category
+        }
+        category.trashItemCount = summary.count
+        category.trashSizeUnavailable = summary.bytes == nil
+        category.trashSizeIsPartial = summary.sizeIsPartial
+        if summary.count > 0 {
+            category.children = [JunkItem(id: "trash-all", name: tr("Entire Trash"), url: url,
+                                          sizeBytes: category.sizeBytes, isSelected: isSelected, lockReason: nil)]
+        }
+        return category
+    }
+
+    nonisolated private static func getFinderTrashSummary() -> FinderTrashSummary? {
         let script = """
         tell application "Finder"
+            set itemCount to count items of trash
             set totalSize to 0.0
+            set sizedCount to 0
             try
                 set sList to size of every item of trash
                 repeat with s in sList
                     if contents of s is not missing value then
                         set totalSize to totalSize + (contents of s as real)
+                        set sizedCount to sizedCount + 1
                     end if
                 end repeat
+            on error
+                -- Keep any sizes Finder supplied before the error.
             end try
-            return ((round totalSize) div 1024) as string
+            if sizedCount is 0 then return (itemCount as text)
+            return (itemCount as text) & linefeed & (totalSize as text) & linefeed & (sizedCount as text)
         end tell
         """
         let result = Shell.runner.execute("/usr/bin/osascript", arguments: ["-e", script], timeout: 30)
-        if result.exitCode == 0,
-           let kb = Int64(result.output.trimmingCharacters(in: .whitespacesAndNewlines)) { return max(0, kb) }
-        return 0
+        guard result.exitCode == 0 else { return nil }
+        return parseFinderTrashSummary(result.output)
     }
 
     nonisolated private static func emptyTrashViaFinder() -> Bool {
@@ -361,19 +403,14 @@ public class SystemCleanerManager: ObservableObject {
             ]
             var result: [JunkCategoryItem] = []
             for (id, dir) in dirs {
-                var children = Self.scanChildren(of: dir, categoryID: id, running: running, previous: previous)
-                if id == "trash" {
-                    if children.isEmpty {
-                        // Cannot be listed (permission) → ask Finder for the total size and clean with "Empty Trash"
-                        let kb = Self.getTrashSizeKB()
-                        if kb > 0 {
-                            children = [JunkItem(id: "trash-all", name: tr("Entire Trash"), url: dir,
-                                                 sizeBytes: kb * 1024, isSelected: previous.contains("trash-all"), lockReason: nil)]
-                        }
-                    }
+                let children = Self.scanChildren(of: dir, categoryID: id, running: running, previous: previous)
+                if id == "trash" && children.isEmpty {
+                    result.append(Self.finderTrashCategory(Self.getFinderTrashSummary(), at: dir,
+                                                           isSelected: previous.contains("trash-all")))
+                } else {
+                    result.append(JunkCategoryItem(id: id, icon: Self.icon(for: id),
+                                                   sizeBytes: children.reduce(0) { $0 + $1.sizeBytes }, children: children))
                 }
-                result.append(JunkCategoryItem(id: id, icon: Self.icon(for: id),
-                                               sizeBytes: children.reduce(0) { $0 + $1.sizeBytes }, children: children))
             }
             DispatchQueue.main.async {
                 self.junkCategories = result
@@ -408,9 +445,15 @@ public class SystemCleanerManager: ObservableObject {
         guard !selected.isEmpty else { return }
         let total = selected.reduce(0) { $0 + $1.item.sizeBytes }
 
-        let preview = selected.prefix(10).map { "• \($0.item.name) (\($0.item.sizeFormatted))" }.joined(separator: "\n")
+        let trash = selectedEntireTrash
+        let preview = selected.prefix(10).map { entry in
+            if let trash {
+                return trash.trashSizeUnavailable ? "• \(entry.item.name)" : "• \(entry.item.name) (\(trash.sizeFormatted))"
+            }
+            return "• \(entry.item.name) (\(entry.item.sizeFormatted))"
+        }.joined(separator: "\n")
         let more = selected.count > 10 ? "\n" + tr("… and \(selected.count - 10) more items") : ""
-        let emptyingTrash = includesEntireTrash
+        let emptyingTrash = trash != nil
         if emptyingTrash && selected.count > 1 {
             notify(tr("Empty Trash"), tr("Select the Trash separately to empty it."))
             return
@@ -441,10 +484,13 @@ public class SystemCleanerManager: ObservableObject {
                 self.isCleaningJunk = false
                 self.lastCleanedTimestamp = Date()
                 let size = Self.formatBytes(completedBytes)
-                if completedCount < selected.count {
+                if let trash {
+                    self.cleanedMessage = completedCount == 0 ? tr("Could not empty Trash")
+                        : (trash.trashSizeUnavailable ? tr("Trash emptied") : tr("Cleaned \(trash.sizeFormatted)"))
+                } else if completedCount < selected.count {
                     self.cleanedMessage = tr("Could not move \(selected.count - completedCount) file(s)")
                 } else {
-                    self.cleanedMessage = emptyingTrash ? tr("Cleaned \(size)") : tr("Moved \(completedCount) file(s) to the Trash (\(size))")
+                    self.cleanedMessage = tr("Moved \(completedCount) file(s) to the Trash (\(size))")
                 }
                 self.scanJunk()
             }
@@ -454,7 +500,7 @@ public class SystemCleanerManager: ObservableObject {
     // MARK: - SECTION 2: GỠ APP
 
     public func scanInstalledApps() {
-        guard !isScanningApps else { return }
+        guard !isScanningApps, !isUninstalling else { return }
         isScanningApps = true
 
         DispatchQueue.global(qos: .userInitiated).async {
@@ -472,7 +518,7 @@ public class SystemCleanerManager: ObservableObject {
             var sizes = [Int64](repeating: 0, count: urls.count)
             let lock = NSLock()
             DispatchQueue.concurrentPerform(iterations: urls.count) { i in
-                let s = autoreleasepool { Self.calculateSize(at: urls[i]) }
+                let s = autoreleasepool { Self.calculateSize(at: urls[i], logical: true) }
                 lock.lock(); sizes[i] = s; lock.unlock()
             }
 
@@ -486,117 +532,105 @@ public class SystemCleanerManager: ObservableObject {
                 if bid == "com.apple.finder" || bid == "com.apple.Safari" || bid == "com.apple.SystemPreferences" { continue }
                 list.append(InstalledAppItem(name: name, bundleID: bid, appURL: url, appSizeBytes: sizes[i]))
             }
-            list.sort { $0.appSizeBytes > $1.appSizeBytes }
+            let scannedApps = Self.addingAppLeftovers(to: list, in: fm.homeDirectoryForCurrentUser.appendingPathComponent("Library"))
 
             DispatchQueue.main.async {
-                self.installedApps = list
-                self.selectedAppIDs = self.selectedAppIDs.filter { id in list.contains { $0.id == id } }
+                self.installedApps = scannedApps
+                self.selectedAppIDs.formIntersection(Set(scannedApps.map(\.id)))
                 self.isScanningApps = false
                 malloc_zone_pressure_relief(nil, 0)
-                appLog("📦 AppUninstaller: Found \(list.count) user applications.")
+                appLog("📦 AppUninstaller: Found \(scannedApps.count) user applications.")
             }
         }
     }
 
     public func toggleApp(_ app: InstalledAppItem) {
+        guard !isScanningApps, !isUninstalling,
+              let app = installedApps.first(where: { $0.id == app.id }) else { return }
         if selectedAppIDs.contains(app.id) {
             selectedAppIDs.remove(app.id)
         } else {
             selectedAppIDs.insert(app.id)
-            if !app.leftoversLoaded && !app.isInspectingLeftovers { inspectAppLeftovers(for: app) }
         }
     }
 
-    public func toggleLeftover(app: String, leftover: UUID) {
-        guard let a = installedApps.firstIndex(where: { $0.id == app }),
-              let l = installedApps[a].leftovers.firstIndex(where: { $0.id == leftover }) else { return }
-        installedApps[a].leftovers[l].isSelected.toggle()
+    nonisolated static func matchesBundleID(_ name: String, bundleID: String) -> Bool {
+        let id = bundleID.lowercased()
+        guard !id.hasPrefix("unknown."), id.contains(".") else { return false }
+        let name = name.lowercased()
+        return name == id || name == id + ".plist" || name == id + ".savedstate"
     }
 
-    public func inspectAppLeftovers(for app: InstalledAppItem) {
-        if let idx = installedApps.firstIndex(where: { $0.id == app.id }) {
-            installedApps[idx].isInspectingLeftovers = true
-        }
+    nonisolated static func relatedFileMatch(_ name: String, app: InstalledAppItem, otherApps: [InstalledAppItem],
+                                            allowsAppName: Bool) -> Bool? {
+        let name = name.lowercased()
+        let appName = app.name.lowercased()
+        let bundleMatch = matchesBundleID(name, bundleID: app.bundleID)
+        guard bundleMatch || (allowsAppName && appName.count > 3 && name == appName) else { return nil }
+        guard !otherApps.contains(where: {
+            $0.bundleID.caseInsensitiveCompare(app.bundleID) == .orderedSame ||
+                $0.name.lowercased() == name || matchesBundleID(name, bundleID: $0.bundleID)
+        }) else { return nil }
+        return bundleMatch
+    }
 
-        // Bundle IDs of the OTHER installed apps, captured on main: a folder that belongs to a sibling app
-        // with a longer ID (Chrome vs Chrome Canary) must never be pre-selected for this app.
-        let ownBundleID = app.bundleID.lowercased()
-        let otherBundleIDs = installedApps.map { $0.bundleID.lowercased() }
-            .filter { $0 != ownBundleID && $0.hasPrefix(ownBundleID) }
-        DispatchQueue.global(qos: .userInitiated).async {
-            let fm = FileManager.default
-            let home = fm.homeDirectoryForCurrentUser
-            let bid = ownBundleID
-            let appName = app.name.lowercased()
-
-            let searchDirs: [(name: String, dir: URL)] = [
-                ("Application Support", home.appendingPathComponent("Library/Application Support")),
-                (tr("Caches"), home.appendingPathComponent("Library/Caches")),
-                (tr("Preferences"), home.appendingPathComponent("Library/Preferences")),
-                (tr("Saved State"), home.appendingPathComponent("Library/Saved Application State")),
-                ("Containers", home.appendingPathComponent("Library/Containers")),
-                ("Group Containers", home.appendingPathComponent("Library/Group Containers")),
-                (tr("Logs"), home.appendingPathComponent("Library/Logs")),
-                ("WebKit", home.appendingPathComponent("Library/WebKit")),
-                ("HTTPStorages", home.appendingPathComponent("Library/HTTPStorages"))
-            ]
-
-            var leftovers: [LeftoverFileItem] = []
-            let appSubname = app.bundleID.split(separator: ".").last.map(String.init)?.lowercased() ?? appName
-            let hasRealBundleID = !bid.hasPrefix("unknown.") && bid.contains(".")
-            func isStrongMatch(name: String) -> Bool {
-                let lower = name.lowercased()
-                guard hasRealBundleID, lower == bid || lower == bid + ".plist" || lower == bid + ".savedstate" else { return false }
-                return !otherBundleIDs.contains { lower.contains($0) }
-            }
-            func checkMatch(name: String) -> Bool {
-                let lower = name.lowercased()
-                if isStrongMatch(name: name) { return true }
-                if appName.count > 3 && (lower == appName || lower.hasPrefix(appName + ".") || lower.hasPrefix(appName + "-") || lower.hasSuffix("." + appName)) { return true }
-                if appSubname.count > 3 && lower == appSubname { return true }
-                return false
-            }
-
-            for target in searchDirs { autoreleasepool {
-                guard let contents = try? fm.contentsOfDirectory(at: target.dir, includingPropertiesForKeys: nil) else { return }
-                for url in contents {
-                    guard url.standardizedFileURL.path == url.resolvingSymlinksInPath().standardizedFileURL.path else { continue }
-                    let last = url.lastPathComponent
-                    if checkMatch(name: last) {
-                        leftovers.append(LeftoverFileItem(categoryName: target.name, url: url,
-                                                          sizeBytes: Self.calculateSize(at: url),
-                                                          matchesBundleID: isStrongMatch(name: last), isSelected: false))
-                    } else if target.dir.lastPathComponent == "Application Support" || target.dir.lastPathComponent == "Caches" {
-                        var isDir: ObjCBool = false
-                        if fm.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue,
-                           let sub = try? fm.contentsOfDirectory(at: url, includingPropertiesForKeys: nil) {
-                            for subUrl in sub where checkMatch(name: subUrl.lastPathComponent) {
-                                guard subUrl.standardizedFileURL.path == subUrl.resolvingSymlinksInPath().standardizedFileURL.path else { continue }
-                                leftovers.append(LeftoverFileItem(categoryName: "\(target.name)/\(last)", url: subUrl,
-                                                                  sizeBytes: Self.calculateSize(at: subUrl),
-                                                                  matchesBundleID: isStrongMatch(name: subUrl.lastPathComponent), isSelected: false))
-                            }
-                        }
-                    }
-                }
-            } }
-            leftovers.sort { $0.sizeBytes > $1.sizeBytes }
-
-            DispatchQueue.main.async {
-                if let idx = self.installedApps.firstIndex(where: { $0.id == app.id }) {
-                    self.installedApps[idx].leftovers = leftovers
-                    self.installedApps[idx].isInspectingLeftovers = false
-                    self.installedApps[idx].leftoversLoaded = true
-                }
-                appLog("🔍 Leftovers for \(app.name): \(leftovers.count) item(s) found.")
+    nonisolated static func addingAppLeftovers(to apps: [InstalledAppItem], in library: URL) -> [InstalledAppItem] {
+        guard !apps.isEmpty else { return apps }
+        let fm = FileManager.default
+        var result = apps
+        var appsByFilename: [String: Set<Int>] = [:]
+        for (index, app) in apps.enumerated() {
+            let bundle = app.bundleID.lowercased()
+            for name in [app.name.lowercased(), bundle, bundle + ".plist", bundle + ".savedstate"] {
+                appsByFilename[name, default: []].insert(index)
             }
         }
+
+        func assign(_ url: URL, allowsAppName: Bool) -> Bool {
+            let name = url.lastPathComponent.lowercased()
+            guard let indexes = appsByFilename[name] else { return false }
+            for index in indexes {
+                let otherApps = apps.indices.filter { $0 != index }.map { apps[$0] }
+                guard let bundleMatch = relatedFileMatch(name, app: apps[index], otherApps: otherApps,
+                                                         allowsAppName: allowsAppName),
+                      bundleMatch || (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true,
+                      url.standardizedFileURL.path == url.resolvingSymlinksInPath().standardizedFileURL.path else { continue }
+                result[index].leftovers.append(LeftoverFileItem(url: url, sizeBytes: calculateSize(at: url, logical: true)))
+                return true
+            }
+            return false
+        }
+
+        // macOS controls access to other apps' containers separately from ordinary Library files.
+        let searchDirs = ["Application Support", "Caches", "Preferences", "Saved Application State",
+                          "Logs", "WebKit", "HTTPStorages"]
+        for target in searchDirs { autoreleasepool {
+            let directory = library.appendingPathComponent(target)
+            let scansSubdirectories = target == "Application Support" || target == "Caches"
+            guard let contents = try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.isDirectoryKey]) else { return }
+            for url in contents {
+                guard !assign(url, allowsAppName: scansSubdirectories), scansSubdirectories,
+                      (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true,
+                      url.standardizedFileURL.path == url.resolvingSymlinksInPath().standardizedFileURL.path,
+                      let children = try? fm.contentsOfDirectory(at: url, includingPropertiesForKeys: nil) else { continue }
+                for child in children {
+                    _ = assign(child, allowsAppName: false)
+                }
+            }
+        } }
+        return result
+    }
+
+    // Uninstall uses the current user's permissions. A Finder fallback can prompt for elevation.
+    nonisolated static func moveUninstallItemToTrash(_ url: URL) throws {
+        try FileManager.default.trashItem(at: url, resultingItemURL: nil)
     }
 
     public func uninstallSelectedApps() {
         guard !isUninstalling else { return }
         let apps = selectedApps
         guard !apps.isEmpty else { return }
+        uninstallFailedURLs = []
 
         let running = Self.runningBundleIDs()
         let runningApps = apps.filter { running.contains($0.bundleID.lowercased()) }
@@ -604,17 +638,18 @@ public class SystemCleanerManager: ObservableObject {
             uninstallMessage = tr("Quit first: \(runningApps.map { $0.name }.joined(separator: ", "))")
             return
         }
-        if apps.contains(where: { $0.isInspectingLeftovers }) {
+        if isScanningApps {
             uninstallMessage = tr("Still scanning related files, try again in a moment.")
             return
         }
 
-        let leftoverCount = apps.reduce(0) { $0 + $1.leftovers.filter { $0.isSelected }.count }
+        let leftoverCount = apps.reduce(0) { $0 + $1.leftovers.count }
         let names = apps.prefix(10).map { "• \(($0.appURL.path as NSString).abbreviatingWithTildeInPath) (\($0.totalSizeFormatted))" }.joined(separator: "\n")
         let more = apps.count > 10 ? "\n" + tr("… and \(apps.count - 10) more apps") : ""
         guard confirm(
             tr("Uninstall \(apps.count) app(s)?"),
-            tr("The apps and \(leftoverCount) related item(s) will be moved to the Trash (recoverable):\n\n\(names)\(more)"),
+            tr("The apps and \(leftoverCount) related item(s) will be moved to the Trash (recoverable):\n\n\(names)\(more)")
+                + "\n\n" + tr("Protected app containers are left in place."),
             button: tr("Move to Trash")
         ) else { return }
 
@@ -622,25 +657,31 @@ public class SystemCleanerManager: ObservableObject {
         uninstallMessage = nil
 
         DispatchQueue.global(qos: .userInitiated).async {
-            var freed: Int64 = 0
+            var movedBytes: Int64 = 0
             var removedIDs: [String] = []
-            var failed: [String] = []
+            var failed: [URL] = []
+            func move(_ url: URL) -> Bool {
+                guard url.standardizedFileURL.path == url.resolvingSymlinksInPath().standardizedFileURL.path else {
+                    failed.append(url)
+                    return false
+                }
+                do {
+                    try Self.moveUninstallItemToTrash(url)
+                    return true
+                } catch {
+                    failed.append(url)
+                    let reason = error as NSError
+                    appLog("AppUninstaller: move failed (\(reason.domain) \(reason.code))")
+                    return false
+                }
+            }
 
             for app in apps {
-                if Self.trash(app.appURL) {
-                    freed += app.appSizeBytes
-                    removedIDs.append(app.id)
-                    for leftover in app.leftovers where leftover.isSelected {
-                        let path = leftover.url.standardizedFileURL.path
-                        if path == leftover.url.resolvingSymlinksInPath().standardizedFileURL.path && Self.trash(leftover.url) {
-                            freed += leftover.sizeBytes
-                        } else {
-                            failed.append((path as NSString).abbreviatingWithTildeInPath)
-                        }
-                    }
-                } else {
-                    failed.append((app.appURL.path as NSString).abbreviatingWithTildeInPath)
-                    appLog("⚠️ Could not trash app bundle: \(app.appURL.path)")
+                guard move(app.appURL) else { continue }
+                movedBytes += app.appSizeBytes
+                removedIDs.append(app.id)
+                for leftover in app.leftovers where move(leftover.url) {
+                    movedBytes += leftover.sizeBytes
                 }
             }
             NSSound(named: "Trash")?.play()
@@ -649,12 +690,16 @@ public class SystemCleanerManager: ObservableObject {
                 self.isUninstalling = false
                 self.installedApps.removeAll { removedIDs.contains($0.id) }
                 self.selectedAppIDs.subtract(removedIDs)
-                let freedStr = Self.formatBytes(freed)
-                if failed.isEmpty {
-                    self.uninstallMessage = tr("Removed \(removedIDs.count) app(s), freed \(freedStr)")
-                } else {
-                    self.uninstallMessage = tr("Could not move to the Trash: \(failed.joined(separator: "\n"))")
+                self.uninstallFailedURLs = failed
+                var messages: [String] = []
+                if !removedIDs.isEmpty {
+                    messages.append(tr("Moved \(removedIDs.count) app(s) and related files to the Trash (\(Self.formatUninstallSize(movedBytes)))"))
                 }
+                if !failed.isEmpty {
+                    let paths = failed.map { ($0.path as NSString).abbreviatingWithTildeInPath }
+                    messages.append(tr("Could not move to the Trash: \(paths.joined(separator: "\n"))"))
+                }
+                self.uninstallMessage = messages.joined(separator: "\n\n")
                 appLog("✨ AppUninstaller: removed \(removedIDs.count), failed \(failed.count)")
             }
         }

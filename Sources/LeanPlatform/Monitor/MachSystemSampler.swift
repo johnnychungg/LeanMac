@@ -8,8 +8,7 @@ import LeanDomain
 package struct MachSystemSampler: SystemSampling {
     package init() {}
 
-    /// Caches the host port and the kernel page size once:
-    /// Every `mach_host_self()` call adds a Mach send right, so not caching it would leak ports.
+    // Cache the port so repeated CPU samples do not acquire additional Mach send rights.
     private static let machHostPort: mach_port_t = mach_host_self()
     private static let hostPageSizeBytes: UInt64 = {
         var size: vm_size_t = 0
@@ -56,7 +55,6 @@ package struct MachSystemSampler: SystemSampling {
         return resultCores
     }
 
-    /// Reads RAM with the Activity Monitor formula (the maths lives in LeanDomain's MemoryStats).
     package func memory() -> MemoryStats? {
         let totalBytes = ProcessInfo.processInfo.physicalMemory
         guard totalBytes > 0, Self.hostPageSizeBytes > 0 else { return nil }
@@ -65,22 +63,29 @@ package struct MachSystemSampler: SystemSampling {
         var count = mach_msg_type_number_t(
             MemoryLayout<vm_statistics64_data_t>.stride / MemoryLayout<integer_t>.stride
         )
-        let kr = withUnsafeMutablePointer(to: &stats) {
+        let result = withUnsafeMutablePointer(to: &stats) {
             $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
                 host_statistics64(Self.machHostPort, HOST_VM_INFO64, $0, &count)
             }
         }
-        guard kr == KERN_SUCCESS else { return nil }
+        guard result == KERN_SUCCESS else { return nil }
         return MemoryStats(internalPages: UInt64(stats.internal_page_count), purgeablePages: UInt64(stats.purgeable_count),
                            wiredPages: UInt64(stats.wire_count), compressedPages: UInt64(stats.compressor_page_count),
                            pageSize: Self.hostPageSizeBytes, totalBytes: totalBytes)
     }
 
-    package func memoryPressure() -> MemoryPressure? {
-        var level: Int32 = 1
+    package func memoryPressure() -> MemoryPressureSample? {
+        let level = readMemoryStatus("kern.memorystatus_vm_pressure_level").flatMap(MemoryPressure.init(rawValue:))
+        let available = readMemoryStatus("kern.memorystatus_level")
+        guard level != nil || available != nil else { return nil }
+        return MemoryPressureSample(level: level, availablePercent: available)
+    }
+
+    private func readMemoryStatus(_ key: String) -> Int? {
+        var value: Int32 = 0
         var size = MemoryLayout<Int32>.size
-        guard sysctlbyname("kern.memorystatus_vm_pressure_level", &level, &size, nil, 0) == 0 else { return nil }
-        return MemoryPressure(sysctlLevel: Int(level))
+        guard sysctlbyname(key, &value, &size, nil, 0) == 0, size == MemoryLayout<Int32>.size else { return nil }
+        return Int(value)
     }
 
     package func gpuUtilization() -> Double? {

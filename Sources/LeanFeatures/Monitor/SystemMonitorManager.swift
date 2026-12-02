@@ -9,7 +9,7 @@ import LeanDomain
 import AppKit
 import Darwin
 
-/// Tracks CPU %, RAM % and GPU % (when the device supports it) with plain Mach and IOKit calls (no shell/Process).
+/// Tracks CPU, GPU and macOS memory pressure in process.
 /// The polling timer only runs while at least one menu bar option is on, to keep idle CPU at 0%.
 @MainActor
 public final class SystemMonitorManager: ObservableObject {
@@ -59,8 +59,6 @@ public final class SystemMonitorManager: ObservableObject {
     }
 
     @Published public private(set) var cpuUsagePercent: Double = 0.0
-    @Published public private(set) var ramUsagePercent: Double = 0.0
-    @Published public private(set) var memoryStats: MemoryStats? = nil
     @Published public private(set) var netDownBps: Double = 0
     @Published public private(set) var netUpBps: Double = 0
     @Published public var showNetMenuBar: Bool = UserDefaults.standard.bool(forKey: "show_menubar_net") {
@@ -68,7 +66,10 @@ public final class SystemMonitorManager: ObservableObject {
     }
     private var prevNet: [String: (rx: UInt32, tx: UInt32)] = [:]
     private var prevNetDate: Date?
-    @Published public private(set) var memoryPressure: MemoryPressure?
+    @Published private var memoryPressureSample: MemoryPressureSample?
+    @Published private(set) var memoryStats: MemoryStats?
+    public var memoryPressure: MemoryPressure? { memoryPressureSample?.level }
+    var memoryPressurePercentLabel: String? { memoryPressureSample?.estimatedPercent.map { "\($0) %" } }
     @Published public private(set) var cpuSampleAvailable = false
     @Published public private(set) var gpuSampleAvailable = false
     @Published public private(set) var gpuUsagePercent: Double = 0.0
@@ -81,13 +82,14 @@ public final class SystemMonitorManager: ObservableObject {
     /// Display/system is asleep (lid closed, sleep): do not sample, so the CPU is not woken for nothing.
     private var displaysAsleep = false
     private var sleepObservers: [NSObjectProtocol] = []
-    private var initialDeltaWork: DispatchWorkItem?
+    private var initialDeltaTask: Task<Void, Never>?
     private var wakeObserver: NSObjectProtocol?
     private var popoverVisible = false
     private var previewCount = 0
 
     /// True while a screen of the app needs live numbers (independent of what is pinned to the menu bar).
     private var isPreviewing: Bool { popoverVisible && previewCount > 0 }
+    private var shouldSampleCPU: Bool { !displaysAsleep && (wantsCPU || popoverVisible) }
 
     public func setPopoverVisible(_ visible: Bool) {
         popoverVisible = visible
@@ -145,7 +147,7 @@ public final class SystemMonitorManager: ObservableObject {
 
     deinit {
         pollTimer?.invalidate()
-        initialDeltaWork?.cancel()
+        initialDeltaTask?.cancel()
         if let observer = wakeObserver {
             NSWorkspace.shared.notificationCenter.removeObserver(observer)
         }
@@ -157,8 +159,8 @@ public final class SystemMonitorManager: ObservableObject {
         if wantsCPU && cpuSampleAvailable {
             parts.append("CPU \(Int(cpuUsagePercent.rounded())) %")
         }
-        if wantsRAM && memoryStats != nil {
-            parts.append("RAM \(Int(ramUsagePercent.rounded())) %")
+        if wantsRAM, let reading = memoryPressurePercentLabel ?? memoryPressure?.displayLabel {
+            parts.append("RAM \(reading)")
         }
         if wantsGPU && gpuSampleAvailable {
             let gpu = Int(gpuUsagePercent.rounded())
@@ -177,36 +179,39 @@ public final class SystemMonitorManager: ObservableObject {
 
     private func handleSystemWake() {
         prevSystemCoreTicks = nil
-        if wantsCPU || wantsRAM || wantsGPU || isPreviewing {
-            syncPollingState()
-        }
+        cpuSampleAvailable = false
+        syncPollingState()
     }
 
     private func syncPollingState() {
-        initialDeltaWork?.cancel()
-        initialDeltaWork = nil
+        if !shouldSampleCPU {
+            initialDeltaTask?.cancel()
+            initialDeltaTask = nil
+            prevSystemCoreTicks = nil
+        }
 
-        let shouldPoll = !displaysAsleep && (wantsCPU || wantsRAM || wantsGPU || wantsNetwork || isPreviewing)
+        let shouldPoll = !displaysAsleep && (shouldSampleCPU || wantsRAM || wantsGPU || wantsNetwork || isPreviewing)
         guard shouldPoll else {
             pollTimer?.invalidate()
             pollTimer = nil
-            prevSystemCoreTicks = nil
             onStatsUpdate?()
             return
         }
 
-        let needsInitialCPUDelta = (wantsCPU || isPreviewing) && (prevSystemCoreTicks == nil)
+        let needsInitialCPUDelta = shouldSampleCPU && (prevSystemCoreTicks == nil || !cpuSampleAvailable)
         sampleMetrics()
 
-        if needsInitialCPUDelta {
-            let work = DispatchWorkItem { [weak self] in
-                Task { @MainActor [weak self] in
-                    guard let self, self.wantsCPU || self.isPreviewing else { return }
-                    self.sampleMetrics()
+        if needsInitialCPUDelta && initialDeltaTask == nil {
+            initialDeltaTask = Task { [weak self] in
+                do {
+                    try await Task.sleep(nanoseconds: 150_000_000)
+                } catch {
+                    return
                 }
+                guard let self, !Task.isCancelled else { return }
+                self.initialDeltaTask = nil
+                if self.shouldSampleCPU { self.sampleMetrics() }
             }
-            initialDeltaWork = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
         }
 
         if pollTimer == nil {
@@ -222,23 +227,18 @@ public final class SystemMonitorManager: ObservableObject {
     }
 
     private func sampleMetrics() {
-        if wantsCPU || isPreviewing {
-            cpuSampleAvailable = false
-            if let cores = SystemSamplingServices.current.coreTicks() {
-                if let prev = prevSystemCoreTicks, prev.count == cores.count {
-                    cpuSampleAvailable = true
-                    self.cpuUsagePercent = Self.computeCPUDelta(from: prev, to: cores)
-                }
-                prevSystemCoreTicks = cores
+        if shouldSampleCPU, let cores = SystemSamplingServices.current.coreTicks() {
+            if let prev = prevSystemCoreTicks, let usage = Self.computeCPUDelta(from: prev, to: cores) {
+                cpuUsagePercent = usage
+                if !cpuSampleAvailable { cpuSampleAvailable = true }
             }
+            prevSystemCoreTicks = cores
         }
         if wantsRAM || isPreviewing {
-            let measured = SystemSamplingServices.current.memory()
-            self.memoryStats = measured
-            if let m = measured {
-                self.ramUsagePercent = m.usedPercent
-            }
-            self.memoryPressure = SystemSamplingServices.current.memoryPressure()
+            memoryPressureSample = SystemSamplingServices.current.memoryPressure()
+        }
+        if isPreviewing {
+            memoryStats = SystemSamplingServices.current.memory()
         }
 
         if wantsNetwork || isPreviewing {
@@ -262,7 +262,8 @@ public final class SystemMonitorManager: ObservableObject {
     // MARK: - Low-Level Mach & IOKit Samplers
 
     /// Wrapping subtraction (`&-`) per core on `UInt32` avoids a 100% CPU spike when a counter wraps past 2^32 ticks after a long uptime.
-    private static func computeCPUDelta(from prev: [SystemCoreTicks], to curr: [SystemCoreTicks]) -> Double {
+    static func computeCPUDelta(from prev: [SystemCoreTicks], to curr: [SystemCoreTicks]) -> Double? {
+        guard prev.count == curr.count else { return nil }
         var totalActive: UInt64 = 0
         var totalTicks: UInt64 = 0
 
@@ -277,7 +278,7 @@ public final class SystemMonitorManager: ObservableObject {
             totalTicks &+= active &+ idleDiff
         }
 
-        guard totalTicks > 0 else { return 0.0 }
+        guard totalTicks > 0 else { return nil }
         return min(max(Double(totalActive) / Double(totalTicks) * 100.0, 0.0), 100.0)
     }
 
@@ -316,4 +317,18 @@ public final class SystemMonitorManager: ObservableObject {
     }
 
 
+}
+
+extension MemoryPressure {
+    static var percentageHelp: String {
+        tr("The Memory Pressure percentage is estimated as 100% minus system-wide available memory. The color follows the macOS pressure status.")
+    }
+
+    var displayLabel: String {
+        switch self {
+        case .normal: return tr("Normal")
+        case .warning: return tr("Warning")
+        case .critical: return tr("Critical")
+        }
+    }
 }

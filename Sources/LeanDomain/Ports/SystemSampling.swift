@@ -15,11 +15,23 @@ package struct SystemCoreTicks {
     }
 }
 
+package struct MemoryPressureSample {
+    package let level: MemoryPressure?
+    package let estimatedPercent: Int?
+
+    package init(level: MemoryPressure?, availablePercent: Int?) {
+        self.level = level
+        // The kernel reports available memory as a percentage. Its complement
+        // gives a numeric estimate, while the kernel's pressure state sets severity.
+        self.estimatedPercent = availablePercent.flatMap { (0...100).contains($0) ? 100 - $0 : nil }
+    }
+}
+
 @MainActor
 package protocol SystemSampling {
     func coreTicks() -> [SystemCoreTicks]?
     func memory() -> MemoryStats?
-    func memoryPressure() -> MemoryPressure?
+    func memoryPressure() -> MemoryPressureSample?
     func gpuUtilization() -> Double?
 }
 
@@ -31,6 +43,6 @@ package enum SystemSamplingServices {
 private struct UnavailableSystemSampler: SystemSampling {
     func coreTicks() -> [SystemCoreTicks]? { nil }
     func memory() -> MemoryStats? { nil }
-    func memoryPressure() -> MemoryPressure? { nil }
+    func memoryPressure() -> MemoryPressureSample? { nil }
     func gpuUtilization() -> Double? { nil }
 }

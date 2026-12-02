@@ -37,7 +37,7 @@ public struct CleanerTabView: View {
 
     private func loadIfNeeded() {
         switch cleanerManager.selectedSection {
-        case 1: if cleanerManager.installedApps.isEmpty { cleanerManager.scanInstalledApps() }
+        case 1: cleanerManager.scanInstalledApps()
         case 2: if !cleanerManager.hasScannedLargeFiles { cleanerManager.scanLargeFiles() }
         default: if !cleanerManager.hasScannedJunk { cleanerManager.scanJunk() }
         }
@@ -71,7 +71,7 @@ private struct Spinner: View {
 
 private func emptyState(icon: String, text: String) -> some View {
     VStack(spacing: 6) {
-        Image(systemName: icon).font(.system(size: 22)).foregroundStyle(Pal.ink3)
+        LeanIcon(icon, size: 22).foregroundStyle(Pal.ink3)
         Text(text).font(.system(size: 13)).foregroundStyle(Pal.ink2)
     }
     .frame(maxWidth: .infinity).padding(.vertical, 28)
@@ -92,7 +92,8 @@ private struct JunkView: View {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(tr("Reclaimable")).font(.system(size: 12)).foregroundStyle(Pal.ink3)
-                    Text(SystemCleanerManager.formatBytes(manager.totalJunkBytes))
+                    let size = SystemCleanerManager.formatBytes(manager.totalJunkBytes)
+                    Text(manager.totalJunkSizeIsPartial ? "≥ \(size)" : size)
                         .font(.system(size: 26, weight: .medium)).foregroundStyle(Pal.ink)
                 }
                 Spacer()
@@ -115,15 +116,18 @@ private struct JunkView: View {
                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Pal.okBg))
             }
 
-            ForEach(manager.junkCategories) { cat in
+            ForEach(manager.junkCategories.filter { $0.id != "developer" || !$0.children.isEmpty }) { cat in
                 categoryCard(cat)
             }
         } footer: {
             Button { manager.cleanSelectedJunk() } label: {
                 if manager.isCleaningJunk {
                     HStack(spacing: 6) { Spinner(); Text(tr("Cleaning…")) }
+                } else if let trash = manager.selectedEntireTrash, let count = trash.trashItemCount {
+                    let size = trash.trashSizeUnavailable ? "" : " · \(trash.sizeFormatted)"
+                    Text(tr("Empty Trash") + " · " + tr("\(count) items") + size)
                 } else if manager.selectedJunkCount > 0 {
-                    Text((manager.includesEntireTrash ? tr("Empty Trash") : tr("Move to Trash")) +
+                    Text(tr("Move to Trash") +
                          " · \(manager.selectedJunkCount) · \(SystemCleanerManager.formatBytes(manager.selectedJunkBytes))")
                 } else {
                     Text(tr("Select items to clean"))
@@ -140,37 +144,46 @@ private struct JunkView: View {
     }
 
     @ViewBuilder private func categoryCard(_ cat: JunkCategoryItem) -> some View {
-        let isOpen = expanded.contains(cat.id)
-        let rows = showAll.contains(cat.id) ? cat.children : Array(cat.children.prefix(previewCount))
+        let canExpand = cat.trashItemCount == nil && !cat.children.isEmpty
+        let isOpen = canExpand && expanded.contains(cat.id)
+        let itemCount = cat.trashItemCount ?? cat.children.count
+        let heading = HStack(spacing: 8) {
+            JIcon(name: cat.icon)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(cat.localizedTitle).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+                Text(cat.trashAccessUnavailable ? tr("Trash access unavailable")
+                     : (itemCount == 0 ? tr("Empty") : tr("\(itemCount) items")))
+                    .font(.system(size: 12)).foregroundStyle(Pal.ink3)
+            }
+            Spacer(minLength: 4)
+            Text(cat.sizeFormatted).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+        }
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 JCheck(state: checkState(cat), locked: cat.selectableCount == 0) { manager.toggleJunkCategory(cat.id) }
-                Button {
-                    withAnimation(.easeOut(duration: 0.15)) {
-                        if isOpen { expanded.remove(cat.id) } else { expanded.insert(cat.id) }
-                    }
-                } label: {
-                    HStack(spacing: 8) {
-                        JIcon(name: cat.icon)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(cat.localizedTitle).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
-                            Text(cat.children.isEmpty ? tr("Empty") : tr("\(cat.children.count) items"))
-                                .font(.system(size: 12)).foregroundStyle(Pal.ink3)
+                    .accessibilityLabel(cat.localizedTitle)
+                if canExpand {
+                    Button {
+                        withAnimation(.easeOut(duration: 0.15)) {
+                            if isOpen { expanded.remove(cat.id) } else { expanded.insert(cat.id) }
                         }
-                        Spacer(minLength: 4)
-                        Text(cat.sizeFormatted).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
-                        Image(systemName: isOpen ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 11, weight: .medium)).foregroundStyle(Pal.ink3)
-                            .opacity(cat.children.isEmpty ? 0.3 : 1)
+                    } label: {
+                        HStack(spacing: 8) {
+                            heading
+                            Image(systemName: isOpen ? "chevron.up" : "chevron.down")
+                                .font(.system(size: 11, weight: .medium)).foregroundStyle(Pal.ink3)
+                        }
+                        .contentShape(Rectangle())
                     }
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                } else {
+                    heading
                 }
-                .buttonStyle(.plain)
-                .disabled(cat.children.isEmpty)
             }
             .padding(12)
 
-            if isOpen && !cat.children.isEmpty {
+            if isOpen {
+                let rows = showAll.contains(cat.id) ? cat.children : Array(cat.children.prefix(previewCount))
                 VStack(spacing: 0) {
                     ForEach(rows) { item in
                         JDivider()
@@ -232,95 +245,69 @@ private struct AppUninstallView: View {
 
             if let msg = manager.uninstallMessage {
                 HStack(spacing: 6) {
-                    Image(systemName: "info.circle")
-                    Text(msg).font(.system(size: 12)).frame(maxWidth: .infinity, alignment: .leading)
+                    LeanIcon("info.circle", size: 16)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(msg).font(.system(size: 12)).frame(maxWidth: .infinity, alignment: .leading)
+                        if !manager.uninstallFailedURLs.isEmpty {
+                            JChip(text: tr("Show in Finder"), icon: "folder") {
+                                NSWorkspace.shared.activateFileViewerSelecting(manager.uninstallFailedURLs)
+                            }
+                        }
+                    }
                 }
                 .foregroundStyle(Pal.accent)
                 .padding(.horizontal, 10).padding(.vertical, 8)
                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Pal.accentBg))
             }
 
-            if manager.isScanningApps && manager.installedApps.isEmpty {
+            if manager.isScanningApps {
                 HStack(spacing: 6) { Spinner(); Text(tr("Scanning apps")).font(.system(size: 12)).foregroundStyle(Pal.ink3) }
                     .frame(maxWidth: .infinity).padding(.vertical, 24)
-            } else if manager.filteredApps.isEmpty {
-                emptyState(icon: "app.dashed", text: tr("No apps found"))
-            }
-
-            ForEach(manager.filteredApps) { app in
-                appCard(app)
+            } else {
+                let apps = manager.filteredApps
+                if apps.isEmpty {
+                    emptyState(icon: "app.dashed", text: tr("No apps found"))
+                }
+                ForEach(apps) { app in
+                    appCard(app)
+                }
             }
         } footer: {
             Button { manager.uninstallSelectedApps() } label: {
                 if manager.isUninstalling {
                     HStack(spacing: 6) { Spinner(); Text(tr("Uninstalling…")) }
+                } else if !manager.selectedAppIDs.isEmpty && manager.isScanningApps {
+                    HStack(spacing: 6) { Spinner(); Text(tr("Finding related files")) }
                 } else if !manager.selectedAppIDs.isEmpty {
-                    Text(tr("Uninstall \(manager.selectedAppIDs.count) app(s) · \(SystemCleanerManager.formatBytes(manager.selectedAppsBytes))"))
+                    Text(tr("Uninstall \(manager.selectedAppIDs.count) app(s) · \(SystemCleanerManager.formatUninstallSize(manager.selectedAppsBytes))"))
                 } else {
                     Text(tr("Select apps to uninstall"))
                 }
             }
             .buttonStyle(JButtonStyle())
-            .disabled(manager.selectedAppIDs.isEmpty || manager.isUninstalling)
+            .disabled(manager.selectedAppIDs.isEmpty || manager.isScanningApps || manager.isUninstalling)
         }
     }
 
     @ViewBuilder private func appCard(_ app: InstalledAppItem) -> some View {
         let selected = manager.selectedAppIDs.contains(app.id)
-        VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                JCheck(state: selected ? .on : .off) { manager.toggleApp(app) }
-                Image(nsImage: IconCache.icon(forFile: app.appURL.path, points: 28))
-                    .frame(width: 28, height: 28)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(app.name).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink).lineLimit(1)
-                    Text(app.appSizeFormatted).font(.system(size: 12)).foregroundStyle(Pal.ink3)
-                    Text((app.appURL.path as NSString).abbreviatingWithTildeInPath)
-                        .font(.caption2).foregroundStyle(Pal.ink3).lineLimit(1).truncationMode(.middle)
-                }
-                Spacer(minLength: 4)
-                if selected {
-                    Text(app.totalSizeFormatted).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
-                }
+        HStack(spacing: 10) {
+            JCheck(state: selected ? .on : .off) { manager.toggleApp(app) }
+                .accessibilityLabel(app.name)
+            Image(nsImage: IconCache.icon(forFile: app.appURL.path, points: 28))
+                .frame(width: 28, height: 28)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(app.name).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink).lineLimit(1)
+                Text((app.appURL.path as NSString).abbreviatingWithTildeInPath)
+                    .font(.caption2).foregroundStyle(Pal.ink3).lineLimit(1).truncationMode(.middle)
             }
-            .padding(10)
-            .contentShape(Rectangle())
-            .onTapGesture { manager.toggleApp(app) }
-
-            if selected {
-                VStack(spacing: 0) {
-                    if app.isInspectingLeftovers {
-                        JDivider()
-                        HStack(spacing: 6) { Spinner(); Text(tr("Finding related files")).font(.system(size: 12)).foregroundStyle(Pal.ink3) }
-                            .padding(.vertical, 8)
-                    } else {
-                        ForEach(app.leftovers) { left in
-                            JDivider()
-                            HStack(spacing: 10) {
-                                JCheck(state: left.isSelected ? .on : .off) { manager.toggleLeftover(app: app.id, leftover: left.id) }
-                                VStack(alignment: .leading, spacing: 0) {
-                                    Text(left.url.lastPathComponent).font(.system(size: 12)).foregroundStyle(Pal.ink)
-                                        .lineLimit(1).truncationMode(.middle)
-                                    Text(left.localizedCategoryName).font(.system(size: 11)).foregroundStyle(Pal.ink3)
-                                    Text(left.matchesBundleID ? tr("Matches bundle identifier") : tr("Matches app name"))
-                                        .font(.caption2).foregroundStyle(Pal.ink2)
-                                    Text((left.url.path as NSString).abbreviatingWithTildeInPath)
-                                        .font(.caption2).foregroundStyle(Pal.ink3).lineLimit(1).truncationMode(.middle)
-                                }
-                                Spacer(minLength: 4)
-                                Text(left.sizeFormatted).font(.system(size: 12)).foregroundStyle(Pal.ink2)
-                            }
-                            .padding(.horizontal, 10).padding(.vertical, 6)
-                        }
-                        if app.leftovers.isEmpty && app.leftoversLoaded {
-                            JDivider()
-                            Text(tr("No related files"))
-                                .font(.system(size: 12)).foregroundStyle(Pal.ink3).padding(.vertical, 8)
-                        }
-                    }
-                }
-            }
+            Spacer(minLength: 4)
+            Text(app.totalSizeFormatted)
+                .font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
         }
+        .padding(10)
+        .contentShape(Rectangle())
+        .onTapGesture { manager.toggleApp(app) }
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(selected ? Pal.accent : Color.clear, lineWidth: 1))
     }
@@ -391,7 +378,7 @@ private struct LargeFilesView: View {
             Spacer(minLength: 4)
             Text(file.sizeFormatted).font(.system(size: 12, weight: .medium)).foregroundStyle(Pal.ink)
             Button { manager.revealInFinder(file.url) } label: {
-                Image(systemName: "folder").font(.system(size: 12)).foregroundStyle(Pal.ink2)
+                LeanIcon("folder", size: 12).foregroundStyle(Pal.ink2)
             }
             .buttonStyle(.plain)
             .help(tr("Reveal in Finder"))
