@@ -4,11 +4,11 @@
 
 # LeanMac
 
-**One small menu bar app for the things your Mac should have done for you.**
+**Battery care, system monitoring and everyday Mac tools in one menu bar app.**
 
-Set a charge limit, snap windows with your keyboard, see your windows in ⌘Tab, and check RAM pressure without opening Activity Monitor.
+A native, open-source app for Apple Silicon Macs. Keep charging under control, see what your Mac is doing, manage windows and clean up files from one place.
 
-[**Download LeanMac**](https://github.com/johnnychungg/LeanMac/releases/latest) · [Features](#features) · [Install](#install) · [Build from source](#build-from-source)
+[**Download for macOS**](https://github.com/johnnychungg/LeanMac/releases/latest) · [Explore features](#features) · [Installation](#install) · [Build from source](#build-from-source)
 
 [![Apple Silicon · macOS 14+](https://img.shields.io/badge/macOS-Apple%20Silicon%20·%2014%2B-black?style=flat-square&logo=apple)](#install)
 [![GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue?style=flat-square)](LICENSE)
@@ -21,11 +21,13 @@ Set a charge limit, snap windows with your keyboard, see your windows in ⌘Tab,
 
 </div>
 
-## About LeanMac
+## Your Mac, at a glance
 
-LeanMac brings a handful of everyday Mac utilities together. Use ⌘X and ⌘V to move files in Finder, mark up a screenshot before you send it, or see how much space an app and its leftover files take up before you remove it.
+| Overview | Tools | Monitor |
+| --- | --- | --- |
+| Battery status, quick actions and memory pressure | Keep awake, visual effects and window shortcuts | CPU, GPU, RAM, temperature, storage and network readings |
 
-It’s a community project written in Swift and built in the open. It’s free and open source, with no account, ads, subscription, or telemetry.
+LeanMac is written in Swift and lives in the menu bar. It is free and open source, with no account, ads, subscription or telemetry. Use the features you need and grant permissions as you go.
 
 ## Features
 
@@ -33,7 +35,9 @@ It’s a community project written in Swift and built in the open. It’s free a
 
 - **Charge limit.** Set the same 80–100% limit as **System Settings → Battery** on supported Macs. macOS applies it even when LeanMac is closed. On other supported hardware, LeanMac can manage charging through its optional SMC helper.
 - **Hold around a level.** Choose 50–70% in five-point steps on compatible Macs with the helper. LeanMac may discharge the battery while connected to power to bring it into the target range. macOS takes over when the Mac sleeps or LeanMac quits.
-- **Battery details.** View health, cycle count, temperature, adapter power and recent charging events. Start a manual calibration under Hardware → Battery. On supported Macs, LeanMac can discharge while plugged in. Otherwise, unplug to discharge to 20%, then reconnect. LeanMac restores the previous limit after calibration. The LeanMac-managed limiter also offers a temporary 100% top-up.
+- **Calibration.** Start a cycle or enable automatic calibration every 30, 45 or 60 days in **Hardware → Battery**. On supported Macs with the helper, LeanMac can discharge while plugged in. Otherwise, unplug to discharge to 20%, then reconnect. LeanMac restores the previous limit after calibration.
+- **Return to limit after a full charge.** Enable the option to use battery power down to the macOS limit after the battery reaches 100% and finishes charging. This requires the charge helper and supported hardware. It can also run after a manually requested full charge.
+- **Battery details.** View health, cycle count, temperature, adapter power and charging history. The LeanMac-managed limiter also offers a temporary 100% top-up.
 
 ### 📊 Hardware Monitor
 
@@ -74,7 +78,7 @@ LeanMac supports Light, Dark and automatic appearance with custom duotone icons 
 
 The macOS Charge Limit works without the SMC helper. LeanMac can check for signed updates under **Settings → Updates**. For a manual update, use the latest DMG. Self-built copies are updated by rebuilding from source.
 
-## Privacy and security
+## Updates, privacy and security
 
 LeanMac’s optional update check talks to GitHub. Before installing an update, LeanMac verifies the signed metadata, the download checksum and the app's signing identity.
 
