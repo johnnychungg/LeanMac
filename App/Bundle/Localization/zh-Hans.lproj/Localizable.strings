@@ -528,3 +528,7 @@
 "Return to limit after full charge" = "充满后恢复至充电上限";
 
 "When macOS finishes a gauge refresh at 100%%, LeanMac uses battery power until the limit is reached." = "macOS 在 100%% 完成电量测量后，LeanMac 会使用电池直至达到充电上限。";
+"Text size" = "文字大小";
+"Small" = "小";
+"Default" = "默认";
+"Large" = "大";

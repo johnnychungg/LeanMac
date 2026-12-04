@@ -258,6 +258,7 @@ struct SettingsView: View {
     @ObservedObject private var login = LaunchAtLoginManager.shared
     @ObservedObject private var language = LanguageManager.shared
     @ObservedObject private var appearance = AppearanceManager.shared
+    @ObservedObject private var textSize = TextSizeStore.shared
     @ObservedObject private var shortcuts = ShortcutManager.shared
     @ObservedObject private var updates = UpdateManager.shared
     private enum Detail { case updates, shortcuts, permissions, about, diagnostics }
@@ -373,6 +374,18 @@ struct SettingsView: View {
                                 Spacer(minLength: 4)
                                 JSegmented(items: [tr("Auto"), tr("Light"), tr("Dark")],
                                            selection: Binding(get: { appearance.mode }, set: { appearance.mode = $0 }))
+                                    .frame(width: 168)
+                            }
+                            .padding(.vertical, 8)
+                            JDivider()
+                            HStack(spacing: 10) {
+                                JIcon(name: "textformat.size")
+                                Text(tr("Text size")).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
+                                    .lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                                Spacer(minLength: 4)
+                                JSegmented(items: [tr("Small"), tr("Default"), tr("Large")],
+                                           selection: Binding(get: { TextSize.allCases.firstIndex(of: textSize.size) ?? 1 },
+                                                              set: { textSize.size = TextSize.allCases[$0] }))
                                     .frame(width: 168)
                             }
                             .padding(.vertical, 8)

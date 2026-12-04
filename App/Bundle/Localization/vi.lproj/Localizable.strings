@@ -531,3 +531,7 @@
 "Return to limit after full charge" = "Đưa pin về giới hạn sau khi sạc đầy";
 
 "When macOS finishes a gauge refresh at 100%%, LeanMac uses battery power until the limit is reached." = "Khi macOS hoàn tất đo pin ở 100%, LeanMac sẽ dùng pin xuống đến giới hạn của macOS.";
+"Text size" = "Cỡ chữ";
+"Small" = "Nhỏ";
+"Default" = "Mặc định";
+"Large" = "Lớn";

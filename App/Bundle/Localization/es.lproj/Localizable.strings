@@ -528,3 +528,7 @@
 "Return to limit after full charge" = "Volver al límite tras una carga completa";
 
 "When macOS finishes a gauge refresh at 100%%, LeanMac uses battery power until the limit is reached." = "Cuando macOS termina de medir la batería al 100%, LeanMac usa la batería hasta el límite de macOS.";
+"Text size" = "Tamaño del texto";
+"Small" = "Pequeño";
+"Default" = "Predeterminado";
+"Large" = "Grande";
