@@ -33,7 +33,7 @@ It’s a community project written in Swift and built in the open. It’s free a
 
 - **Charge limit.** Set the same 80–100% limit as **System Settings → Battery** on supported Macs. macOS applies it even when LeanMac is closed. On other supported hardware, LeanMac can manage charging through its optional SMC helper.
 - **Hold around a level.** Choose 50–70% in five-point steps on compatible Macs with the helper. LeanMac may discharge the battery while connected to power to bring it into the target range. macOS takes over when the Mac sleeps or LeanMac quits.
-- **Battery details.** View health, cycle count, temperature, adapter power and recent charging events. Start a manual calibration under Hardware → Battery. With the macOS charge limit, unplug to discharge to 20%, then reconnect to charge to 100%. LeanMac restores the previous limit after calibration. The LeanMac-managed limiter also offers a temporary 100% top-up.
+- **Battery details.** View health, cycle count, temperature, adapter power and recent charging events. Start a manual calibration under Hardware → Battery. On supported Macs, LeanMac can discharge while plugged in. Otherwise, unplug to discharge to 20%, then reconnect. LeanMac restores the previous limit after calibration. The LeanMac-managed limiter also offers a temporary 100% top-up.
 
 ### 📊 Hardware Monitor
 
