@@ -59,6 +59,22 @@ adapter_disabled() {
     "$SMC" -k CHIE -r 2>/dev/null | grep -q "bytes 08"
 }
 
+# Battery floor. No LeanMac target is ever below 20%, so at or under this level the adapter is always released,
+# even when the client process is alive but frozen (the watchdog only sees that the process exists).
+BATTERY_FLOOR=10
+
+battery_level() {
+    pmset -g batt 2>/dev/null | grep -Eo '[0-9]+%' | head -1 | tr -d '%'
+}
+
+# True only when a level was read and it is at or under the floor. No reading (desktop, pmset failure) is never "below".
+below_floor() {
+    local level
+    level=$(battery_level)
+    case "$level" in ''|*[!0-9]*) return 1 ;; esac
+    [ "$level" -le "$BATTERY_FLOOR" ]
+}
+
 check_key_exists() {
     local key="$1"
     local out
@@ -232,6 +248,10 @@ case "$1" in
             echo "ERROR: adapter disable not supported"
             exit 1
         fi
+        if below_floor; then
+            echo "ERROR: battery below floor"
+            exit 3
+        fi
         if "$SMC" -k CHIE -w 08 >/dev/null 2>&1; then
             start_watchdog 100 "$CLIENT_PID" "$CLIENT_START"
             echo "DISCHARGE_ON_OK"
@@ -256,6 +276,9 @@ case "$1" in
         MISSING=0
         while true; do
             sleep 15
+            if below_floor && adapter_disabled; then
+                "$SMC" -k CHIE -w 00 >/dev/null 2>&1 || true
+            fi
             if [ "$(client_identity "$CLIENT_PID")" = "$CLIENT_START" ]; then
                 MISSING=0
             else
@@ -269,7 +292,7 @@ case "$1" in
         done
         ;;
     version)
-        echo "HELPER_VERSION:2"
+        echo "HELPER_VERSION:3"
         ;;
     *)
         echo "Usage: $0 {status|charge-off limit pid|charge-on [limit]|discharge-on pid|discharge-off|version}"

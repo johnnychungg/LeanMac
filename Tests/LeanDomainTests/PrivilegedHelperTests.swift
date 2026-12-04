@@ -11,7 +11,7 @@ struct PrivilegedHelperTests {
         #expect(PrivilegedHelper.powerPath == "/Library/PrivilegedHelperTools/com.local.leanmac.power")
         #expect(PrivilegedHelper.smcPath == "/Library/PrivilegedHelperTools/com.local.leanmac.smc")
         #expect(PrivilegedHelper.sudoersPath == "/etc/sudoers.d/leanmac_power")
-        #expect(PrivilegedHelper.requiredVersion == 2)
+        #expect(PrivilegedHelper.requiredVersion == 3)
     }
 
     @Test func chargeLimitAcceptsOnlyHelperRange() {

@@ -62,5 +62,28 @@ done
 # the helper must not evaluate its arguments
 if grep -nE '(^|[^a-z])eval[[:space:]]' "$HELPER" | grep -v '^[0-9]*:[[:space:]]*#'; then bad "helper uses eval"; else ok; fi
 
+# --- battery floor: below_floor() with a stubbed battery_level -----------------------------------------
+BATTERY_FLOOR=$(sed -n 's/^BATTERY_FLOOR=\([0-9]*\)$/\1/p' "$HELPER")
+[ -n "$BATTERY_FLOOR" ] && ok || bad "BATTERY_FLOOR not found in helper"
+eval "$(sed -n '/^below_floor()/,/^}/p' "$HELPER")"
+battery_level() { printf '%s' "$LEVEL"; }
+floor_for() { LEVEL="$1"; below_floor; }
+for lvl in 0 1 5 9 10; do floor_for "$lvl" && ok || bad "below_floor rejected $lvl"; done
+for lvl in 11 20 50 100 ""; do if floor_for "$lvl"; then bad "below_floor accepted '$lvl'"; else ok; fi; done
+for lvl in "x" "5;id" '$(id)' "-1" "5 0"; do if floor_for "$lvl"; then bad "below_floor accepted junk '$lvl'"; else ok; fi; done
+# the floor sits below every level the app ever targets (calibration 20%, hold 50-70%, charge limit 80-100%)
+[ "$BATTERY_FLOOR" -lt 20 ] && ok || bad "BATTERY_FLOOR must stay under 20"
+# the floor is enforced where it matters
+awk '/^    discharge-on\)/ {f=1} f && /below_floor/ {found=1} /^    discharge-off\)/ {f=0} END {exit !found}' "$HELPER" \
+    && ok || bad "discharge-on must refuse below the floor"
+awk '/^    watchdog\)/ {f=1} f && /below_floor && adapter_disabled/ {found=1} /^    version\)/ {f=0} END {exit !found}' "$HELPER" \
+    && ok || bad "watchdog must release the adapter below the floor"
+# check_key_exists: real smc prints an error WITHOUT the key name for a missing key, and "bytes" with it for a present one
+eval "$(sed -n '/^check_key_exists()/,/^}/p' "$HELPER")"
+SMC=$(mktemp); trap 'rm -f "$SMC"' EXIT; chmod +x "$SMC"
+printf '#!/bin/sh\necho "Error: SMCReadKey() = e00002c2"\n' > "$SMC"; check_key_exists CHIE && bad "missing key reported present" || ok
+printf '#!/bin/sh\necho "  CHIE  [hex_]  (bytes 00)"\n' > "$SMC"; check_key_exists CHIE && ok || bad "present key reported missing"
+printf '#!/bin/sh\necho "  CHIE  no data"\n' > "$SMC"; check_key_exists CHIE && bad "'no data' reported present" || ok
+
 echo "$checks checks, $fails failed"
 [ "$fails" -eq 0 ]

@@ -13,7 +13,8 @@ public enum PrivilegedHelper {
 
     /// Helper version, matched exactly: a different installed number makes the app ask for a re-install.
     /// Version 2 binds the watchdog to the app process that requested the write.
-    public static let requiredVersion = 2
+    /// Version 3 adds a battery floor: at or under 10% the watchdog releases the adapter even if the app is frozen.
+    public static let requiredVersion = 3
 
     /// The ONLY place a `sudo` command line is assembled. It is built from a typed `HelperCommand`
     /// (verbs plus a validated `ChargeLimit`), never from free-form text, so no caller can inject
