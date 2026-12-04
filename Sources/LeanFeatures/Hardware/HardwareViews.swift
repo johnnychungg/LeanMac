@@ -335,11 +335,12 @@ struct SleepGuardView: View {
     }
 
     var body: some View {
+        if batteryManager.hasBattery || batteryManager.isLidAwakeEnabled {
         VStack(alignment: .leading, spacing: 0) {
             JToggleRow(icon: "laptopcomputer", title: tr("Stay awake with the lid closed"),
                        subtitle: lidAwakeStatus,
                        isOn: Binding(get: { batteryManager.isLidAwakeEnabled }, set: { batteryManager.setLidAwake($0) }),
-                       trailing: AnyView(JInfoButton(text: tr("The Mac keeps running with the lid closed, for example with an external display or for downloads. It stops at 10% battery, when LeanMac quits, and within 30 seconds if LeanMac stops responding. Do not carry a closed Mac in a bag while this is on: it can overheat."))))
+                       trailing: AnyView(JInfoButton(text: tr("The Mac keeps running with the lid closed, for example with an external display or for downloads, and does not sleep when idle either. It stops at 10% battery, when LeanMac quits or crashes, and when you unplug in adapter-only mode. Do not carry a closed Mac in a bag while this is on: it can overheat."))))
                 .disabled(!batteryManager.isLidAwakeEnabled && (!batteryManager.isHelperInstalled || batteryManager.isInstallingHelper))
                 .padding(.vertical, 8)
             if batteryManager.isLidAwakeEnabled {
@@ -359,6 +360,7 @@ struct SleepGuardView: View {
         .padding(.horizontal, 12).padding(.vertical, 2)
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
+        }
 
         VStack(spacing: 0) {
             JToggleRow(icon: "moon.stars", title: tr("Sleep Guard on lid close"),

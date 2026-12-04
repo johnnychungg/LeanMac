@@ -1625,7 +1625,8 @@ public class BatteryManager: ObservableObject {
 
     private var lidAwakeConditionsMet: Bool {
         isLidAwakeEnabled && isHelperInstalled && !isRemovingHelper
-            && (!lidAwakeOnlyOnAdapter || isPluggedIn)
+            // isPowerCableConnected stays true while LeanMac itself cuts the adapter (CHIE) to discharge.
+            && (!lidAwakeOnlyOnAdapter || isPowerCableConnected)
             && (!hasBattery || currentLevel > Self.lidAwakeBatteryFloor)
     }
 

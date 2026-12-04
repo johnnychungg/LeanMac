@@ -99,5 +99,31 @@ grep -q 'pmset -a disablesleep 0' "$HELPER" && ok || bad "helper must be able to
 grep -q '\$POWER lid-awake-on \*, \$POWER lid-awake-off' "$INSTALL" && ok || bad "sudoers rule must allow exactly the lid-awake verbs"
 grep -q '"\$p" lid-awake-off || true' "$BUILDER_SWIFT" && ok || bad "uninstall must restore sleep"
 
+# --- watchdog rebinding: keep it for the same LeanMac process, replace it for an earlier one ---------------
+sed_expr=$(sed -n "s/.*sed -n '\(s\/.* watchdog .*\)'\$/\1/p" "$HELPER" | head -1)
+[ -n "$sed_expr" ] && ok || bad "watchdog_args sed expression not found"
+line='/bin/bash /Library/PrivilegedHelperTools/com.local.leanmac.power watchdog none 1234 Fri Dec  4 13:58:04 2026'
+[ "$(printf '%s\n' "$line" | sed -n "$sed_expr")" = "none 1234" ] && ok || bad "watchdog_args does not parse the command line"
+eval "$(sed -n '/^start_watchdog()/,/^}/p' "$HELPER")"
+WD_PIDFILE=$(mktemp); trap 'rm -f "$SMC" "$WD_PIDFILE"' EXIT
+watchdog_alive() { return 0; }
+stop_watchdog() { stopped=1; }
+nohup() { :; }
+rebind_case() {   # current-args new-limit new-pid expected(keep|replace)
+    current_args="$1"; watchdog_args() { printf '%s' "$current_args"; }
+    stopped=0; : > "$WD_PIDFILE"
+    start_watchdog "$2" "$3" "start"
+    if [ "$stopped" = 0 ] && [ ! -s "$WD_PIDFILE" ]; then got=keep; else got=replace; fi
+    [ "$got" = "$4" ] && ok || bad "start_watchdog '$1' + '$2 $3': expected $4, got $got"
+}
+rebind_case "80 111"   100  111 keep      # same client, existing charge watchdog
+rebind_case "80 111"   none 111 keep      # lid mode joins a charge watchdog
+rebind_case "none 111" none 111 keep      # lid mode again
+rebind_case "none 111" 80   111 replace   # charge lock needs a limit to restore
+rebind_case "80 999"   80   111 replace   # watchdog of an earlier LeanMac process
+rebind_case "none 999" none 111 replace
+grep -q '\[ "\$LIMIT" = "none" \] && exit 0' "$HELPER" && ok || bad "a lid-only watchdog must not run charge-on when LeanMac is gone"
+grep -q 'on_battery_power && ! adapter_disabled' "$HELPER" && ok || bad "adapter-only mode must ignore LeanMac's own CHIE discharge"
+
 echo "$checks checks, $fails failed"
 [ "$fails" -eq 0 ]
