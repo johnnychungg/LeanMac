@@ -538,3 +538,7 @@
 "Paused: battery at 10%% or lower" = "일시 중지: 배터리 10%% 이하";
 "Paused on battery power" = "배터리 사용 중 일시 중지";
 "Starting…" = "시작 중…";
+"Text size" = "글자 크기";
+"Small" = "작게";
+"Default" = "기본";
+"Large" = "크게";

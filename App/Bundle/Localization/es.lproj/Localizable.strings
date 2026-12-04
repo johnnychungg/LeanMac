@@ -538,3 +538,7 @@
 "Paused: battery at 10%% or lower" = "En pausa: batería al 10 %% o menos";
 "Paused on battery power" = "En pausa con batería";
 "Starting…" = "Activando…";
+"Text size" = "Tamaño del texto";
+"Small" = "Pequeño";
+"Default" = "Predeterminado";
+"Large" = "Grande";

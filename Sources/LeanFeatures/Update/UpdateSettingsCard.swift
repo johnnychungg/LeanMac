@@ -25,7 +25,7 @@ struct UpdateSettingsCard: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
                     JIcon(name: "arrow.down.circle")
-                    Text(statusText).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+                    Text(statusText).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                     if updates.isAvailableInThisBuild, !hasWideButtons { actionButtons }

@@ -538,3 +538,7 @@
 "Paused: battery at 10%% or lower" = "一時停止: バッテリー残量 10%% 以下";
 "Paused on battery power" = "バッテリー駆動中は一時停止";
 "Starting…" = "開始中…";
+"Text size" = "文字サイズ";
+"Small" = "小";
+"Default" = "標準";
+"Large" = "大";

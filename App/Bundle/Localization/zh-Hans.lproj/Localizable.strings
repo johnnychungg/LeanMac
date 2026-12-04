@@ -538,3 +538,7 @@
 "Paused: battery at 10%% or lower" = "已暂停：电量为 10%% 或更低";
 "Paused on battery power" = "使用电池时暂停";
 "Starting…" = "正在开启…";
+"Text size" = "文字大小";
+"Small" = "小";
+"Default" = "默认";
+"Large" = "大";

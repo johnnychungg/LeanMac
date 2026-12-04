@@ -36,7 +36,7 @@ struct OverviewTabView: View {
         Button(action: action) {
             HStack(alignment: .center, spacing: 8) {
                 content()
-                Image(systemName: "chevron.right").font(.system(size: 11, weight: .medium)).foregroundStyle(Pal.ink3)
+                Image(systemName: "chevron.right").jFont(11, weight: .medium).foregroundStyle(Pal.ink3)
             }
             .contentShape(Rectangle())
             .jCard()
@@ -53,10 +53,10 @@ struct OverviewTabView: View {
                     JInfoButton(text: titleHelp).accessibilityLabel(tr("Memory pressure"))
                 }
             }
-            Text(value).font(.headline).monospacedDigit()
+            Text(value).jFont(13, weight: .semibold).monospacedDigit()
             if let status { Text(status).foregroundStyle(level?.color ?? Pal.ink2) }
         }
-        .font(.caption).foregroundStyle(value == "–" ? Pal.ink3 : (level?.color ?? Pal.ink2))
+        .jFont(11).foregroundStyle(value == "–" ? Pal.ink3 : (level?.color ?? Pal.ink2))
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -76,16 +76,16 @@ struct OverviewTabView: View {
                         LeanIconLabel(tr("Battery"), icon: "battery.75percent")
                         Spacer()
                         Text(batteryManager.isPowerCableConnected ? tr("Plugged in") : tr("On battery"))
-                    }.font(.caption)
+                    }.jFont(11)
                     HStack(alignment: .firstTextBaseline) {
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            Text("\(batteryManager.currentLevel)").font(.system(size: 36, weight: .semibold))
-                            Text("%").font(.title3)
+                            Text("\(batteryManager.currentLevel)").jFont(36, weight: .semibold)
+                            Text("%").jFont(15, weight: .semibold)
                         }.monospacedDigit()
                         Spacer()
                         if batteryManager.isPluggedIn || batteryManager.isAdjustingChargeLimit || batteryManager.calibrationState != .idle {
                             Text(batteryManager.calibrationState == .idle ? batteryManager.statusMessage : batteryManager.calibrationMessage)
-                                .font(.caption).multilineTextAlignment(.trailing)
+                                .jFont(11).multilineTextAlignment(.trailing)
                         }
                     }
                     ProgressView(value: Double(batteryManager.currentLevel), total: 100).tint(Pal.accent)
@@ -106,11 +106,11 @@ struct OverviewTabView: View {
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                Text(tr("Quick actions")).font(.headline)
+                Text(tr("Quick actions")).jFont(13, weight: .semibold)
                 HStack {
                     LeanIconLabel(tr("Keep awake"), icon: "cup.and.saucer")
                     Spacer()
-                    if caffeine.isActive { Text(caffeine.remainingFormatted).font(.caption) }
+                    if caffeine.isActive { Text(caffeine.remainingFormatted).jFont(11) }
                     Button(caffeine.isActive ? tr("Stop") : tr("Start 30 min")) {
                         if caffeine.isActive { caffeine.disable() } else { caffeine.enable(duration: .min30) }
                     }
@@ -126,9 +126,9 @@ struct OverviewTabView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Button { go(1, sub: 2) } label: {
                     HStack {
-                        Text(tr("Monitor")).font(.headline)
+                        Text(tr("Monitor")).jFont(13, weight: .semibold)
                         Spacer()
-                        Image(systemName: "chevron.right").font(.system(size: 11, weight: .medium)).foregroundStyle(Pal.ink3)
+                        Image(systemName: "chevron.right").jFont(11, weight: .medium).foregroundStyle(Pal.ink3)
                     }
                     .contentShape(Rectangle())
                 }
@@ -220,7 +220,7 @@ struct ToolsTabView: View {
                         JDivider()
                         HStack {
                             Text(tr("Screen recording needed for thumbnails"))
-                                .font(.system(size: 12)).foregroundStyle(Pal.warn)
+                                .jFont(12).foregroundStyle(Pal.warn)
                             Spacer()
                             JChip(text: tr("Grant"), selected: true) { windows.requestScreenRecordingPermission() }
                         }
@@ -258,6 +258,7 @@ struct SettingsView: View {
     @ObservedObject private var login = LaunchAtLoginManager.shared
     @ObservedObject private var language = LanguageManager.shared
     @ObservedObject private var appearance = AppearanceManager.shared
+    @ObservedObject private var textSize = TextSizeStore.shared
     @ObservedObject private var shortcuts = ShortcutManager.shared
     @ObservedObject private var updates = UpdateManager.shared
     private enum Detail { case updates, shortcuts, permissions, about, diagnostics }
@@ -285,18 +286,12 @@ struct SettingsView: View {
         ].compactMap { $0 }.joined(separator: "\n")
     }
 
-    private func destination(_ title: String, icon: String, detail target: Detail) -> some View {
-        Button { detail = target } label: {
-            HStack {
-                LeanIconLabel(title, icon: icon)
-                Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(Pal.ink3)
-            }.padding(.vertical, 8).contentShape(Rectangle())
-        }.buttonStyle(.plain)
+    private func destination(_ title: String, icon: String, value: String? = nil, detail target: Detail) -> some View {
+        JNavRow(title, icon: icon, value: value) { detail = target }
     }
 
     private func section(_ title: String) -> some View {
-        Text(title).font(.system(size: 12, weight: .medium)).foregroundStyle(Pal.ink3)
+        Text(title).jFont(12, weight: .medium).foregroundStyle(Pal.ink3)
             .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 4)
     }
 
@@ -305,14 +300,14 @@ struct SettingsView: View {
             HStack(spacing: 6) {
                 Button { if detail != nil { detail = nil } else { ui.settingsOpen = false } } label: {
                     HStack(spacing: 3) {
-                        Image(systemName: "chevron.left").font(.system(size: 12, weight: .semibold))
-                        Text(tr("Back")).font(.system(size: 13))
+                        Image(systemName: "chevron.left").jFont(12, weight: .semibold)
+                        Text(tr("Back")).jFont(13)
                     }
                     .foregroundStyle(Pal.accent)
                 }
                 .buttonStyle(.plain)
                 Spacer()
-                Text(tr("Settings")).font(.system(size: 14, weight: .medium)).foregroundStyle(Pal.ink)
+                Text(tr("Settings")).jFont(14, weight: .medium).foregroundStyle(Pal.ink)
                 Spacer()
                 Color.clear.frame(width: 56, height: 1)
             }
@@ -329,7 +324,7 @@ struct SettingsView: View {
                         PermissionsStrip(permissionsManager: permissionsManager, alwaysOpen: true)
                     case .diagnostics:
                         VStack(alignment: .leading, spacing: 10) {
-                            Text(diagnostics).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
+                            Text(diagnostics).jFont(11, design: .monospaced).textSelection(.enabled)
                             Button(tr("Copy diagnostics")) {
                                 NSPasteboard.general.clearContents()
                                 NSPasteboard.general.setString(diagnostics, forType: .string)
@@ -338,8 +333,8 @@ struct SettingsView: View {
                     case .about:
                         VStack(spacing: 8) {
                             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 58, height: 58)
-                            Text("LeanMac " + updates.currentVersion).font(.headline)
-                            Text("GPL-3.0").font(.caption)
+                            Text("LeanMac " + updates.currentVersion).jFont(13, weight: .semibold)
+                            Text("GPL-3.0").jFont(11)
                             Button(tr("Quit LeanMac")) { NSApp.terminate(nil) }
                         }.frame(maxWidth: .infinity).jCard()
                     case nil:
@@ -347,7 +342,7 @@ struct SettingsView: View {
                         groupCard {
                             HStack(spacing: 10) {
                                 JIcon(name: "globe")
-                                Text(tr("Language")).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+                                Text(tr("Language")).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
                                 Spacer()
                                 Menu {
                                     ForEach(AppLanguage.allCases) { option in
@@ -358,17 +353,17 @@ struct SettingsView: View {
                                         }
                                     }
                                 } label: {
-                                    Text(language.currentLanguage.displayName).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                                    Text(language.currentLanguage.displayName).jFont(12, weight: .medium).lineLimit(1)
                                 }
                                 .menuStyle(.borderlessButton)
                                 .fixedSize()
                                 .accessibilityLabel(tr("Language"))
                             }
                             .padding(.vertical, 8)
-                            JDivider()
+                            JDivider(inset: 40)
                             HStack(spacing: 10) {
                                 JIcon(name: "circle.lefthalf.filled")
-                                Text(tr("Appearance")).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+                                Text(tr("Appearance")).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
                                     .lineLimit(1).fixedSize(horizontal: true, vertical: false)
                                 Spacer(minLength: 4)
                                 JSegmented(items: [tr("Auto"), tr("Light"), tr("Dark")],
@@ -376,7 +371,19 @@ struct SettingsView: View {
                                     .frame(width: 168)
                             }
                             .padding(.vertical, 8)
-                            JDivider()
+                            JDivider(inset: 40)
+                            HStack(spacing: 10) {
+                                JIcon(name: "textformat.size")
+                                Text(tr("Text size")).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
+                                    .lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                                Spacer(minLength: 4)
+                                JSegmented(items: [tr("Small"), tr("Default"), tr("Large")],
+                                           selection: Binding(get: { TextSize.allCases.firstIndex(of: textSize.size) ?? 1 },
+                                                              set: { textSize.size = TextSize.allCases[$0] }))
+                                    .frame(width: 168)
+                            }
+                            .padding(.vertical, 8)
+                            JDivider(inset: 40)
                             JToggleRow(icon: "power.circle", title: tr("Launch at login"),
                                        isOn: Binding(get: { login.isEnabled }, set: { login.setEnabled($0) }))
                                 .padding(.vertical, 8)
@@ -384,13 +391,13 @@ struct SettingsView: View {
 
                         groupCard {
                             destination(tr("Permissions"), icon: "checkmark.shield", detail: .permissions)
-                            JDivider()
+                            JDivider(inset: 40)
                             destination(tr("Shortcuts"), icon: "command", detail: .shortcuts)
-                            JDivider()
-                            destination(tr("Updates"), icon: "arrow.down.circle", detail: .updates)
-                            JDivider()
+                            JDivider(inset: 40)
+                            destination(tr("Updates"), icon: "arrow.down.circle", value: updates.currentVersion, detail: .updates)
+                            JDivider(inset: 40)
                             destination(tr("Diagnostics"), icon: "waveform.path.ecg", detail: .diagnostics)
-                            JDivider()
+                            JDivider(inset: 40)
                             destination(tr("About LeanMac"), icon: "info.circle", detail: .about)
                         }
 
@@ -398,11 +405,11 @@ struct SettingsView: View {
                         groupCard {
                             HStack {
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text("Helper SMC").font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+                                    Text("Helper SMC").jFont(13, weight: .medium).foregroundStyle(Pal.ink)
                                     // No version number: "installed" already means it is the one this app needs.
                                     Text(batteryManager.isHelperInstalled ? tr("Installed")
                                          : (batteryManager.isHelperOutdated ? tr("Update needed") : tr("Not installed")))
-                                        .font(.system(size: 12)).foregroundStyle(Pal.ink3)
+                                        .jFont(12).foregroundStyle(Pal.ink3)
                                 }
                                 Spacer()
                                 JChip(text: batteryManager.isInstallingHelper ? tr("Installing…")
@@ -419,7 +426,7 @@ struct SettingsView: View {
                                     .disabled(batteryManager.isRemovingHelper || batteryManager.isInstallingHelper || batteryManager.calibrationState != .idle)
                                     .padding(.vertical, 8)
                                 if batteryManager.helperRemovalFailed {
-                                    Text(tr("Could not remove the helper")).font(.caption).foregroundStyle(Pal.warn)
+                                    Text(tr("Could not remove the helper")).jFont(11).foregroundStyle(Pal.warn)
                                 }
                             }
                         }
