@@ -26,18 +26,12 @@ struct HardwareTabView: View {
             case 2: ThermalView(thermalManager: thermalManager)
             default:
                 SMCPowerView(batteryManager: batteryManager)
-                if batteryManager.calibrationState != .idle {
+                if batteryManager.hasBattery {
                     heading(tr("Battery calibration"))
                     CalibrationView(batteryManager: batteryManager)
                 }
-                DisclosureGroup(tr("Advanced")) {
-                    heading("Sleep Guard")
-                    SleepGuardView(batteryManager: batteryManager)
-                    if !batteryManager.followsSystemChargeLimit && batteryManager.calibrationState == .idle {
-                        heading(tr("Battery calibration"))
-                        CalibrationView(batteryManager: batteryManager)
-                    }
-                }.jCard()
+                heading("Sleep Guard")
+                SleepGuardView(batteryManager: batteryManager)
             }
         }
     }
@@ -218,11 +212,17 @@ struct ChargeLockCard: View {
                         ForEach(BatteryManager.systemChargeLimits, id: \.self) { limit in
                             Text("\(limit) %").tag(Optional(limit))
                         }
-                    }.labelsHidden().fixedSize()
+                    }.labelsHidden().fixedSize().disabled(batteryManager.isCalibrating)
                 }
                 if batteryManager.systemChargeLimitChangeFailed {
                     Text(tr("macOS did not apply the charge limit. Check Battery settings."))
                         .font(.caption).foregroundStyle(Pal.warn)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if !batteryManager.isCalibrating, let limit = batteryManager.systemChargeLimit,
+                   batteryManager.isPluggedIn && batteryManager.currentLevel > limit + 3 {
+                    Text(tr("macOS occasionally charges to 100% to keep the battery percentage accurate."))
+                        .font(.caption).foregroundStyle(Pal.ink2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if batteryManager.supportsLowChargeHold || batteryManager.isLowChargeHoldEnabled {
@@ -252,6 +252,13 @@ struct ChargeLockCard: View {
                             .disabled(batteryManager.isInstallingHelper || batteryManager.isRemovingHelper)
                     }
                 }
+                JDivider()
+                JToggleRow(icon: "battery.100percent", title: tr("Return to limit after full charge"),
+                           isOn: Binding(get: { batteryManager.autoReturnAfterGaugeCharge },
+                                         set: { batteryManager.autoReturnAfterGaugeCharge = $0 }))
+                Text(tr("When macOS finishes a gauge refresh at 100%, LeanMac uses battery power until the limit is reached."))
+                    .font(.caption).foregroundStyle(Pal.ink2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             } else {
             JToggleRow(
                 icon: "lock",
@@ -360,6 +367,11 @@ struct CalibrationView: View {
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
 
+        if let error = batteryManager.calibrationError {
+            Text(error).font(.caption).foregroundStyle(Pal.warn)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+
         if batteryManager.isAutoCalibrationEnabled {
             VStack(alignment: .leading, spacing: 10) {
                 Text(tr("Interval")).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
@@ -375,9 +387,11 @@ struct CalibrationView: View {
                     JTile(label: tr("Left"), value: tr("\(batteryManager.daysRemainingUntilCalibration)d"))
                     JTile(label: tr("Last"), value: batteryManager.lastCalibrationDate.map(fmt) ?? "–")
                 }
-                Text(tr("When due: drain to 20% or lower, plug in, LeanMac charges to 100%, rests 15 min then re-locks."))
-                    .font(.system(size: 12)).foregroundStyle(Pal.ink3)
-                    .fixedSize(horizontal: false, vertical: true)
+                if !batteryManager.followsSystemChargeLimit {
+                    Text(tr("When due: drain to 20% or lower, plug in, LeanMac charges to 100%, rests 15 min then re-locks."))
+                        .font(.system(size: 12)).foregroundStyle(Pal.ink3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .jCard()
         }
@@ -387,6 +401,7 @@ struct CalibrationView: View {
                 HStack(spacing: 6) { Image(systemName: "play.fill"); Text(tr("Calibrate now")) }
             }
             .buttonStyle(JButtonStyle())
+            .disabled(batteryManager.isAdjustingChargeLimit)
         } else {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
@@ -394,10 +409,14 @@ struct CalibrationView: View {
                     Text(batteryManager.calibrationMessage).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Button { batteryManager.cancelCalibration() } label: {
-                    Text(tr("Cancel, back to \(batteryManager.chargeLimit)% lock"))
+                if batteryManager.isCalibrating {
+                    Button { batteryManager.cancelCalibration() } label: {
+                        Text(batteryManager.followsSystemChargeLimit
+                             ? tr("Cancel")
+                             : tr("Cancel, back to \(batteryManager.chargeLimit)% lock"))
+                    }
+                    .buttonStyle(JButtonStyle(kind: .ghost))
                 }
-                .buttonStyle(JButtonStyle(kind: .ghost))
             }
             .jCard()
         }

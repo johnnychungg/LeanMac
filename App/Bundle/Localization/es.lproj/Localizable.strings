@@ -517,3 +517,14 @@
 "Show in Finder" = "Mostrar en Finder";
 "Trash emptied" = "Papelera vaciada";
 "Could not empty Trash" = "No se pudo vaciar la Papelera";
+"Calibration complete." = "Calibración completada.";
+"Could not read the macOS charge limit." = "No se pudo leer el límite de carga de macOS.";
+"Could not restore the macOS charge limit. Set it in Battery settings." = "No se pudo restaurar el límite de carga de macOS. Ajústalo en la configuración de Batería.";
+"Plug in the charger to continue calibration." = "Conecta el cargador para continuar con la calibración.";
+"macOS did not allow charging to 100%% for calibration." = "macOS no permitió cargar al 100%% para la calibración.";
+"macOS occasionally charges to 100%% to keep the battery percentage accurate." = "macOS carga ocasionalmente al 100%% para mantener la precisión del porcentaje de batería.";
+
+"Returning to your macOS charge limit" = "Volviendo al límite de carga de macOS";
+"Return to limit after full charge" = "Volver al límite tras una carga completa";
+
+"When macOS finishes a gauge refresh at 100%%, LeanMac uses battery power until the limit is reached." = "Cuando macOS termina de medir la batería al 100%, LeanMac usa la batería hasta el límite de macOS.";

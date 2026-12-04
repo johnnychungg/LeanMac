@@ -517,3 +517,14 @@
 "Show in Finder" = "在访达中显示";
 "Trash emptied" = "废纸篓已清空";
 "Could not empty Trash" = "无法清空废纸篓";
+"Calibration complete." = "电池校准完成。";
+"Could not read the macOS charge limit." = "无法读取 macOS 的充电上限。";
+"Could not restore the macOS charge limit. Set it in Battery settings." = "无法恢复 macOS 的充电上限。请在“电池”设置中重新设置。";
+"Plug in the charger to continue calibration." = "请接入充电器以继续校准。";
+"macOS did not allow charging to 100%% for calibration." = "macOS 未允许充电至 100%% 以进行校准。";
+"macOS occasionally charges to 100%% to keep the battery percentage accurate." = "macOS 偶尔会充电至 100%%，以保持电池电量百分比的准确性。";
+
+"Returning to your macOS charge limit" = "正在恢复到 macOS 充电上限";
+"Return to limit after full charge" = "充满后恢复至充电上限";
+
+"When macOS finishes a gauge refresh at 100%%, LeanMac uses battery power until the limit is reached." = "macOS 在 100%% 完成电量测量后，LeanMac 会使用电池直至达到充电上限。";

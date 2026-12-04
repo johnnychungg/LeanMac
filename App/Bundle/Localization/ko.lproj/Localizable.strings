@@ -517,3 +517,14 @@
 "Show in Finder" = "Finder에서 보기";
 "Trash emptied" = "휴지통을 비웠습니다";
 "Could not empty Trash" = "휴지통을 비울 수 없습니다";
+"Calibration complete." = "배터리 보정이 완료되었습니다.";
+"Could not read the macOS charge limit." = "macOS 충전 한도를 읽을 수 없습니다.";
+"Could not restore the macOS charge limit. Set it in Battery settings." = "macOS 충전 한도를 복원하지 못했습니다. 배터리 설정에서 다시 설정하세요.";
+"Plug in the charger to continue calibration." = "보정을 계속하려면 충전기를 연결하세요.";
+"macOS did not allow charging to 100%% for calibration." = "macOS에서 보정을 위한 100%% 충전을 허용하지 않았습니다.";
+"macOS occasionally charges to 100%% to keep the battery percentage accurate." = "macOS는 배터리 잔량을 정확하게 표시하기 위해 가끔 100%%까지 충전합니다.";
+
+"Returning to your macOS charge limit" = "macOS 충전 한도로 복귀 중";
+"Return to limit after full charge" = "완충 후 한도로 복귀";
+
+"When macOS finishes a gauge refresh at 100%%, LeanMac uses battery power until the limit is reached." = "macOS가 100%에서 배터리 측정을 마치면 LeanMac이 macOS 충전 한도까지 배터리를 사용합니다.";

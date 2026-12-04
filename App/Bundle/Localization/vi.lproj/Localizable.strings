@@ -520,3 +520,14 @@
 "Show in Finder" = "Hiện trong Finder";
 "Trash emptied" = "Đã dọn sạch Thùng rác";
 "Could not empty Trash" = "Không thể dọn sạch Thùng rác";
+"Calibration complete." = "Đã hiệu chuẩn pin.";
+"Could not read the macOS charge limit." = "Không đọc được giới hạn sạc của macOS.";
+"Could not restore the macOS charge limit. Set it in Battery settings." = "Không khôi phục được giới hạn sạc của macOS. Hãy đặt lại trong cài đặt Pin.";
+"Plug in the charger to continue calibration." = "Cắm sạc để tiếp tục hiệu chuẩn.";
+"macOS did not allow charging to 100%% for calibration." = "macOS không cho phép sạc đến 100%% để hiệu chuẩn.";
+"macOS occasionally charges to 100%% to keep the battery percentage accurate." = "macOS đôi khi sạc đến 100%% để ước tính phần trăm pin chính xác hơn.";
+
+"Returning to your macOS charge limit" = "Đang đưa pin về giới hạn sạc của macOS";
+"Return to limit after full charge" = "Đưa pin về giới hạn sau khi sạc đầy";
+
+"When macOS finishes a gauge refresh at 100%%, LeanMac uses battery power until the limit is reached." = "Khi macOS hoàn tất đo pin ở 100%, LeanMac sẽ dùng pin xuống đến giới hạn của macOS.";

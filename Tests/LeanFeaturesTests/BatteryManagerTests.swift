@@ -228,6 +228,61 @@ extension BatteryManagerTests {
         #expect(helper.commands.isEmpty)
     }
 
+    @Test func nativeCalibrationOnlyRaisesTheLimitAfterDischargeAndRestoresIt() throws {
+        guard BatteryManager.supportsSystemChargeLimit else { return }
+        let ceiling = FakeChargeCeiling()
+        ceiling.isSupported = true
+        try #require(ceiling.setLimit(80))
+        let helper = FakeHelperGateway(isBinaryPresent: false)
+        let reader = FakeBatteryReader(.snapshot(snapshot(level: 75)))
+        let manager = BatteryManager(services: .fake(reader: reader, helper: helper, ceiling: { ceiling }))
+        defer {
+            ceiling.acceptsChanges = true
+            manager.cancelCalibration()
+        }
+
+        manager.startCalibration()
+        #expect(manager.calibrationState == .discharging)
+        #expect(ceiling.limits == [80])
+        reader.result = .snapshot(snapshot(level: 20, plugged: false))
+        manager.refreshBatteryInfo()
+        manager.evaluatePowerManagement()
+        #expect(ceiling.limits == [80])
+
+        reader.result = .snapshot(snapshot(level: 20))
+        manager.refreshBatteryInfo()
+        manager.evaluatePowerManagement()
+        #expect(manager.calibrationState == .charging)
+        #expect(ceiling.limits == [80, 100])
+        manager.setSystemChargeLimit(85)
+        #expect(ceiling.currentLimit() == 100)
+
+        reader.result = .snapshot(snapshot(level: 100, charging: true))
+        manager.refreshBatteryInfo()
+        manager.evaluatePowerManagement()
+        #expect(manager.calibrationState == .charging)
+        var full = snapshot(level: 100)
+        full.isFullyCharged = true
+        reader.result = .snapshot(full)
+        manager.refreshBatteryInfo()
+        manager.evaluatePowerManagement()
+        #expect(manager.calibrationState == .resting)
+        reader.result = .snapshot(snapshot(level: 99, plugged: false))
+        manager.refreshBatteryInfo()
+        manager.evaluatePowerManagement()
+        #expect(manager.calibrationState == .charging)
+
+        ceiling.acceptsChanges = false
+        manager.cancelCalibration()
+        #expect(manager.calibrationError != nil)
+        #expect(ceiling.currentLimit() == 100)
+        ceiling.acceptsChanges = true
+        manager.releaseAdapterOnLaunch()
+        #expect(ceiling.limits == [80, 100, 80])
+        #expect(manager.calibrationError == nil)
+        #expect(helper.commands.isEmpty)
+    }
+
     @Test func lowerLimitDischargesUntilTarget() async {
         await verifyLowerLimitDischarge(unplugged: false)
     }
