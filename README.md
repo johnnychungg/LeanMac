@@ -76,7 +76,7 @@ LeanMac supports Light, Dark and automatic appearance with custom duotone icons 
 | Bluetooth | Sleep Guard's Bluetooth controls |
 | Administrator approval | Installing or removing the optional SMC helper for adapter control and LeanMac-managed charging |
 
-The macOS Charge Limit works without the SMC helper. LeanMac can check for signed updates under **Settings → Updates**. For a manual update, use the latest DMG. Self-built copies are updated by rebuilding from source.
+The macOS Charge Limit works without the SMC helper. LeanMac can check for signed updates under **Settings → Updates**. For a manual update, use the latest DMG. Version 1.5.0 also supports signed DMG updates for future releases. Self-built copies are updated by rebuilding from source.
 
 ## Updates, privacy and security
 

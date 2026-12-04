@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-only
 #
-# Prepares a release: bumps the version, builds and signs the app, zips it, and writes the signed update manifest.
+# Prepares a release: bumps the version, builds and signs the app, packages a disk image, and writes the signed update manifest.
 #   Scripts/release.sh 1.1.0
 # It never commits, tags or publishes anything: it prints the commands for that at the end.
 #
@@ -73,12 +73,9 @@ if codesign -dvv build/LeanMac.app 2>&1 | grep -q 'Signature=adhoc'; then
 fi
 
 mkdir -p dist
-ZIP="dist/LeanMac-$VERSION.zip"
-rm -f "$ZIP"
-ditto -c -k --keepParent build/LeanMac.app "$ZIP"
 DMG="dist/LeanMac-$VERSION.dmg"
 Scripts/package-dmg.sh build/LeanMac.app "$DMG"
-SHA="$(shasum -a 256 "$ZIP" | awk '{print $1}')"
+SHA="$(shasum -a 256 "$DMG" | awk '{print $1}')"
 hdiutil verify "$DMG" >/dev/null
 MINOS="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$PLIST")"
 
@@ -87,24 +84,24 @@ umask 077
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/leanmac-release.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 cat > "$WORK/manifest.json" <<JSON
-{"version":"$VERSION","build":$NEW_BUILD,"minimumSystemVersion":"$MINOS","url":"https://github.com/$OWNER_REPO/releases/download/v$VERSION/LeanMac-$VERSION.zip","sha256":"$SHA","notesURL":"https://github.com/$OWNER_REPO/releases/tag/v$VERSION"}
+{"version":"$VERSION","build":$NEW_BUILD,"minimumSystemVersion":"$MINOS","url":"https://github.com/$OWNER_REPO/releases/download/v$VERSION/LeanMac-$VERSION.dmg","sha256":"$SHA","notesURL":"https://github.com/$OWNER_REPO/releases/tag/v$VERSION"}
 JSON
 
 security find-generic-password -s "$SERVICE" -a "$USER" -w | base64 -D > "$WORK/key.pem"
 "$OPENSSL" pkeyutl -sign -rawin -inkey "$WORK/key.pem" -in "$WORK/manifest.json" -out "$WORK/sig.bin"
 openssl_signature="$WORK/signature.b64"
 "$OPENSSL" base64 -A -in "$WORK/sig.bin" -out "$openssl_signature"
-python3 Scripts/update-metadata.py verify "$WORK/manifest.json" "$openssl_signature" "$ZIP"
+python3 Scripts/update-metadata.py verify "$WORK/manifest.json" "$openssl_signature" "$DMG"
 cp "$WORK/manifest.json" dist/update.json
 cp "$openssl_signature" dist/update.json.sig
 
 echo ""
 echo "Release $VERSION (build $NEW_BUILD) is ready in dist/:"
-ls -l "$DMG" "$ZIP" dist/update.json dist/update.json.sig
+ls -l "$DMG" dist/update.json dist/update.json.sig
 echo ""
 echo "Next steps (nothing has been committed or published):"
 echo "  1. Follow Docs/releasing.md. Edit the generated changelog and save the notes for this version to a separate file."
 echo "  2. Review README and demo assets. Include required updates in the release PR with the plist and changelog."
 echo "     Tag the merged main commit v$VERSION after confirming it matches the packaged source."
-echo "  3. Attach $DMG, $ZIP, dist/update.json and dist/update.json.sig."
+echo "  3. Attach $DMG, dist/update.json and dist/update.json.sig."
 echo "  4. Publish with --latest. Follow the one-time Pages migration step only for the transition release."

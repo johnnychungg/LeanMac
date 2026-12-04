@@ -27,8 +27,23 @@ public struct BundleUpdateInstaller: UpdateInstalling {
         try? FileManager.default.removeItem(at: extractDir)
         try FileManager.default.createDirectory(at: extractDir, withIntermediateDirectories: true,
                                                 attributes: [.posixPermissions: 0o700])
-        let result = Shell.runner.execute("/usr/bin/ditto", arguments: ["-x", "-k", archive.path, extractDir.path], timeout: 120)
-        guard result.exitCode == 0 else { throw UpdateError.invalidBundle("The archive could not be unpacked.") }
+        if archive.pathExtension.lowercased() == "dmg" {
+            let mountDir = workDirectory.appendingPathComponent("mounted", isDirectory: true)
+            try FileManager.default.createDirectory(at: mountDir, withIntermediateDirectories: true,
+                                                    attributes: [.posixPermissions: 0o700])
+            let attach = Shell.runner.execute("/usr/bin/hdiutil", arguments: ["attach", "-readonly", "-nobrowse", "-mountpoint", mountDir.path, archive.path], timeout: 120)
+            guard attach.exitCode == 0 else { throw UpdateError.invalidBundle("The disk image could not be mounted.") }
+            defer { _ = Shell.runner.execute("/usr/bin/hdiutil", arguments: ["detach", mountDir.path], timeout: 120) }
+            let source = mountDir.appendingPathComponent("LeanMac.app", isDirectory: true)
+            guard (try? source.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == false else {
+                throw UpdateError.invalidBundle("The disk image does not contain a valid app.")
+            }
+            let copy = Shell.runner.execute("/usr/bin/ditto", arguments: [source.path, extractDir.appendingPathComponent("LeanMac.app").path], timeout: 120)
+            guard copy.exitCode == 0 else { throw UpdateError.invalidBundle("The app could not be copied from the disk image.") }
+        } else {
+            let result = Shell.runner.execute("/usr/bin/ditto", arguments: ["-x", "-k", archive.path, extractDir.path], timeout: 120)
+            guard result.exitCode == 0 else { throw UpdateError.invalidBundle("The archive could not be unpacked.") }
+        }
 
         let entries = (try? FileManager.default.contentsOfDirectory(at: extractDir, includingPropertiesForKeys: [.isSymbolicLinkKey])) ?? []
         let apps = entries.filter { $0.pathExtension == "app" }

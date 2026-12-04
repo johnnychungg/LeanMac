@@ -37,8 +37,8 @@ def validate(manifest, signature, work):
     version = result["version"]
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
         raise ValueError("Expected a stable release version")
-    if result["url"] != f"https://github.com/{REPO}/releases/download/v{version}/LeanMac-{version}.zip":
-        raise ValueError("Manifest ZIP URL does not match the release")
+    if result["url"] not in [f"https://github.com/{REPO}/releases/download/v{version}/LeanMac-{version}.{extension}" for extension in ("zip", "dmg")]:
+        raise ValueError("Manifest download URL does not match the release")
     if type(result.get("build")) is not int or result["build"] < 1:
         raise ValueError("Invalid manifest build")
     if not re.fullmatch(r"[0-9]+\.[0-9]+(?:\.[0-9]+)?", result["minimumSystemVersion"]):

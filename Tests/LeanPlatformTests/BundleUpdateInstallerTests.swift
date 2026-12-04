@@ -6,6 +6,16 @@ import LeanDomain
 
 @Suite("BundleUpdateInstaller")
 struct BundleUpdateInstallerTests {
+    @Test func rejectsInvalidDiskImage() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let image = root.appendingPathComponent("bad.dmg")
+        try Data("invalid disk image".utf8).write(to: image)
+        #expect(throws: UpdateError.self) {
+            try BundleUpdateInstaller().prepare(archive: image, expectedVersion: SemanticVersion(1, 0, 0), expectedBuild: 1, workDirectory: root)
+        }
+    }
     @Test func refusesToInstallOutsideAWritableApplicationsFolder() {
         #expect(BundleUpdateInstaller(bundleURL: URL(fileURLWithPath: "/usr/bin/true")).installBlocker() != nil)
         #expect(BundleUpdateInstaller(bundleURL: URL(fileURLWithPath: "/private/var/folders/x/AppTranslocation/ABC/d/LeanMac.app")).installBlocker() != nil)

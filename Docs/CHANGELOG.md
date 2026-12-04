@@ -8,6 +8,8 @@
 
 ### Changed
 
+- **Updates.** This release accepts signed DMG updates in addition to ZIP updates. The 1.5.0 release includes a ZIP to support automatic upgrades from earlier versions.
+
 - **Reduce effects** (Tools → Utilities) also enables Reduce Motion and Reduce Transparency. Turn it off to restore the previous settings. If it was already enabled before updating, turn it off and on to apply the new options.
 - **Battery calibration** (Hardware → Battery) is available with macOS charge limits. Enable periodic calibration to start it when due. When the helper cannot control the adapter, unplug the charger to discharge and reconnect it at 20%. LeanMac restores the macOS limit after calibration.
 - **Battery settings** show calibration and Sleep Guard without expanding Advanced.
