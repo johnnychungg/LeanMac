@@ -286,14 +286,8 @@ struct SettingsView: View {
         ].compactMap { $0 }.joined(separator: "\n")
     }
 
-    private func destination(_ title: String, icon: String, detail target: Detail) -> some View {
-        Button { detail = target } label: {
-            HStack {
-                LeanIconLabel(title, icon: icon)
-                Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(Pal.ink3)
-            }.padding(.vertical, 8).contentShape(Rectangle())
-        }.buttonStyle(.plain)
+    private func destination(_ title: String, icon: String, value: String? = nil, detail target: Detail) -> some View {
+        JNavRow(title, icon: icon, value: value) { detail = target }
     }
 
     private func section(_ title: String) -> some View {
@@ -366,7 +360,7 @@ struct SettingsView: View {
                                 .accessibilityLabel(tr("Language"))
                             }
                             .padding(.vertical, 8)
-                            JDivider()
+                            JDivider(inset: 40)
                             HStack(spacing: 10) {
                                 JIcon(name: "circle.lefthalf.filled")
                                 Text(tr("Appearance")).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
@@ -377,7 +371,7 @@ struct SettingsView: View {
                                     .frame(width: 168)
                             }
                             .padding(.vertical, 8)
-                            JDivider()
+                            JDivider(inset: 40)
                             HStack(spacing: 10) {
                                 JIcon(name: "textformat.size")
                                 Text(tr("Text size")).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
@@ -389,7 +383,7 @@ struct SettingsView: View {
                                     .frame(width: 168)
                             }
                             .padding(.vertical, 8)
-                            JDivider()
+                            JDivider(inset: 40)
                             JToggleRow(icon: "power.circle", title: tr("Launch at login"),
                                        isOn: Binding(get: { login.isEnabled }, set: { login.setEnabled($0) }))
                                 .padding(.vertical, 8)
@@ -397,13 +391,13 @@ struct SettingsView: View {
 
                         groupCard {
                             destination(tr("Permissions"), icon: "checkmark.shield", detail: .permissions)
-                            JDivider()
+                            JDivider(inset: 40)
                             destination(tr("Shortcuts"), icon: "command", detail: .shortcuts)
-                            JDivider()
-                            destination(tr("Updates"), icon: "arrow.down.circle", detail: .updates)
-                            JDivider()
+                            JDivider(inset: 40)
+                            destination(tr("Updates"), icon: "arrow.down.circle", value: updates.currentVersion, detail: .updates)
+                            JDivider(inset: 40)
                             destination(tr("Diagnostics"), icon: "waveform.path.ecg", detail: .diagnostics)
-                            JDivider()
+                            JDivider(inset: 40)
                             destination(tr("About LeanMac"), icon: "info.circle", detail: .about)
                         }
 

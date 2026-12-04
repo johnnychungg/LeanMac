@@ -47,10 +47,63 @@ extension View {
     }
 }
 
+/// One device pixel high, so it never lands between two pixels and fades out.
+/// `inset` aligns it with the text column of rows that start with a `JIcon` (30pt + 10pt spacing = 40).
 package struct JDivider: View {
-    package var body: some View { Rectangle().fill(Pal.line).frame(height: 0.5) }
+    @Environment(\.displayScale) private var displayScale
+    private let inset: CGFloat
 
-    package init() {}
+    package init(inset: CGFloat = 0) { self.inset = inset }
+
+    package var body: some View {
+        Rectangle().fill(Pal.line)
+            .frame(height: 1 / max(displayScale, 1))
+            .padding(.leading, inset)
+    }
+}
+
+// MARK: - Navigation row
+
+/// A settings row that opens a detail page: icon tile, title, optional value, chevron.
+/// Fixed 40pt height keeps every row (and the dividers between them) on whole points.
+package struct JNavRow: View {
+    private let title: String
+    private let icon: String
+    private let value: String?
+    private let action: () -> Void
+    @State private var hovered = false
+
+    package init(_ title: String, icon: String, value: String? = nil, action: @escaping () -> Void) {
+        self.title = title
+        self.icon = icon
+        self.value = value
+        self.action = action
+    }
+
+    package var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                JIcon(name: icon)
+                Text(title).jFont(13, weight: .medium).foregroundStyle(Pal.ink).lineLimit(1)
+                Spacer(minLength: 6)
+                if let value {
+                    Text(value).jFont(12).foregroundStyle(Pal.ink3).lineLimit(1)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Pal.ink3)
+            }
+            .frame(height: 40)
+            .padding(.horizontal, 6)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(hovered ? Pal.line.opacity(0.6) : .clear))
+            .padding(.horizontal, -6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 }
+        .accessibilityLabel(title)
+        .accessibilityHint(value ?? "")
+    }
 }
 
 // MARK: - Switch
