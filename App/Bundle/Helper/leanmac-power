@@ -75,6 +75,24 @@ below_floor() {
     [ "$level" -le "$BATTERY_FLOOR" ]
 }
 
+# Lid-closed awake mode. `pmset -a disablesleep 1` keeps the Mac running with the lid closed, and it survives a crash
+# and a reboot. The flag file records that LeanMac turned it on ("ac" = only while on the power adapter, "any"), so the
+# watchdog, the app's launch and quit, and uninstall can always turn it back off.
+LID_FLAG="/var/run/com.local.leanmac.lidawake"
+
+lid_awake_active() {
+    [ -f "$LID_FLAG" ] && [ ! -L "$LID_FLAG" ]
+}
+
+on_battery_power() {
+    pmset -g batt 2>/dev/null | head -1 | grep -q "Battery Power"
+}
+
+lid_awake_restore() {
+    pmset -a disablesleep 0 >/dev/null 2>&1 || true
+    rm -f "$LID_FLAG"
+}
+
 check_key_exists() {
     local key="$1"
     local out
@@ -231,8 +249,9 @@ case "$1" in
         fi
 
         if [ "$HANDLED" -eq 1 ]; then
-            # While discharging through CHIE keep the watchdog, so the adapter is still released if LeanMac dies
-            adapter_disabled || stop_watchdog
+            # While discharging through CHIE or keeping the Mac awake with the lid closed, keep the watchdog,
+            # so both are still undone if LeanMac dies
+            adapter_disabled || lid_awake_active || stop_watchdog
             echo "CHARGE_ON_OK"
             exit 0
         else
@@ -267,6 +286,33 @@ case "$1" in
         echo "DISCHARGE_OFF_OK"
         exit 0
         ;;
+    lid-awake-on)
+        MODE="${2:-}"
+        case "$MODE" in ac|any) ;; *) echo "ERROR: invalid mode"; exit 2 ;; esac
+        CLIENT_PID="${3:-}"
+        CLIENT_START=$(client_identity "$CLIENT_PID") || { echo "ERROR: invalid client"; exit 2; }
+        [ -n "$CLIENT_START" ] || exit 2
+        if below_floor; then
+            echo "ERROR: battery below floor"
+            exit 3
+        fi
+        if [ "$MODE" = "ac" ] && on_battery_power; then
+            echo "ERROR: not on power adapter"
+            exit 3
+        fi
+        pmset -a disablesleep 1 >/dev/null 2>&1 || { echo "ERROR: could not disable sleep"; exit 1; }
+        rm -f "$LID_FLAG"
+        echo "$MODE" > "$LID_FLAG"
+        start_watchdog 100 "$CLIENT_PID" "$CLIENT_START"
+        echo "LID_AWAKE_ON_OK"
+        exit 0
+        ;;
+    lid-awake-off)
+        # The watchdog keeps running until LeanMac exits; it may still guard a charge lock or a discharge.
+        lid_awake_restore
+        echo "LID_AWAKE_OFF_OK"
+        exit 0
+        ;;
     watchdog)
         LIMIT="${2:-100}"
         valid_limit "$LIMIT" || exit 2
@@ -279,6 +325,11 @@ case "$1" in
             if below_floor && adapter_disabled; then
                 "$SMC" -k CHIE -w 00 >/dev/null 2>&1 || true
             fi
+            if lid_awake_active; then
+                if below_floor || { [ "$(cat "$LID_FLAG" 2>/dev/null)" = "ac" ] && on_battery_power; }; then
+                    lid_awake_restore
+                fi
+            fi
             if [ "$(client_identity "$CLIENT_PID")" = "$CLIENT_START" ]; then
                 MISSING=0
             else
@@ -286,6 +337,7 @@ case "$1" in
             fi
             if [ "$MISSING" -ge 2 ]; then
                 rm -f "$WD_PIDFILE"
+                lid_awake_restore
                 "$SMC" -k CHIE -w 00 >/dev/null 2>&1 || true
                 exec /bin/bash "$0" charge-on "$LIMIT"
             fi
@@ -295,7 +347,7 @@ case "$1" in
         echo "HELPER_VERSION:3"
         ;;
     *)
-        echo "Usage: $0 {status|charge-off limit pid|charge-on [limit]|discharge-on pid|discharge-off|version}"
+        echo "Usage: $0 {status|charge-off limit pid|charge-on [limit]|discharge-on pid|discharge-off|lid-awake-on ac|any pid|lid-awake-off|version}"
         exit 1
         ;;
 esac

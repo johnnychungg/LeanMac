@@ -62,6 +62,7 @@ public enum HelperInstallCommand {
         done
         "$p" discharge-off || true
         "$p" charge-on 100 || true
+        "$p" lid-awake-off || true
     fi
     if [ -f "$w" ] && [ ! -L "$w" ]; then
         pid=$(/bin/cat "$w" 2>/dev/null || true)

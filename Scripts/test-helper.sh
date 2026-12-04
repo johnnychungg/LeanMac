@@ -85,5 +85,19 @@ printf '#!/bin/sh\necho "Error: SMCReadKey() = e00002c2"\n' > "$SMC"; check_key_
 printf '#!/bin/sh\necho "  CHIE  [hex_]  (bytes 00)"\n' > "$SMC"; check_key_exists CHIE && ok || bad "present key reported missing"
 printf '#!/bin/sh\necho "  CHIE  no data"\n' > "$SMC"; check_key_exists CHIE && bad "'no data' reported present" || ok
 
+# --- lid-closed awake mode ------------------------------------------------------------------------------
+awk '/^    lid-awake-on\)/ {f=1} f && /case "\$MODE" in ac\|any\)/ {found=1} /^    lid-awake-off\)/ {f=0} END {exit !found}' "$HELPER" \
+    && ok || bad "lid-awake-on must accept only the modes ac and any"
+for check in client_identity below_floor on_battery_power start_watchdog; do
+    awk -v c="$check" '/^    lid-awake-on\)/ {f=1} f && index($0, c) {found=1} /^    lid-awake-off\)/ {f=0} END {exit !found}' "$HELPER" \
+        && ok || bad "lid-awake-on must call $check"
+done
+awk '/^    watchdog\)/ {f=1} f && /lid_awake_restore/ {n++} /^    version\)/ {f=0} END {exit !(n >= 2)}' "$HELPER" \
+    && ok || bad "watchdog must restore sleep both below the floor and when LeanMac is gone"
+grep -q 'adapter_disabled || lid_awake_active || stop_watchdog' "$HELPER" && ok || bad "charge-on must keep the watchdog while the lid mode is on"
+grep -q 'pmset -a disablesleep 0' "$HELPER" && ok || bad "helper must be able to restore sleep"
+grep -q '\$POWER lid-awake-on \*, \$POWER lid-awake-off' "$INSTALL" && ok || bad "sudoers rule must allow exactly the lid-awake verbs"
+grep -q '"\$p" lid-awake-off || true' "$BUILDER_SWIFT" && ok || bad "uninstall must restore sleep"
+
 echo "$checks checks, $fails failed"
 [ "$fails" -eq 0 ]

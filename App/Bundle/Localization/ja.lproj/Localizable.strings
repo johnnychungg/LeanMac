@@ -529,3 +529,12 @@
 "Return to limit after full charge" = "フル充電後に上限へ戻す";
 
 "When macOS finishes a gauge refresh at 100%%, LeanMac uses battery power until the limit is reached." = "macOSが100%でバッテリー測定を終えると、LeanMacはmacOSの上限までバッテリーを使用します。";
+"Stay awake with the lid closed" = "蓋を閉じてもスリープしない";
+"Only on power adapter" = "電源アダプタ接続時のみ";
+"The Mac keeps running with the lid closed, for example with an external display or for downloads. It stops at 10%% battery, when LeanMac quits, and within 30 seconds if LeanMac stops responding. Do not carry a closed Mac in a bag while this is on: it can overheat." = "蓋を閉じても Mac は動作し続けます（外部ディスプレイ使用時やダウンロード中など）。バッテリー残量 10%% 、LeanMac の終了時、または LeanMac が応答しなくなってから 30 秒以内に停止します。この設定がオンのまま閉じた Mac をバッグに入れないでください。過熱するおそれがあります。";
+"Off" = "オフ";
+"On: the Mac keeps running when you close the lid" = "オン: 蓋を閉じても Mac は動作し続けます";
+"Could not change the sleep setting" = "スリープ設定を変更できませんでした";
+"Paused: battery at 10%% or lower" = "一時停止: バッテリー残量 10%% 以下";
+"Paused on battery power" = "バッテリー駆動中は一時停止";
+"Starting…" = "開始中…";

@@ -529,3 +529,12 @@
 "Return to limit after full charge" = "充满后恢复至充电上限";
 
 "When macOS finishes a gauge refresh at 100%%, LeanMac uses battery power until the limit is reached." = "macOS 在 100%% 完成电量测量后，LeanMac 会使用电池直至达到充电上限。";
+"Stay awake with the lid closed" = "合盖时保持运行";
+"Only on power adapter" = "仅在连接电源适配器时";
+"The Mac keeps running with the lid closed, for example with an external display or for downloads. It stops at 10%% battery, when LeanMac quits, and within 30 seconds if LeanMac stops responding. Do not carry a closed Mac in a bag while this is on: it can overheat." = "合上盖子后 Mac 继续运行，例如连接外接显示器或下载时。电量降至 10%%、退出 LeanMac 或 LeanMac 无响应 30 秒内会自动停止。开启此功能时请勿将合盖的 Mac 放入包中，否则可能过热。";
+"Off" = "关闭";
+"On: the Mac keeps running when you close the lid" = "已开启：合盖后 Mac 继续运行";
+"Could not change the sleep setting" = "无法更改睡眠设置";
+"Paused: battery at 10%% or lower" = "已暂停：电量为 10%% 或更低";
+"Paused on battery power" = "使用电池时暂停";
+"Starting…" = "正在开启…";

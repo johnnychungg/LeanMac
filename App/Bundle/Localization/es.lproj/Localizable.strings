@@ -529,3 +529,12 @@
 "Return to limit after full charge" = "Volver al límite tras una carga completa";
 
 "When macOS finishes a gauge refresh at 100%%, LeanMac uses battery power until the limit is reached." = "Cuando macOS termina de medir la batería al 100%, LeanMac usa la batería hasta el límite de macOS.";
+"Stay awake with the lid closed" = "Mantener activo con la tapa cerrada";
+"Only on power adapter" = "Solo con el adaptador de corriente";
+"The Mac keeps running with the lid closed, for example with an external display or for downloads. It stops at 10%% battery, when LeanMac quits, and within 30 seconds if LeanMac stops responding. Do not carry a closed Mac in a bag while this is on: it can overheat." = "El Mac sigue funcionando con la tapa cerrada, por ejemplo con una pantalla externa o durante descargas. Se detiene con un 10 %% de batería, al salir de LeanMac y en 30 segundos si LeanMac deja de responder. No lleves un Mac cerrado en una bolsa con esta opción activada: puede sobrecalentarse.";
+"Off" = "Desactivado";
+"On: the Mac keeps running when you close the lid" = "Activado: el Mac sigue funcionando al cerrar la tapa";
+"Could not change the sleep setting" = "No se pudo cambiar el ajuste de reposo";
+"Paused: battery at 10%% or lower" = "En pausa: batería al 10 %% o menos";
+"Paused on battery power" = "En pausa con batería";
+"Starting…" = "Activando…";

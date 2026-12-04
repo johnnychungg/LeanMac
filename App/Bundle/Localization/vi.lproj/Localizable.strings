@@ -532,3 +532,12 @@
 "Return to limit after full charge" = "Đưa pin về giới hạn sau khi sạc đầy";
 
 "When macOS finishes a gauge refresh at 100%%, LeanMac uses battery power until the limit is reached." = "Khi macOS hoàn tất đo pin ở 100%, LeanMac sẽ dùng pin xuống đến giới hạn của macOS.";
+"Stay awake with the lid closed" = "Gập máy vẫn chạy";
+"Only on power adapter" = "Chỉ khi cắm sạc";
+"The Mac keeps running with the lid closed, for example with an external display or for downloads. It stops at 10%% battery, when LeanMac quits, and within 30 seconds if LeanMac stops responding. Do not carry a closed Mac in a bag while this is on: it can overheat." = "Mac tiếp tục chạy khi gập máy, ví dụ khi dùng màn hình ngoài hoặc đang tải dữ liệu. Chế độ tự tắt khi pin còn 10%%, khi thoát LeanMac, và trong vòng 30 giây nếu LeanMac bị treo. Không bỏ Mac đang gập vào túi khi bật chế độ này vì máy có thể quá nóng.";
+"Off" = "Tắt";
+"On: the Mac keeps running when you close the lid" = "Bật: Mac vẫn chạy khi gập máy";
+"Could not change the sleep setting" = "Không đổi được thiết lập ngủ";
+"Paused: battery at 10%% or lower" = "Tạm dừng: pin còn 10%% hoặc thấp hơn";
+"Paused on battery power" = "Tạm dừng khi dùng pin";
+"Starting…" = "Đang bật…";

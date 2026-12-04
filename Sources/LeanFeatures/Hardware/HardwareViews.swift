@@ -324,7 +324,42 @@ struct SleepGuardView: View {
     @ObservedObject var batteryManager: BatteryManager
     @ObservedObject var permissions: PermissionsManager = PermissionsManager.shared
 
+    private var lidAwakeStatus: String {
+        let m = batteryManager
+        guard m.isLidAwakeEnabled else { return tr("Off") }
+        if m.isLidAwakeActive { return tr("On: the Mac keeps running when you close the lid") }
+        if m.lidAwakeFailed { return tr("Could not change the sleep setting") }
+        if m.hasBattery && m.currentLevel <= BatteryManager.lidAwakeBatteryFloor { return tr("Paused: battery at 10% or lower") }
+        if m.lidAwakeOnlyOnAdapter && !m.isPluggedIn { return tr("Paused on battery power") }
+        return tr("Starting…")
+    }
+
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            JToggleRow(icon: "laptopcomputer", title: tr("Stay awake with the lid closed"),
+                       subtitle: lidAwakeStatus,
+                       isOn: Binding(get: { batteryManager.isLidAwakeEnabled }, set: { batteryManager.setLidAwake($0) }),
+                       trailing: AnyView(JInfoButton(text: tr("The Mac keeps running with the lid closed, for example with an external display or for downloads. It stops at 10% battery, when LeanMac quits, and within 30 seconds if LeanMac stops responding. Do not carry a closed Mac in a bag while this is on: it can overheat."))))
+                .disabled(!batteryManager.isLidAwakeEnabled && (!batteryManager.isHelperInstalled || batteryManager.isInstallingHelper))
+                .padding(.vertical, 8)
+            if batteryManager.isLidAwakeEnabled {
+                JDivider()
+                JToggleRow(icon: "bolt.batteryblock.fill", title: tr("Only on power adapter"),
+                           isOn: Binding(get: { batteryManager.lidAwakeOnlyOnAdapter }, set: { batteryManager.lidAwakeOnlyOnAdapter = $0 }))
+                    .padding(.vertical, 8)
+            }
+            if !batteryManager.isHelperInstalled {
+                Text(tr("Requires the charge helper.")).font(.caption).foregroundStyle(Pal.ink2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button(tr("Set up charge helper")) { batteryManager.installHelper(enableChargeProtection: false) }
+                    .disabled(batteryManager.isInstallingHelper || batteryManager.isRemovingHelper)
+                    .padding(.bottom, 8)
+            }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 2)
+        .frame(maxWidth: .infinity)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
+
         VStack(spacing: 0) {
             JToggleRow(icon: "moon.stars", title: tr("Sleep Guard on lid close"),
                        subtitle: tr("Prevents Dark Wake and background heat"),
