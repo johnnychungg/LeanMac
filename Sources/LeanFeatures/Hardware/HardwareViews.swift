@@ -681,7 +681,8 @@ struct ThermalView: View {
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
-        DisclosureGroup {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(tr("Menu bar items")).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
             JSegmented(items: [tr("Icon only"), tr("Compact"), tr("Custom")], selection: Binding(
                 get: { monitor.menuBarPreset.rawValue },
                 set: { monitor.menuBarPreset = SystemMonitorManager.MenuBarPreset(rawValue: $0) ?? .custom }
@@ -702,8 +703,6 @@ struct ThermalView: View {
                 menuBarToggle(tr("Network"), icon: "arrow.up.arrow.down", isOn: $monitor.showNetMenuBar)
             }.padding(.top, 6)
             }
-        } label: {
-            Text(tr("Menu bar items")).jFont(13, weight: .medium)
         }.jCard()
 
         // Hot spots and sensor details
