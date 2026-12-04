@@ -110,7 +110,7 @@
 "Direct SMC hardware access to hold the charge limit and run directly from the adapter. Requires a one-time admin password / Touch ID." = "Acceso directo al hardware SMC para mantener el límite de carga y funcionar directamente desde el adaptador. Requiere una contraseña de administrador / Touch ID una sola vez.";
 "Disable shortcuts for this action" = "Desactivar atajos de esta acción";
 "Disabled" = "Desactivado";
-"Disables window/Dock/Mission Control animations. Dock restarts once. Turning it off restores your previous values." = "Desactiva las animaciones de ventanas, Dock y Mission Control. El Dock se reinicia una vez. Al desactivarlo se restauran tus valores anteriores.";
+"Reduces motion and transparency and disables window/Dock/Mission Control animations. Dock restarts once. Turning it off restores your previous values." = "Reduce el movimiento y la transparencia y desactiva las animaciones de ventanas, Dock y Mission Control. El Dock se reinicia una vez. Al desactivarlo se restauran los valores anteriores.";
 "Disabling an item stops it now and prevents it from starting at next login. Re-enable any time. Login Items added in System Settings are not listed here." = "Desactivar un elemento lo detiene ahora y evita que se inicie en el próximo inicio de sesión. Puedes reactivarlo cuando quieras. Los elementos de inicio añadidos en Ajustes del Sistema no aparecen aquí.";
 "Display is off" = "La pantalla está apagada";
 "Display modes unavailable" = "Modos de pantalla no disponibles";

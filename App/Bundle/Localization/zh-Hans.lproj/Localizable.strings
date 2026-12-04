@@ -110,7 +110,7 @@
 "Direct SMC hardware access to hold the charge limit and run directly from the adapter. Requires a one-time admin password / Touch ID." = "直接访问 SMC 硬件以保持充电上限并直接由适配器供电。需要一次性输入管理员密码 / 触控 ID。";
 "Disable shortcuts for this action" = "禁用此操作的快捷键";
 "Disabled" = "已禁用";
-"Disables window/Dock/Mission Control animations. Dock restarts once. Turning it off restores your previous values." = "禁用窗口/程序坞/调度中心动画。程序坞会重启一次。关闭后会恢复您之前的设置。";
+"Reduces motion and transparency and disables window/Dock/Mission Control animations. Dock restarts once. Turning it off restores your previous values." = "减少动态效果和透明度，并关闭窗口、程序坞和调度中心动画。程序坞会重新启动一次。关闭后恢复原有设置。";
 "Disabling an item stops it now and prevents it from starting at next login. Re-enable any time. Login Items added in System Settings are not listed here." = "禁用某项后会立即停止它，并阻止其在下次登录时启动。可随时重新启用。在系统设置中添加的登录项不在此列出。";
 "Display is off" = "显示器已关闭";
 "Display modes unavailable" = "显示模式不可用";

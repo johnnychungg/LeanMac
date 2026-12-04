@@ -110,7 +110,7 @@
 "Direct SMC hardware access to hold the charge limit and run directly from the adapter. Requires a one-time admin password / Touch ID." = "SMC ハードウェアに直接アクセスして充電制限を保持し、アダプタから直接給電します。初回のみ管理者パスワード／Touch ID が必要です。";
 "Disable shortcuts for this action" = "この操作のショートカットを無効にする";
 "Disabled" = "無効";
-"Disables window/Dock/Mission Control animations. Dock restarts once. Turning it off restores your previous values." = "ウインドウ／Dock／Mission Control のアニメーションを無効にします。Dock が一度再起動します。オフにすると以前の値に戻ります。";
+"Reduces motion and transparency and disables window/Dock/Mission Control animations. Dock restarts once. Turning it off restores your previous values." = "動きと透明度を抑え、ウインドウ、Dock、Mission Controlのアニメーションを無効にします。Dockは一度再起動します。オフにすると以前の設定に戻ります。";
 "Disabling an item stops it now and prevents it from starting at next login. Re-enable any time. Login Items added in System Settings are not listed here." = "項目を無効にすると、今すぐ停止し、次回ログイン時の起動も防ぎます。いつでも再度有効にできます。システム設定で追加したログイン項目はここには表示されません。";
 "Display is off" = "ディスプレイはオフです";
 "Display modes unavailable" = "ディスプレイモードを利用できません";

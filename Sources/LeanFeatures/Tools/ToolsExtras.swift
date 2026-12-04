@@ -319,7 +319,7 @@ struct EffectsCard: View {
         JToggleRow(icon: "wind", title: tr("Reduce effects"),
                    subtitle: mgr.isWorking ? tr("Applying...") : (mgr.changeFailed ? tr("Some changes could not be applied") : nil),
                    isOn: Binding(get: { mgr.isOn }, set: { mgr.setOn($0) }),
-                   trailing: AnyView(JInfoButton(text: tr("Disables window/Dock/Mission Control animations. Dock restarts once. Turning it off restores your previous values."))))
+                   trailing: AnyView(JInfoButton(text: tr("Reduces motion and transparency and disables window/Dock/Mission Control animations. Dock restarts once. Turning it off restores your previous values."))))
             .disabled(mgr.isWorking)
             .jCard()
     }

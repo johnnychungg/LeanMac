@@ -49,7 +49,7 @@ LeanMac is written in Swift and lives in the menu bar. It is free and open sourc
 - **Window snapping and switching.** Snap windows to halves and corners, move them between displays, or use ⌘Tab to browse live thumbnails. The switcher can show only windows on the current display.
 - **Display controls.** Change brightness, resolution and refresh rate. Use ⌘F1 / ⌘F2 for brightness on the display under the pointer. Display mode changes revert after 15 seconds if you leave them unconfirmed.
 - **Annotated screenshots.** Capture an area with ⌘⇧4, then draw, add text, pixelate or redact before copying or saving. If the native macOS shortcut still takes precedence, disable **Save picture of selected area as a file** in **System Settings → Keyboard → Keyboard Shortcuts → Screenshots**.
-- **Utilities.** Keep the Mac awake, reduce window animations, cut and paste in Finder with ⌘X / ⌘V, manage startup items and see which apps are using the most energy. Customize shortcuts in **Settings → Shortcuts**.
+- **Utilities.** Keep the Mac awake, reduce motion, transparency and window animations, cut and paste in Finder with ⌘X / ⌘V, manage startup items and see which apps are using the most energy. Customize shortcuts in **Settings → Shortcuts**.
 - **Sleep Guard.** Let LeanMac turn off Bluetooth when you close the lid and restore it when your Mac wakes. You can also see a report of the last sleep.
 
 ### 🧹 Cleaner
