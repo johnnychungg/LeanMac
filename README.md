@@ -103,4 +103,4 @@ Maintainers can find the [changelog](Docs/CHANGELOG.md) and [release procedure](
 
 ## License
 
-LeanMac is distributed under [GPL-3.0-only](LICENSE). The bundled SMC utility is derived from [smcFanControl](https://github.com/hholtmann/smcFanControl). Attribution and licenses for bundled code are listed in [third-party notices](Docs/third-party.md).
+LeanMac is distributed under [GPL-3.0-only](LICENSE). It is a modified version of [HyperMac](https://github.com/mrgoose000000-gif/HyperMac) v1.9.8 (GPL-3.0), changed from 2026-11-26 onward. The bundled SMC utility is derived from [smcFanControl](https://github.com/hholtmann/smcFanControl). Attribution and licenses for bundled code are listed in [third-party notices](Docs/third-party.md).
