@@ -110,7 +110,7 @@
 "Direct SMC hardware access to hold the charge limit and run directly from the adapter. Requires a one-time admin password / Touch ID." = "SMC 하드웨어에 직접 접근하여 충전 제한을 유지하고 어댑터에서 바로 전원을 공급합니다. 최초 1회 관리자 암호 / Touch ID가 필요합니다.";
 "Disable shortcuts for this action" = "이 동작의 단축키 비활성화";
 "Disabled" = "비활성";
-"Disables window/Dock/Mission Control animations. Dock restarts once. Turning it off restores your previous values." = "윈도우/Dock/Mission Control 애니메이션을 끕니다. Dock이 한 번 재시작됩니다. 끄면 이전 값으로 복원됩니다.";
+"Reduces motion and transparency and disables window/Dock/Mission Control animations. Dock restarts once. Turning it off restores your previous values." = "동작과 투명도를 줄이고 윈도우, Dock 및 Mission Control 애니메이션을 끕니다. Dock이 한 번 재시동됩니다. 끄면 이전 설정이 복원됩니다.";
 "Disabling an item stops it now and prevents it from starting at next login. Re-enable any time. Login Items added in System Settings are not listed here." = "항목을 비활성화하면 즉시 중지되고 다음 로그인 시에도 시작되지 않습니다. 언제든 다시 활성화할 수 있습니다. 시스템 설정에서 추가한 로그인 항목은 여기에 표시되지 않습니다.";
 "Display is off" = "디스플레이가 꺼져 있습니다";
 "Display modes unavailable" = "디스플레이 모드를 사용할 수 없습니다";
@@ -517,3 +517,14 @@
 "Show in Finder" = "Finder에서 보기";
 "Trash emptied" = "휴지통을 비웠습니다";
 "Could not empty Trash" = "휴지통을 비울 수 없습니다";
+"Calibration complete." = "배터리 보정이 완료되었습니다.";
+"Could not read the macOS charge limit." = "macOS 충전 한도를 읽을 수 없습니다.";
+"Could not restore the macOS charge limit. Set it in Battery settings." = "macOS 충전 한도를 복원하지 못했습니다. 배터리 설정에서 다시 설정하세요.";
+"Plug in the charger to continue calibration." = "보정을 계속하려면 충전기를 연결하세요.";
+"macOS did not allow charging to 100%% for calibration." = "macOS에서 보정을 위한 100%% 충전을 허용하지 않았습니다.";
+"macOS occasionally charges to 100%% to keep the battery percentage accurate." = "macOS는 배터리 잔량을 정확하게 표시하기 위해 가끔 100%%까지 충전합니다.";
+
+"Returning to your macOS charge limit" = "macOS 충전 한도로 복귀 중";
+"Return to limit after full charge" = "완충 후 한도로 복귀";
+
+"When macOS finishes a gauge refresh at 100%%, LeanMac uses battery power until the limit is reached." = "macOS가 100%에서 배터리 측정을 마치면 LeanMac이 macOS 충전 한도까지 배터리를 사용합니다.";

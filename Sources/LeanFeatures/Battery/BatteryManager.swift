@@ -43,6 +43,23 @@ public class BatteryManager: ObservableObject {
     static let systemChargeLimits = [80, 85, 90, 95, 100]
     public var followsSystemChargeLimit: Bool { Self.supportsSystemChargeLimit && ceiling.isSupported }
     static let lowChargeTargets = [50, 55, 60, 65, 70]
+    @Published var autoReturnAfterGaugeCharge = UserDefaults.standard.bool(forKey: "battery_auto_return_after_gauge_charge") {
+        didSet {
+            UserDefaults.standard.set(autoReturnAfterGaugeCharge, forKey: "battery_auto_return_after_gauge_charge")
+            if !autoReturnAfterGaugeCharge {
+                if !isReturningAfterGaugeCharge {
+                    UserDefaults.standard.removeObject(forKey: Self.pendingGaugeReturnLimitKey)
+                }
+                evaluatePowerManagement()
+            }
+        }
+    }
+    private static let pendingGaugeReturnLimitKey = "battery_pending_gauge_return_limit"
+    private var pendingGaugeReturnLimit: Int? {
+        let value = UserDefaults.standard.integer(forKey: Self.pendingGaugeReturnLimitKey)
+        return Self.systemChargeLimits.contains(value) && value < 100 ? value : nil
+    }
+    private var isReturningAfterGaugeCharge = false
     private static let lowChargeHoldKey = "battery_hold_around_70"
     private static let lowChargeTargetKey = "battery_low_charge_target"
     @Published private(set) var isLowChargeHoldEnabled = false
@@ -63,10 +80,14 @@ public class BatteryManager: ObservableObject {
     }
 
     func setSystemChargeLimit(_ limit: Int) {
-        guard followsSystemChargeLimit, Self.systemChargeLimits.contains(limit) else { return }
+        guard followsSystemChargeLimit, !isCalibrating, Self.systemChargeLimits.contains(limit) else { return }
         let accepted = ceiling.setLimit(limit)
         refreshSystemChargeLimit()
         systemChargeLimitChangeFailed = !accepted || systemChargeLimit != limit
+        if !systemChargeLimitChangeFailed {
+            UserDefaults.standard.removeObject(forKey: Self.calibrationPreviousLimitKey)
+            calibrationError = nil
+        }
         recordChargeHistory()
     }
 
@@ -248,6 +269,9 @@ public class BatteryManager: ObservableObject {
 
     @Published public var calibrationState: CalibrationState = .idle
     @Published public var calibrationMessage: String = ""
+    @Published private(set) var calibrationError: String?
+    private static let calibrationPreviousLimitKey = "battery_calibration_previous_system_limit"
+    var isCalibrating: Bool { calibrationState != .idle && calibrationState != .completed }
     /// The adapter is cut through the SMC (CHIE) to discharge the battery while plugged in.
     private lazy var adapterController = BatteryAdapterController(helper: helper, queue: helperQueue)
     @Published private var isDrainingToChargeLimit = false
@@ -283,6 +307,7 @@ public class BatteryManager: ObservableObject {
     @Published public var isAutoCalibrationEnabled: Bool = false {
         didSet {
             UserDefaults.standard.set(isAutoCalibrationEnabled, forKey: "battery_auto_calibration_enabled")
+            syncPollingTimer()
         }
     }
 
@@ -391,6 +416,7 @@ public class BatteryManager: ObservableObject {
         let savedLowTarget = UserDefaults.standard.integer(forKey: Self.lowChargeTargetKey)
         if Self.lowChargeTargets.contains(savedLowTarget) { lowChargeTarget = savedLowTarget }
         drainRequested = isProtectionEnabled && chargeLimit < 80 && !isTopUpActive
+        isReturningAfterGaugeCharge = false
         chargeHistory = UserDefaults.standard.data(forKey: historyKey)
             .flatMap { try? JSONDecoder().decode([BatteryHistoryEntry].self, from: $0) }
             .map { BatteryHistoryEntry.retain($0, now: Date()) } ?? []
@@ -424,6 +450,7 @@ public class BatteryManager: ObservableObject {
         refreshBatteryInfo()
         checkSMCBypassStatus()
         evaluatePowerManagement()
+        checkAutoCalibrationSchedule()
 
         // Start background polling timer
         startPolling()
@@ -459,13 +486,10 @@ public class BatteryManager: ObservableObject {
     private let helperQueue = DispatchQueue(label: "com.local.leanmac.helper", qos: .utility)
 
     private func updateAppNapProtection() {
-        // Only hold the App Nap token while plugged in AND charging up to the limit or calibrating.
-        // On battery (!isPluggedIn) or once bypass is locked (isBypassActive),
-        // release the token at once so macOS can coalesce timers and save energy.
-        let needsActiveMonitoring = !systemAsleep && (isAdjustingChargeLimit ||
+        // Keep monitoring awake during calibration, adapter transitions and active charge control.
+        let needsActiveMonitoring = !systemAsleep && (isAdjustingChargeLimit || isCalibrating ||
             (isLowChargeHoldEnabled && followsSystemChargeLimit && isPluggedIn && isHelperInstalled && !drainFailed) ||
-            (!followsSystemChargeLimit && (calibrationState != .idle ||
-                (isPluggedIn && ((isProtectionEnabled && !isBypassActive) || isTopUpActive)))))
+            (!followsSystemChargeLimit && isPluggedIn && ((isProtectionEnabled && !isBypassActive) || isTopUpActive)))
         if needsActiveMonitoring {
             if appNapActivityToken == nil {
                 appNapActivityToken = ProcessInfo.processInfo.beginActivity(
@@ -540,6 +564,7 @@ public class BatteryManager: ObservableObject {
         refreshBatteryInfo()
         checkSMCBypassStatus()
         evaluatePowerManagement()
+        checkAutoCalibrationSchedule()
 
         // 2. Sleep Guard Bluetooth restoration & report (always turn it back on, even if the guard was just switched off)
         restoreBluetoothIfNeeded()
@@ -592,7 +617,8 @@ public class BatteryManager: ObservableObject {
             desiredInterval = 0
         } else if isPopoverVisible {
             desiredInterval = 3.5
-        } else if !followsSystemChargeLimit && (calibrationState != .idle || (isPluggedIn && (isProtectionEnabled || isTopUpActive))) {
+        } else if isCalibrating || isAutoCalibrationEnabled || (autoReturnAfterGaugeCharge && pendingGaugeReturnLimit != nil && isPluggedIn) ||
+                    (!followsSystemChargeLimit && isPluggedIn && (isProtectionEnabled || isTopUpActive)) {
             // With the popover closed and the charger plugged in, only check in-process every 20 s (no child process);
             // plug/unplug/percentage changes are already reported instantly by IOPSNotification.
             desiredInterval = 20.0
@@ -857,12 +883,20 @@ public class BatteryManager: ObservableObject {
     /// Shares adapter ownership between the legacy one-time discharge and the opt-in charge band.
     private func updateChargeLimitDischarge() -> Bool {
         let level = measuredChargeLevel.flatMap { (0...100).contains($0) ? $0 : nil }
-        let holding = followsSystemChargeLimit && isLowChargeHoldEnabled
+        let holding = followsSystemChargeLimit && (isLowChargeHoldEnabled || isReturningAfterGaugeCharge)
         let enabled = hasBattery && !systemAsleep && !isRemovingHelper && calibrationState == .idle &&
             (holding ? isHelperInstalled && !drainFailed && supportsLowChargeHold
                      : !followsSystemChargeLimit && isProtectionEnabled && !isTopUpActive)
-        let target = holding ? lowChargeBand.lowerBound : chargeLimit
+        let target = holding ? (isReturningAfterGaugeCharge ? (systemChargeLimit ?? lowChargeTarget) : lowChargeBand.lowerBound) : chargeLimit
         if isDrainingToChargeLimit {
+            if isReturningAfterGaugeCharge && (!autoReturnAfterGaugeCharge || systemChargeLimit != pendingGaugeReturnLimit) {
+                isReturningAfterGaugeCharge = false
+                UserDefaults.standard.removeObject(forKey: Self.pendingGaugeReturnLimitKey)
+                isDrainingToChargeLimit = false
+                isRestoringChargeLimitAdapter = true
+                restoreChargeLimitAdapter()
+                return true
+            }
             if holding && (level == nil || (adapterDisabledByApp && !adapterCommandInFlight &&
                 services.smc.readKeyBytes("CHIE") != [0x08])) {
                 drainFailed = true
@@ -873,6 +907,10 @@ public class BatteryManager: ObservableObject {
                 return true
             }
             isDrainingToChargeLimit = false
+            if isReturningAfterGaugeCharge {
+                isReturningAfterGaugeCharge = false
+                UserDefaults.standard.removeObject(forKey: Self.pendingGaugeReturnLimitKey)
+            }
             isRestoringChargeLimitAdapter = true
             restoreChargeLimitAdapter()
             return true
@@ -883,7 +921,9 @@ public class BatteryManager: ObservableObject {
         }
         guard enabled, isPluggedIn, isAdapterPhysicallyConnected != false, let level else { return false }
         if !holding && level <= target { drainRequested = false }
-        let shouldStart = holding ? level >= lowChargeBand.upperBound : drainRequested && level > target
+        let shouldStart = holding
+            ? level >= (isReturningAfterGaugeCharge ? 100 : lowChargeBand.upperBound)
+            : drainRequested && level > target
         if isHelperInstalled, !adapterCommandInFlight, !drainFailed,
            shouldStart {
             drainRequested = false
@@ -938,10 +978,70 @@ public class BatteryManager: ObservableObject {
 
     public func evaluatePowerManagement() {
         if followsSystemChargeLimit && hasBattery { refreshSystemChargeLimit() }
+        if followsSystemChargeLimit && autoReturnAfterGaugeCharge && !isCalibrating && !isAdjustingChargeLimit {
+            if let originalLimit = pendingGaugeReturnLimit {
+                guard measuredChargeLevel != nil else { return }
+                if isReturningAfterGaugeCharge && (!isPluggedIn || currentLevel <= originalLimit) {
+                    UserDefaults.standard.removeObject(forKey: Self.pendingGaugeReturnLimitKey)
+                    isReturningAfterGaugeCharge = false
+                    updateAppNapProtection()
+                }
+                guard pendingGaugeReturnLimit != nil else { return }
+                if systemChargeLimit != originalLimit || !isPluggedIn || currentLevel < 100 {
+                    UserDefaults.standard.removeObject(forKey: Self.pendingGaugeReturnLimitKey)
+                    isReturningAfterGaugeCharge = false
+                } else if isFullyCharged && !isCharging && amperage <= 50 {
+                    isReturningAfterGaugeCharge = true
+                    statusMessage = tr("Returning to your macOS charge limit")
+                    if updateChargeLimitDischarge() {
+                        syncPollingTimer()
+                        updateAppNapProtection()
+                        return
+                    }
+                    isReturningAfterGaugeCharge = false
+                }
+            } else if let limit = systemChargeLimit, limit < 100,
+                      isPluggedIn, currentLevel == 100, isFullyCharged, !isCharging, amperage <= 50 {
+                UserDefaults.standard.set(limit, forKey: Self.pendingGaugeReturnLimitKey)
+                syncPollingTimer()
+            }
+        }
         if updateChargeLimitDischarge() { return }
         guard hasBattery else {
             setIfChanged(&self.isBypassActive, false)
             setIfChanged(&statusMessage, tr("Direct AC Power (Desktop Mac)"))
+            return
+        }
+        if isCalibrating {
+            recordChargeHistory()
+            if followsSystemChargeLimit {
+                guard measuredChargeLevel != nil else { return }
+                if previousSystemCalibrationLimit != nil, let limit = systemChargeLimit, limit != 100 {
+                    appLog("Calibration: macOS charge limit changed during calibration")
+                    cancelCalibration()
+                    return
+                }
+                if calibrationState == .resting && !isCalibrationChargeFull {
+                    restingTimer?.invalidate()
+                    restingTimer = nil
+                    calibrationState = .charging
+                }
+                if !isPluggedIn && !adapterDisabledByApp && (calibrationState == .charging || currentLevel <= CalibrationMachine.dischargeTarget) {
+                    let message = tr("Plug in the charger to continue calibration.")
+                    if calibrationMessage != message {
+                        sendNotification(title: tr("Battery calibration"), body: message)
+                        calibrationMessage = message
+                    }
+                    return
+                }
+                if calibrationState == .charging && currentLevel == 100 && !isCalibrationChargeFull { return }
+            }
+            let step = CalibrationMachine.step(CalibrationInput(
+                phase: CalibrationPhase(rawValue: calibrationState.rawValue) ?? .idle,
+                level: currentLevel, isPluggedIn: isPluggedIn, isHelperInstalled: isHelperInstalled,
+                adapterDisabledByApp: adapterDisabledByApp, adapterCommandInFlight: adapterCommandInFlight,
+                dischargeUnsupported: dischargeUnsupported || (followsSystemChargeLimit && !supportsLowChargeHold)))
+            apply(step)
             return
         }
         if followsSystemChargeLimit {
@@ -959,18 +1059,7 @@ public class BatteryManager: ObservableObject {
             return
         }
 
-        // 1. Calibration (the decision lives in CalibrationMachine; here we only execute the effects)
-        if calibrationState != .idle && calibrationState != .completed {
-            let step = CalibrationMachine.step(CalibrationInput(
-                phase: CalibrationPhase(rawValue: calibrationState.rawValue) ?? .idle,
-                level: currentLevel, isPluggedIn: isPluggedIn, isHelperInstalled: isHelperInstalled,
-                adapterDisabledByApp: adapterDisabledByApp, adapterCommandInFlight: adapterCommandInFlight,
-                dischargeUnsupported: dischargeUnsupported))
-            apply(step)
-            return
-        }
-
-        // 2. Normal power state
+        // Normal power state
         if !isPluggedIn {
             setIfChanged(&self.isBypassActive, false)
             // Keep firmware ceiling armed even while on battery if protection is enabled,
@@ -1010,6 +1099,10 @@ public class BatteryManager: ObservableObject {
 
     /// Executes the effects requested by CalibrationMachine.
     private func apply(_ step: CalibrationStep) {
+        if followsSystemChargeLimit && calibrationState == .discharging && step.phase == .charging,
+           !allowNativeCalibrationCharge() {
+            return
+        }
         if let phase = CalibrationState(rawValue: step.phase.rawValue) { calibrationState = phase }
         let lvl = currentLevel
         switch step.message {
@@ -1027,13 +1120,17 @@ public class BatteryManager: ObservableObject {
             case .engageAdapterDisable:
                 engageAdapterDisable()
             case .releaseAdapterThenCharge:
-                releaseAdapter { [weak self] in self?.setChargingInhibited(false, forceImmediate: true) }
+                releaseAdapter { [weak self] in
+                    guard let self else { return }
+                    if !self.followsSystemChargeLimit { self.setChargingInhibited(false, forceImmediate: true) }
+                }
             case .notifyReached20(let continuous):
+                let reconnectMessage = followsSystemChargeLimit
+                    ? tr("Plug in the charger to continue calibration.")
+                    : tr("Plug in the charger so LeanMac can charge to 100%, then lock back at \(chargeLimit)%.")
                 sendNotification(
                     title: tr("Calibration: reached 20%"),
-                    body: continuous
-                        ? tr("Now charging to 100%.")
-                        : tr("Plug in the charger so LeanMac can charge to 100%, then lock back at \(chargeLimit)%."))
+                    body: continuous ? tr("Now charging to 100%.") : reconnectMessage)
             case .notifyReached100:
                 sendNotification(
                     title: tr("Calibration: reached 100%"),
@@ -1060,7 +1157,7 @@ public class BatteryManager: ObservableObject {
             setIfChanged(&self.isBypassActive, false)
             // Determine whether we are recharging up to `chargeLimit` (keep ceiling armed!)
             // vs. completely unlocking to 100% (Protection OFF, Top-Up 100%, or Calibration charging)
-            let keepCeilingArmed = isProtectionEnabled && !isTopUpActive && (calibrationState == .idle)
+            let keepCeilingArmed = isProtectionEnabled && !isTopUpActive && !isCalibrating
 
             if keepCeilingArmed {
                 // Keep firmware ceiling (CHLT / PowerUI) armed at `chargeLimit` so Mac stops at `chargeLimit` even during Sleep!
@@ -1146,8 +1243,11 @@ public class BatteryManager: ObservableObject {
         restoreBluetoothIfNeeded()
         guard hasBattery, !isRemovingHelper else { return }
         restoreAdapterBeforeSuspending()
-        if followsSystemChargeLimit { return }
-        let keepCeiling = isProtectionEnabled && !isTopUpActive && (calibrationState == .idle)
+        if followsSystemChargeLimit {
+            restoreSystemLimitAfterCalibration()
+            return
+        }
+        let keepCeiling = isProtectionEnabled && !isTopUpActive
         if keepCeiling {
             if ceiling.isSupported && chargeLimit >= 80 {
                 _ = ceiling.setLimit(chargeLimit)
@@ -1167,9 +1267,56 @@ public class BatteryManager: ObservableObject {
 
     // MARK: - Battery Calibration API & Auto-Scheduler
 
+    private var isCalibrationChargeFull: Bool {
+        isPluggedIn && measuredChargeLevel == 100 && isFullyCharged
+    }
+
+    private var previousSystemCalibrationLimit: Int? {
+        let limit = UserDefaults.standard.integer(forKey: Self.calibrationPreviousLimitKey)
+        return limit < 100 && Self.systemChargeLimits.contains(limit) ? limit : nil
+    }
+
+    private func allowNativeCalibrationCharge() -> Bool {
+        guard let limit = systemChargeLimit else {
+            cancelCalibration()
+            calibrationError = tr("Could not read the macOS charge limit.")
+            return false
+        }
+        guard limit < 100, ceiling.isCurrentlyEnabled() else { return true }
+        // Save the original setting before changing it so the next launch can recover it after a crash.
+        UserDefaults.standard.set(limit, forKey: Self.calibrationPreviousLimitKey)
+        let changed = ceiling.setLimit(100)
+        refreshSystemChargeLimit()
+        guard changed, systemChargeLimit == 100 else {
+            cancelCalibration()
+            if calibrationError == nil { calibrationError = tr("macOS did not allow charging to 100% for calibration.") }
+            return false
+        }
+        return true
+    }
+
+    @discardableResult
+    private func restoreSystemLimitAfterCalibration() -> Bool {
+        guard followsSystemChargeLimit, let previousLimit = previousSystemCalibrationLimit else { return true }
+        refreshSystemChargeLimit()
+        if systemChargeLimit == 100 || (systemChargeLimit == previousLimit && !ceiling.isCurrentlyEnabled()) {
+            _ = ceiling.setLimit(previousLimit)
+            refreshSystemChargeLimit()
+        }
+        // A different limit below 100% may have been set in System Settings during the cycle.
+        guard let limit = systemChargeLimit, limit < 100,
+              limit != previousLimit || ceiling.isCurrentlyEnabled() else {
+            calibrationError = tr("Could not restore the macOS charge limit. Set it in Battery settings.")
+            return false
+        }
+        UserDefaults.standard.removeObject(forKey: Self.calibrationPreviousLimitKey)
+        calibrationError = nil
+        return true
+    }
+
     public func checkAutoCalibrationSchedule() {
-        guard !followsSystemChargeLimit, !isDrainingToChargeLimit, !isRestoringChargeLimitAdapter,
-              isAutoCalibrationEnabled && calibrationState == .idle && isHelperInstalled else { return }
+        guard !isDrainingToChargeLimit, !isRestoringChargeLimitAdapter,
+              isAutoCalibrationEnabled && calibrationState == .idle && (followsSystemChargeLimit || isHelperInstalled) else { return }
         guard let last = lastCalibrationDate else {
             lastCalibrationDate = Date()
             return
@@ -1179,6 +1326,10 @@ public class BatteryManager: ObservableObject {
         let daysPassed = Calendar.current.dateComponents([.day], from: last, to: now).day ?? 0
 
         if daysPassed >= calibrationIntervalDays {
+            if followsSystemChargeLimit {
+                startCalibration(isAutomatic: true)
+                return
+            }
             // Reached schedule!
             if currentLevel <= 25 && isPluggedIn {
                 // Battery is already low and plugged in -> go straight to step 2 (charge to 100%)
@@ -1196,10 +1347,19 @@ public class BatteryManager: ObservableObject {
     }
 
     public func startCalibration(isAutomatic: Bool = false) {
-        guard !followsSystemChargeLimit, !isRemovingHelper, !isDrainingToChargeLimit,
-              !isRestoringChargeLimitAdapter else { return }
+        guard hasBattery, calibrationState == .idle, !isRemovingHelper, !isAdjustingChargeLimit else { return }
+        calibrationError = nil
+        if followsSystemChargeLimit {
+            guard restoreSystemLimitAfterCalibration() else { return }
+            dischargeUnsupported = !isHelperInstalled || !supportsLowChargeHold
+            calibrationState = .discharging
+            evaluatePowerManagement()
+            syncPollingTimer()
+            updateAppNapProtection()
+            return
+        }
         guard isHelperInstalled else {
-            statusMessage = tr("SMC Helper required for calibration")
+            calibrationError = tr("SMC Helper required for calibration")
             return
         }
 
@@ -1220,6 +1380,8 @@ public class BatteryManager: ObservableObject {
         calibrationMessage = tr("Step 1/3: Discharging battery to 20% (Currently: \(currentLevel)%)")
         setChargingInhibited(true)
         if isPluggedIn { engageAdapterDisable() }
+        syncPollingTimer()
+        updateAppNapProtection()
 
         let reason = isAutomatic ? tr("Scheduled every \(calibrationIntervalDays) days") : tr("Manual")
         sendNotification(
@@ -1233,7 +1395,14 @@ public class BatteryManager: ObservableObject {
         calibrationMessage = ""
         restingTimer?.invalidate()
         restingTimer = nil
-        releaseAdapter { [weak self] in self?.evaluatePowerManagement() }
+        if followsSystemChargeLimit {
+            restoreSystemLimitAfterCalibration()
+            releaseAdapter { [weak self] in self?.evaluatePowerManagement() }
+        } else {
+            releaseAdapter { [weak self] in self?.evaluatePowerManagement() }
+        }
+        syncPollingTimer()
+        updateAppNapProtection()
     }
 
     // MARK: - Discharge through the SMC (CHIE) while plugged in
@@ -1266,23 +1435,47 @@ public class BatteryManager: ObservableObject {
 
     /// Called at launch: if the previous run died during a discharge, release the adapter right away.
     public func releaseAdapterOnLaunch() {
+        restoreSystemLimitAfterCalibration()
         guard helper.isBinaryPresent else { return }
         let releaseLegacyInhibit = followsSystemChargeLimit && isProtectionEnabled && readHardwareBypassInProcess() == true
+        let nativeLimit = releaseLegacyInhibit && ceiling.isCurrentlyEnabled() ? ceiling.currentLimit() : 100
         helperQueue.async {
             _ = self.helper.run(.dischargeOff)
-            if releaseLegacyInhibit { _ = self.helper.run(.chargeOn(ChargeLimit(clamping: 100))) }
+            if releaseLegacyInhibit { _ = self.helper.run(.chargeOn(ChargeLimit(clamping: nativeLimit))) }
         }
     }
 
     private func completeCalibration() {
+        guard calibrationState == .resting else { return }
+        if followsSystemChargeLimit {
+            refreshBatteryInfo()
+            guard isCalibrationChargeFull else {
+                calibrationState = .charging
+                evaluatePowerManagement()
+                return
+            }
+            refreshSystemChargeLimit()
+            if previousSystemCalibrationLimit != nil, let limit = systemChargeLimit, limit != 100 {
+                cancelCalibration()
+                return
+            }
+        }
         calibrationState = .completed
         self.lastCalibrationDate = Date()
         calibrationMessage = tr("🎉 Calibration complete! Next schedule in \(calibrationIntervalDays) days.")
-        setChargingInhibited(true)
-        sendNotification(
-            title: tr("Calibration: complete"),
-            body: tr("The battery is calibrated. Charge locked again at \(chargeLimit)%.")
-        )
+        let notification: String
+        if followsSystemChargeLimit {
+            restoreSystemLimitAfterCalibration()
+            notification = calibrationError ?? tr("Calibration complete.")
+        } else if isProtectionEnabled && !isTopUpActive {
+            setChargingInhibited(true)
+            notification = tr("The battery is calibrated. Charge locked again at \(chargeLimit)%.")
+        } else {
+            notification = tr("Calibration complete.")
+        }
+        sendNotification(title: tr("Calibration: complete"), body: notification)
+        syncPollingTimer()
+        updateAppNapProtection()
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
             if self?.calibrationState == .completed {
                 self?.calibrationState = .idle

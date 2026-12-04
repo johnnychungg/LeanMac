@@ -113,7 +113,7 @@
 "Direct SMC hardware access to hold the charge limit and run directly from the adapter. Requires a one-time admin password / Touch ID." = "Giao tiếp trực tiếp với chip SMC để giữ mức giới hạn sạc và chạy điện trực tiếp từ adapter. Yêu cầu nhập Touch ID / mật khẩu máy 1 lần.";
 "Disable shortcuts for this action" = "Tắt phím của chức năng này";
 "Disabled" = "Đã tắt";
-"Disables window/Dock/Mission Control animations. Dock restarts once. Turning it off restores your previous values." = "Tắt animation mở/đóng cửa sổ, Dock, Mission Control. Dock sẽ khởi động lại một lần. Tắt công tắc để trả về đúng giá trị cũ.";
+"Reduces motion and transparency and disables window/Dock/Mission Control animations. Dock restarts once. Turning it off restores your previous values." = "Giảm chuyển động và độ trong suốt, tắt hiệu ứng cửa sổ, Dock và Mission Control. Dock khởi động lại một lần. Tắt tùy chọn sẽ khôi phục các giá trị trước đó.";
 "Disabling an item stops it now and prevents it from starting at next login. Re-enable any time. Login Items added in System Settings are not listed here." = "Tắt một mục sẽ dừng nó ngay và không cho tự chạy lần đăng nhập sau. Bật lại bất cứ lúc nào. Mục Login Items thêm trong Cài đặt hệ thống chưa hiển thị ở đây.";
 "Display is off" = "Màn hình đang tắt";
 "Display modes unavailable" = "Chưa có chế độ màn hình";
@@ -520,3 +520,14 @@
 "Show in Finder" = "Hiện trong Finder";
 "Trash emptied" = "Đã dọn sạch Thùng rác";
 "Could not empty Trash" = "Không thể dọn sạch Thùng rác";
+"Calibration complete." = "Đã hiệu chuẩn pin.";
+"Could not read the macOS charge limit." = "Không đọc được giới hạn sạc của macOS.";
+"Could not restore the macOS charge limit. Set it in Battery settings." = "Không khôi phục được giới hạn sạc của macOS. Hãy đặt lại trong cài đặt Pin.";
+"Plug in the charger to continue calibration." = "Cắm sạc để tiếp tục hiệu chuẩn.";
+"macOS did not allow charging to 100%% for calibration." = "macOS không cho phép sạc đến 100%% để hiệu chuẩn.";
+"macOS occasionally charges to 100%% to keep the battery percentage accurate." = "macOS đôi khi sạc đến 100%% để ước tính phần trăm pin chính xác hơn.";
+
+"Returning to your macOS charge limit" = "Đang đưa pin về giới hạn sạc của macOS";
+"Return to limit after full charge" = "Đưa pin về giới hạn sau khi sạc đầy";
+
+"When macOS finishes a gauge refresh at 100%%, LeanMac uses battery power until the limit is reached." = "Khi macOS hoàn tất đo pin ở 100%, LeanMac sẽ dùng pin xuống đến giới hạn của macOS.";

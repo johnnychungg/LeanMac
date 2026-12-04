@@ -110,7 +110,7 @@
 "Direct SMC hardware access to hold the charge limit and run directly from the adapter. Requires a one-time admin password / Touch ID." = "SMC ハードウェアに直接アクセスして充電制限を保持し、アダプタから直接給電します。初回のみ管理者パスワード／Touch ID が必要です。";
 "Disable shortcuts for this action" = "この操作のショートカットを無効にする";
 "Disabled" = "無効";
-"Disables window/Dock/Mission Control animations. Dock restarts once. Turning it off restores your previous values." = "ウインドウ／Dock／Mission Control のアニメーションを無効にします。Dock が一度再起動します。オフにすると以前の値に戻ります。";
+"Reduces motion and transparency and disables window/Dock/Mission Control animations. Dock restarts once. Turning it off restores your previous values." = "動きと透明度を抑え、ウインドウ、Dock、Mission Controlのアニメーションを無効にします。Dockは一度再起動します。オフにすると以前の設定に戻ります。";
 "Disabling an item stops it now and prevents it from starting at next login. Re-enable any time. Login Items added in System Settings are not listed here." = "項目を無効にすると、今すぐ停止し、次回ログイン時の起動も防ぎます。いつでも再度有効にできます。システム設定で追加したログイン項目はここには表示されません。";
 "Display is off" = "ディスプレイはオフです";
 "Display modes unavailable" = "ディスプレイモードを利用できません";
@@ -517,3 +517,14 @@
 "Show in Finder" = "Finderで表示";
 "Trash emptied" = "ゴミ箱を空にしました";
 "Could not empty Trash" = "ゴミ箱を空にできませんでした";
+"Calibration complete." = "バッテリーのキャリブレーションが完了しました。";
+"Could not read the macOS charge limit." = "macOSの充電上限を読み取れませんでした。";
+"Could not restore the macOS charge limit. Set it in Battery settings." = "macOSの充電上限を復元できませんでした。「バッテリー」設定で設定し直してください。";
+"Plug in the charger to continue calibration." = "キャリブレーションを続けるには充電器を接続してください。";
+"macOS did not allow charging to 100%% for calibration." = "macOSがキャリブレーションのための100%%充電を許可しませんでした。";
+"macOS occasionally charges to 100%% to keep the battery percentage accurate." = "macOSはバッテリー残量の表示精度を保つため、時々100%%まで充電します。";
+
+"Returning to your macOS charge limit" = "macOSの充電上限に戻しています";
+"Return to limit after full charge" = "フル充電後に上限へ戻す";
+
+"When macOS finishes a gauge refresh at 100%%, LeanMac uses battery power until the limit is reached." = "macOSが100%でバッテリー測定を終えると、LeanMacはmacOSの上限までバッテリーを使用します。";

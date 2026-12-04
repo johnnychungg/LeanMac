@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.5.0 - 2026-12-04
+
+### Added
+
+- **Automatic return to the charge limit** (Hardware → Battery). On supported Macs with the charge helper, enable the option to discharge to the macOS charge limit after the battery reaches 100% and finishes charging. LeanMac must be running while the Mac is awake.
+
+### Changed
+
+- **Updates.** This release accepts signed DMG updates in addition to ZIP updates. The 1.5.0 release includes a ZIP to support automatic upgrades from earlier versions.
+
+- **Reduce effects** (Tools → Utilities) also enables Reduce Motion and Reduce Transparency. Turn it off to restore the previous settings. If it was already enabled before updating, turn it off and on to apply the new options.
+- **Battery calibration** (Hardware → Battery) is available with macOS charge limits. Enable periodic calibration to start it when due. When the helper cannot control the adapter, unplug the charger to discharge and reconnect it at 20%. LeanMac restores the macOS limit after calibration.
+- **Battery settings** show calibration and Sleep Guard without expanding Advanced.
+
+### Known issues
+
+- The automatic return option detects a completed full charge and can also act after a manually requested full charge.
+
 ## 1.4.0 - 2026-12-02
 
 ### Added

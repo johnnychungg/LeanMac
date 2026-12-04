@@ -50,7 +50,8 @@ public final class URLSessionUpdateFetcher: NSObject, UpdateFetching, URLSession
             try Self.check(response, maxBytes: maxBytes)
             let size = (try? temp.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? Int.max
             guard size <= maxBytes else { throw UpdateError.tooLarge }
-            let target = directory.appendingPathComponent("LeanMac-update.zip")
+            let fileExtension = url.pathExtension.lowercased() == "dmg" ? "dmg" : "zip"
+            let target = directory.appendingPathComponent("LeanMac-update.\(fileExtension)")
             try? FileManager.default.removeItem(at: target)
             try FileManager.default.moveItem(at: temp, to: target)
             return target

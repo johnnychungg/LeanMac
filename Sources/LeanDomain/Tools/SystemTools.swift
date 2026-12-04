@@ -127,6 +127,8 @@ public struct EffectTweak: Equatable, Sendable {
 
 public enum EffectsCatalog {
     public static let tweaks: [EffectTweak] = [
+        EffectTweak(domain: "com.apple.universalaccess", key: "reduceMotion", kind: .bool, value: "true", needsDockRestart: false),
+        EffectTweak(domain: "com.apple.universalaccess", key: "reduceTransparency", kind: .bool, value: "true", needsDockRestart: false),
         EffectTweak(domain: "NSGlobalDomain", key: "NSAutomaticWindowAnimationsEnabled", kind: .bool, value: "false", needsDockRestart: false),
         EffectTweak(domain: "NSGlobalDomain", key: "NSWindowResizeTime", kind: .float, value: "0.001", needsDockRestart: false),
         EffectTweak(domain: "com.apple.dock", key: "launchanim", kind: .bool, value: "false", needsDockRestart: true),

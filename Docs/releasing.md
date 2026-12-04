@@ -22,7 +22,7 @@ Releases are built on the maintainer's Mac with the fixed signing identity, neve
 Scripts/release.sh X.Y.Z
 ```
 
-The script runs the test suite and repository checks, increments the build number, generates a draft changelog entry from commit subjects and creates a DMG for manual installs, a signed app ZIP for automatic updates, and the signed metadata pair, `update.json` and `update.json.sig`. Repeat the smoke test against the packaged candidate if the contents changed.
+The script runs the test suite and repository checks, increments the build number, generates a draft changelog entry from commit subjects and creates a DMG for manual installs and automatic updates, and the signed metadata pair, `update.json` and `update.json.sig`. Repeat the smoke test against the packaged candidate if the contents changed.
 
 ## 2. Write the release notes
 
@@ -55,7 +55,7 @@ Use `## X.Y.Z - YYYY-MM-DD` as the changelog entry heading and its applicable ca
 
 ## 3. Sign off and publish
 
-1. Review the final plist and changelog. Verify the ZIP contains the expected version and build, verify the app's code signature against the previous release identity, and verify the manifest signature against the public key embedded in the app. Confirm the manifest SHA-256 matches the ZIP. Mount the DMG read-only and check its app, signature and Applications link.
+1. Review the final plist and changelog. Verify the ZIP contains the expected version and build, verify the app's code signature against the previous release identity, and verify the manifest signature against the public key embedded in the app. Confirm the manifest SHA-256 matches the DMG. Mount the DMG read-only and check its app, signature and Applications link.
 2. Open a release PR containing the plist, changelog, README and any refreshed demo assets. In the PR, record which README sections and images you reviewed, which images were refreshed or still depict an earlier version, and any manual checks still pending. Write that description to a local file and set `PR_BODY_FILE` to its path. Merge after the required checks and applicable reviews pass. Confirm the merged source and bundle inputs match the packaged candidate before tagging. Save the reviewed GitHub notes from step 2 to a local file and set `NOTES_FILE` to its path. Include a direct DMG link at the top of the notes.
 
 ```bash
@@ -75,12 +75,12 @@ git pull --ff-only origin main
 test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' App/Bundle/Info.plist)" = "$VERSION"
 git tag -a "v$VERSION" -m "LeanMac $VERSION"
 git push origin "v$VERSION"
-gh release create "v$VERSION" "dist/LeanMac-$VERSION.dmg" "dist/LeanMac-$VERSION.zip" \
+gh release create "v$VERSION" "dist/LeanMac-$VERSION.dmg" \
   dist/update.json dist/update.json.sig \
   --verify-tag --draft --title "LeanMac $VERSION" --notes-file "$NOTES_FILE"
 ```
 
-3. Confirm that the draft has the DMG, the ZIP and both metadata files before publication. Publish the new stable release with GitHub's Latest designation.
+3. Confirm that the draft has the DMG and both metadata files before publication. Publish the new stable release with GitHub's Latest designation.
 
 ```bash
 gh release edit "v$VERSION" --draft=false --latest
@@ -94,9 +94,9 @@ VERIFY_DIR="$(mktemp -d)"
 BASE=https://github.com/johnnychungg/LeanMac/releases/latest/download
 curl -fsSL "$BASE/update.json" -o "$VERIFY_DIR/update.json"
 curl -fsSL "$BASE/update.json.sig" -o "$VERIFY_DIR/update.json.sig"
-curl -fsSL "$BASE/LeanMac-$VERSION.zip" -o "$VERIFY_DIR/LeanMac-$VERSION.zip"
+curl -fsSL "$BASE/LeanMac-$VERSION.dmg" -o "$VERIFY_DIR/LeanMac-$VERSION.dmg"
 cmp dist/update.json "$VERIFY_DIR/update.json"
-python3 Scripts/update-metadata.py verify "$VERIFY_DIR/update.json" "$VERIFY_DIR/update.json.sig" "$VERIFY_DIR/LeanMac-$VERSION.zip"
+python3 Scripts/update-metadata.py verify "$VERIFY_DIR/update.json" "$VERIFY_DIR/update.json.sig" "$VERIFY_DIR/LeanMac-$VERSION.dmg"
 ```
 
 ## One-time migration from GitHub Pages
@@ -123,7 +123,7 @@ Users can also upgrade manually with the latest DMG.
 - On macOS 14 and the latest supported macOS, check Light and Dark, optional permissions, and the menu bar.
 - On an Apple Silicon MacBook, check native/system-managed charging and the LeanMac limiter on the hardware that supports each.
 - With an external display, check brightness shortcuts, safe preview, reopen after sleep, and switching/mirroring displays.
-- Verify app launch and update behavior using the shipping DMG and ZIP. GitHub-hosted macOS checks build and test source, while this checklist covers hardware and TCC permissions.
+- Verify app launch and update behavior using the shipping DMG. GitHub-hosted macOS checks build and test source, while this checklist covers hardware and TCC permissions.
 - Refresh README screenshots from the candidate with demo data before publication if the visible flows differ.
 
 ## Notes
