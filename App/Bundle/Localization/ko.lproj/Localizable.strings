@@ -503,6 +503,7 @@
 "This is the same limit as System Settings → Battery. It works when LeanMac is closed." = "시스템 설정 → 배터리와 동일한 한도입니다. LeanMac을 종료해도 적용됩니다.";
 "macOS did not apply the charge limit. Check Battery settings." = "macOS가 충전 한도를 적용하지 못했습니다. 배터리 설정을 확인하세요.";
 "Set up charge helper" = "충전 보조 도구 설정";
+"Requires the charge helper." = "충전 보조 도구가 필요합니다.";
 "Hold around a level" = "지정한 수준 안팎 유지";
 "Targets %@–%@ %% while awake. macOS takes over during sleep or when LeanMac quits." = "Mac이 깨어 있는 동안 %@–%@ %%를 목표로 유지합니다. 잠자기 중이거나 LeanMac이 종료되면 macOS가 관리합니다.";
 "%@ %% hold paused. macOS is managing charging." = "%@ %% 유지가 일시 중지되었습니다. macOS가 충전을 관리합니다.";

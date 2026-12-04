@@ -73,6 +73,9 @@ public struct HelperInstaller: HelperInstalling {
         guard let script = NSAppleScript(source: HelperInstallCommand.appleScript(for: HelperInstallCommand.uninstallShellCommand))
         else { return false }
         _ = script.executeAndReturnError(&error)
-        return error == nil && !FileManager.default.fileExists(atPath: PrivilegedHelper.powerPath)
+        if let error { appLog("uninstallHelper AppleScript error: \(error)") }
+        let removed = error == nil && !FileManager.default.fileExists(atPath: PrivilegedHelper.powerPath)
+        if error == nil && !removed { appLog("uninstallHelper: helper still present after removal") }
+        return removed
     }
 }

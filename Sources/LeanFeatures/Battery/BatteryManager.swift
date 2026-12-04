@@ -1574,6 +1574,9 @@ public class BatteryManager: ObservableObject {
                 self.isRemovingHelper = false
                 self.helperRemovalFailed = !removed
                 if removed {
+                    // Features that need the helper cannot run any more: switch them off instead of leaving them paused.
+                    self.setLowChargeHold(false)
+                    self.autoReturnAfterGaugeCharge = false
                     self.isHelperInstalled = false
                     self.helperVersion = 0
                     if !self.followsSystemChargeLimit { self.isProtectionEnabled = false }

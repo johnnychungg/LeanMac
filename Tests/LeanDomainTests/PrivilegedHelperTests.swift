@@ -99,4 +99,18 @@ struct PrivilegedHelperTests {
         let source = HelperInstallCommand.appleScript(for: #"a "b" \c"#)
         #expect(source == #"do shell script "a \"b\" \\c" with administrator privileges"#)
     }
+
+    /// Removal must not stop half-way on a Mac without a charge key (charge-on exits 1 there), but it must still
+    /// refuse to run anything that is not the root-owned helper.
+    @Test func uninstallRestoresBestEffortButChecksOwnershipFatally() {
+        let script = HelperInstallCommand.uninstallShellCommand
+        #expect(script.contains(#""$p" discharge-off || true"#))
+        #expect(script.contains(#""$p" charge-on 100 || true"#))
+        #expect(script.contains(#"= 0 ] || exit 1"#))
+        #expect(script.hasPrefix("set -e"))
+        #expect(script.contains("w='\(HelperInstallCommand.watchdogPIDPath)'"))
+        #expect(script.contains(#"/bin/rm -f "$w" '\#(PrivilegedHelper.sudoersPath)' "$p" "$s""#))
+        // the watchdog is only killed after the same identity match the helper uses
+        #expect(script.contains("com[.]local[.]leanmac[.]power watchdog "))
+    }
 }

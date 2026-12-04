@@ -256,9 +256,20 @@ struct ChargeLockCard: View {
                 JToggleRow(icon: "battery.100percent", title: tr("Return to limit after full charge"),
                            isOn: Binding(get: { batteryManager.autoReturnAfterGaugeCharge },
                                          set: { batteryManager.autoReturnAfterGaugeCharge = $0 }))
+                    .disabled(!batteryManager.autoReturnAfterGaugeCharge &&
+                              (!batteryManager.isHelperInstalled || batteryManager.isInstallingHelper))
                 Text(tr("When macOS finishes a gauge refresh at 100%, LeanMac uses battery power until the limit is reached."))
                     .font(.caption).foregroundStyle(Pal.ink2)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                if !batteryManager.isHelperInstalled {
+                    Text(tr("Requires the charge helper."))
+                        .font(.caption).foregroundStyle(Pal.ink2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if !(batteryManager.supportsLowChargeHold || batteryManager.isLowChargeHoldEnabled) {
+                        Button(tr("Set up charge helper")) { batteryManager.installHelper(enableChargeProtection: false) }
+                            .disabled(batteryManager.isInstallingHelper || batteryManager.isRemovingHelper)
+                    }
+                }
             } else {
             JToggleRow(
                 icon: "lock",

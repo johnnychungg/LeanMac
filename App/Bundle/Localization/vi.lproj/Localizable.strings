@@ -506,6 +506,7 @@
 "This is the same limit as System Settings → Battery. It works when LeanMac is closed." = "Đây là cùng giới hạn với Cài đặt hệ thống → Pin. Giới hạn vẫn hoạt động khi LeanMac đã đóng.";
 "macOS did not apply the charge limit. Check Battery settings." = "macOS chưa áp dụng giới hạn sạc. Hãy kiểm tra cài đặt Pin.";
 "Set up charge helper" = "Thiết lập trình hỗ trợ sạc";
+"Requires the charge helper." = "Cần trình hỗ trợ sạc.";
 "Hold around a level" = "Giữ pin quanh một mức";
 "Targets %@–%@ %% while awake. macOS takes over during sleep or when LeanMac quits." = "Giữ pin trong khoảng %@–%@ %% khi máy thức. macOS tiếp quản khi máy ngủ hoặc LeanMac thoát.";
 "%@ %% hold paused. macOS is managing charging." = "Đã tạm dừng giữ pin quanh %@ %%. macOS đang quản lý sạc.";

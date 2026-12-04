@@ -45,18 +45,33 @@ public enum HelperInstallCommand {
         return "do shell script \"\(escaped)\" with administrator privileges"
     }
 
+    /// The watchdog's pid file (see `leanmac-power`). Uninstall stops a running watchdog so it does not outlive its script.
+    public static let watchdogPIDPath = "/var/run/com.local.leanmac.watchdog.pid"
+
     /// A fixed, root-only operation. Restore charging before removing the tools.
+    /// The ownership check is fatal; the restore steps are best effort, because a Mac that only uses the macOS
+    /// charge limit has no charge key and `charge-on` exits non-zero there. Removal must still happen.
     public static let uninstallShellCommand = """
     set -e
     p='\(PrivilegedHelper.powerPath)'
     s='\(PrivilegedHelper.smcPath)'
+    w='\(watchdogPIDPath)'
     if [ -e "$p" ]; then
         for file in "$p" "$s"; do
             [ -f "$file" ] && [ ! -L "$file" ] && [ "$(/usr/bin/stat -f %u "$file")" = 0 ] || exit 1
         done
-        "$p" discharge-off
-        "$p" charge-on 100
+        "$p" discharge-off || true
+        "$p" charge-on 100 || true
     fi
-    /bin/rm -f '\(PrivilegedHelper.sudoersPath)' "$p" "$s"
+    if [ -f "$w" ] && [ ! -L "$w" ]; then
+        pid=$(/bin/cat "$w" 2>/dev/null || true)
+        case "$pid" in
+            ''|*[!0-9]*) ;;
+            *) if /bin/ps -p "$pid" -o uid= -o command= 2>/dev/null | /usr/bin/grep -Eq '^[[:space:]]*0[[:space:]]+/bin/bash /Library/PrivilegedHelperTools/com[.]local[.]leanmac[.]power watchdog '; then
+                   /bin/kill "$pid" 2>/dev/null || true
+               fi ;;
+        esac
+    fi
+    /bin/rm -f "$w" '\(PrivilegedHelper.sudoersPath)' "$p" "$s"
     """
 }
