@@ -12,7 +12,7 @@ struct HardwareTabView: View {
     @ObservedObject private var ui = UIState.shared
 
     private func heading(_ text: String) -> some View {
-        Text(text).font(.system(size: 12, weight: .medium)).foregroundStyle(Pal.ink3)
+        Text(text).jFont(12, weight: .medium).foregroundStyle(Pal.ink3)
             .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 6)
     }
 
@@ -46,7 +46,7 @@ struct DisplaysSection: View {
         if displayManager.monitors.isEmpty {
             VStack(spacing: 6) {
                 LeanIcon("display.trianglebadge.exclamationmark", size: 22).foregroundStyle(Pal.ink3)
-                Text(tr("No displays found")).font(.system(size: 13)).foregroundStyle(Pal.ink2)
+                Text(tr("No displays found")).jFont(13).foregroundStyle(Pal.ink2)
             }
             .frame(maxWidth: .infinity).padding(.vertical, 24)
         } else {
@@ -111,8 +111,8 @@ struct SMCPowerView: View {
 
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(tr("Health")).font(.caption).foregroundStyle(Pal.ink2)
-                Text("\(batteryManager.healthPercent) %").font(.system(size: 30, weight: .semibold)).monospacedDigit()
+                Text(tr("Health")).jFont(11).foregroundStyle(Pal.ink2)
+                Text("\(batteryManager.healthPercent) %").jFont(30, weight: .semibold).monospacedDigit()
             }
             Spacer()
             JTile(label: tr("Cycles"), value: "\(batteryManager.cycleCount)")
@@ -121,16 +121,16 @@ struct SMCPowerView: View {
 
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(statusTitle).font(.headline)
+                Text(statusTitle).jFont(13, weight: .semibold)
                 Spacer()
                 Text("\(batteryManager.currentLevel) %").monospacedDigit()
             }
-            Text(statusDetail).font(.caption).foregroundStyle(Pal.ink2)
+            Text(statusDetail).jFont(11).foregroundStyle(Pal.ink2)
             HStack {
                 if batteryManager.adapterWatts > 0 { Text(tr("Adapter") + " · \(batteryManager.adapterWatts) W") }
                 Spacer()
                 LeanIconLabel(String(format: "%.1f W", abs(batteryManager.wattage)), icon: "waveform.path.ecg")
-            }.font(.caption)
+            }.jFont(11)
         }.jCard()
 
         ChargeLockCard(batteryManager: batteryManager)
@@ -166,7 +166,7 @@ struct SMCPowerView: View {
                         if let limit = entry.status.limit { Text("· " + tr("Limit \(limit) %")) }
                         if entry.status.failed { LeanIcon("exclamationmark.triangle", size: 16).accessibilityLabel(tr("Charge control failed")) }
                     }.foregroundStyle(Pal.ink2)
-                }.font(.caption).padding(.vertical, 4)
+                }.jFont(11).padding(.vertical, 4)
             }
             if !batteryManager.chargeHistory.isEmpty {
                 HStack {
@@ -199,7 +199,7 @@ struct ChargeLockCard: View {
             if batteryManager.followsSystemChargeLimit {
                 HStack {
                     JIcon(name: "lock")
-                    Text(tr("Charge limit")).font(.headline)
+                    Text(tr("Charge limit")).jFont(13, weight: .semibold)
                     JInfoButton(text: tr("This is the same limit as System Settings → Battery. It works when LeanMac is closed."))
                     Spacer()
                     Picker(tr("Charge limit"), selection: Binding(
@@ -216,13 +216,13 @@ struct ChargeLockCard: View {
                 }
                 if batteryManager.systemChargeLimitChangeFailed {
                     Text(tr("macOS did not apply the charge limit. Check Battery settings."))
-                        .font(.caption).foregroundStyle(Pal.warn)
+                        .jFont(11).foregroundStyle(Pal.warn)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if !batteryManager.isCalibrating, let limit = batteryManager.systemChargeLimit,
                    batteryManager.isPluggedIn && batteryManager.currentLevel > limit + 3 {
                     Text(tr("macOS occasionally charges to 100% to keep the battery percentage accurate."))
-                        .font(.caption).foregroundStyle(Pal.ink2)
+                        .jFont(11).foregroundStyle(Pal.ink2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if batteryManager.supportsLowChargeHold || batteryManager.isLowChargeHoldEnabled {
@@ -241,10 +241,10 @@ struct ChargeLockCard: View {
                         ))
                         let band = batteryManager.lowChargeBand
                         Text(tr("Targets \(band.lowerBound)–\(band.upperBound) % while awake. macOS takes over during sleep or when LeanMac quits."))
-                            .font(.caption).foregroundStyle(Pal.ink2)
+                            .jFont(11).foregroundStyle(Pal.ink2)
                             .frame(maxWidth: .infinity, alignment: .leading)
                         Text(batteryManager.statusMessage)
-                            .font(.caption).foregroundStyle(Pal.ink2)
+                            .jFont(11).foregroundStyle(Pal.ink2)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     if !batteryManager.isHelperInstalled && batteryManager.supportsLowChargeHold {
@@ -256,9 +256,20 @@ struct ChargeLockCard: View {
                 JToggleRow(icon: "battery.100percent", title: tr("Return to limit after full charge"),
                            isOn: Binding(get: { batteryManager.autoReturnAfterGaugeCharge },
                                          set: { batteryManager.autoReturnAfterGaugeCharge = $0 }))
+                    .disabled(!batteryManager.autoReturnAfterGaugeCharge &&
+                              (!batteryManager.isHelperInstalled || batteryManager.isInstallingHelper))
                 Text(tr("When macOS finishes a gauge refresh at 100%, LeanMac uses battery power until the limit is reached."))
-                    .font(.caption).foregroundStyle(Pal.ink2)
+                    .jFont(11).foregroundStyle(Pal.ink2)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                if !batteryManager.isHelperInstalled {
+                    Text(tr("Requires the charge helper."))
+                        .jFont(11).foregroundStyle(Pal.ink2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if !(batteryManager.supportsLowChargeHold || batteryManager.isLowChargeHoldEnabled) {
+                        Button(tr("Set up charge helper")) { batteryManager.installHelper(enableChargeProtection: false) }
+                            .disabled(batteryManager.isInstallingHelper || batteryManager.isRemovingHelper)
+                    }
+                }
             } else {
             JToggleRow(
                 icon: "lock",
@@ -290,7 +301,7 @@ struct ChargeLockCard: View {
                 ))
                 if batteryManager.chargeLimit < 80 || batteryManager.isAdjustingChargeLimit {
                     Text(batteryManager.statusMessage)
-                        .font(.caption).foregroundStyle(Pal.ink2)
+                        .jFont(11).foregroundStyle(Pal.ink2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
@@ -313,7 +324,44 @@ struct SleepGuardView: View {
     @ObservedObject var batteryManager: BatteryManager
     @ObservedObject var permissions: PermissionsManager = PermissionsManager.shared
 
+    private var lidAwakeStatus: String {
+        let m = batteryManager
+        guard m.isLidAwakeEnabled else { return tr("Off") }
+        if m.isLidAwakeActive { return tr("On: the Mac keeps running when you close the lid") }
+        if m.lidAwakeFailed { return tr("Could not change the sleep setting") }
+        if m.hasBattery && m.currentLevel <= BatteryManager.lidAwakeBatteryFloor { return tr("Paused: battery at 10% or lower") }
+        if m.lidAwakeOnlyOnAdapter && !m.isPluggedIn { return tr("Paused on battery power") }
+        return tr("Starting…")
+    }
+
     var body: some View {
+        if batteryManager.hasBattery || batteryManager.isLidAwakeEnabled {
+        VStack(alignment: .leading, spacing: 0) {
+            JToggleRow(icon: "laptopcomputer", title: tr("Stay awake with the lid closed"),
+                       subtitle: lidAwakeStatus,
+                       isOn: Binding(get: { batteryManager.isLidAwakeEnabled }, set: { batteryManager.setLidAwake($0) }),
+                       trailing: AnyView(JInfoButton(text: tr("The Mac keeps running with the lid closed, for example with an external display or for downloads, and does not sleep when idle either. It stops at 10% battery, when LeanMac quits or crashes, and when you unplug in adapter-only mode. Do not carry a closed Mac in a bag while this is on: it can overheat."))))
+                .disabled(!batteryManager.isLidAwakeEnabled && (!batteryManager.isHelperInstalled || batteryManager.isInstallingHelper))
+                .padding(.vertical, 8)
+            if batteryManager.isLidAwakeEnabled {
+                JDivider(inset: 40)
+                JToggleRow(icon: "bolt.batteryblock.fill", title: tr("Only on power adapter"),
+                           isOn: Binding(get: { batteryManager.lidAwakeOnlyOnAdapter }, set: { batteryManager.lidAwakeOnlyOnAdapter = $0 }))
+                    .padding(.vertical, 8)
+            }
+            if !batteryManager.isHelperInstalled {
+                Text(tr("Requires the charge helper.")).jFont(11).foregroundStyle(Pal.ink2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button(tr("Set up charge helper")) { batteryManager.installHelper(enableChargeProtection: false) }
+                    .disabled(batteryManager.isInstallingHelper || batteryManager.isRemovingHelper)
+                    .padding(.bottom, 8)
+            }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 2)
+        .frame(maxWidth: .infinity)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
+        }
+
         VStack(spacing: 0) {
             JToggleRow(icon: "moon.stars", title: tr("Sleep Guard on lid close"),
                        subtitle: tr("Prevents Dark Wake and background heat"),
@@ -339,8 +387,8 @@ struct SleepGuardView: View {
 
         if !batteryManager.lastSleepReport.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
-                Text(tr("Last sleep")).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
-                Text(batteryManager.lastSleepReport).font(.system(size: 12)).foregroundStyle(Pal.ink2)
+                Text(tr("Last sleep")).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
+                Text(batteryManager.lastSleepReport).jFont(12).foregroundStyle(Pal.ink2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .jCard()
@@ -368,13 +416,13 @@ struct CalibrationView: View {
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
 
         if let error = batteryManager.calibrationError {
-            Text(error).font(.caption).foregroundStyle(Pal.warn)
+            Text(error).jFont(11).foregroundStyle(Pal.warn)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
 
         if batteryManager.isAutoCalibrationEnabled {
             VStack(alignment: .leading, spacing: 10) {
-                Text(tr("Interval")).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+                Text(tr("Interval")).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
                 HStack(spacing: 6) {
                     ForEach([30, 45, 60], id: \.self) { d in
                         JChip(text: tr("\(d) days"), selected: batteryManager.calibrationIntervalDays == d) {
@@ -389,7 +437,7 @@ struct CalibrationView: View {
                 }
                 if !batteryManager.followsSystemChargeLimit {
                     Text(tr("When due: drain to 20% or lower, plug in, LeanMac charges to 100%, rests 15 min then re-locks."))
-                        .font(.system(size: 12)).foregroundStyle(Pal.ink3)
+                        .jFont(12).foregroundStyle(Pal.ink3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -406,7 +454,7 @@ struct CalibrationView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text(batteryManager.calibrationMessage).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+                    Text(batteryManager.calibrationMessage).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if batteryManager.isCalibrating {
@@ -539,25 +587,25 @@ private struct MonRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 4) {
-                    Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+                    Text(title).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
                     if let titleHelp {
                         JInfoButton(text: titleHelp).accessibilityLabel(tr("Memory pressure"))
                     }
                 }
                 if let status {
-                    Text(status).font(.caption2).foregroundStyle(valueLevel?.color ?? Pal.ink2)
+                    Text(status).jFont(11).foregroundStyle(valueLevel?.color ?? Pal.ink2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer(minLength: 4)
-            Text(value).font(secondary == nil ? .system(size: 12) : .system(size: 14, weight: .semibold))
+            Text(value).jFont(secondary == nil ? 12 : 15, weight: secondary == nil ? .regular : .semibold)
                 .monospacedDigit()
                 .foregroundStyle(value == "–" ? Pal.ink3 : (valueLevel?.color ?? Pal.ink))
                 .multilineTextAlignment(.trailing)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(width: secondary == nil ? nil : 59, alignment: .trailing)
             if let secondary {
-                Text(secondary).font(.system(size: 12)).monospacedDigit()
+                Text(secondary).jFont(12).monospacedDigit()
                     .foregroundStyle(secondary == "–" ? Pal.ink3 : (secondaryLevel?.color ?? Pal.ink2))
                     .lineLimit(1).minimumScaleFactor(0.85)
                     .frame(width: 92, alignment: .trailing)
@@ -625,12 +673,12 @@ struct ThermalView: View {
         // Machine overview (one line)
         HStack(spacing: 8) {
             LeanIcon("laptopcomputer", size: 13).foregroundStyle(Pal.accent)
-            Text(thermalManager.machineModelName).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink).lineLimit(1)
+            Text(thermalManager.machineModelName).jFont(13, weight: .medium).foregroundStyle(Pal.ink).lineLimit(1)
             Spacer()
             let temperature = thermalManager.displayTemp
             let level = thermalManager.isThrottling ? MonLevel.danger : MonLevel.temp(temperature)
             Text(thermalManager.isThrottling ? tr("Throttled") : (temperature > 0 ? level.temperatureLabel : "–"))
-                .font(.caption.weight(.semibold))
+                .jFont(11, weight: .semibold)
                 .foregroundStyle(temperature > 0 || thermalManager.isThrottling ? level.color : Pal.ink3)
         }
         .padding(.horizontal, 12).padding(.vertical, 9)
@@ -681,7 +729,8 @@ struct ThermalView: View {
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
-        DisclosureGroup {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(tr("Menu bar items")).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
             JSegmented(items: [tr("Icon only"), tr("Compact"), tr("Custom")], selection: Binding(
                 get: { monitor.menuBarPreset.rawValue },
                 set: { monitor.menuBarPreset = SystemMonitorManager.MenuBarPreset(rawValue: $0) ?? .custom }
@@ -702,16 +751,14 @@ struct ThermalView: View {
                 menuBarToggle(tr("Network"), icon: "arrow.up.arrow.down", isOn: $monitor.showNetMenuBar)
             }.padding(.top, 6)
             }
-        } label: {
-            Text(tr("Menu bar items")).font(.system(size: 13, weight: .medium))
         }.jCard()
 
         // Hot spots and sensor details
         if thermalManager.hotspotTemp > 0 {
             HStack {
-                Text(tr("Hottest spot")).font(.system(size: 12)).foregroundStyle(Pal.ink2)
+                Text(tr("Hottest spot")).jFont(12).foregroundStyle(Pal.ink2)
                 Spacer()
-                Text(t(thermalManager.hotspotTemp)).font(.system(size: 12, weight: .medium)).foregroundStyle(MonLevel.temp(thermalManager.hotspotTemp).color)
+                Text(t(thermalManager.hotspotTemp)).jFont(12, weight: .medium).foregroundStyle(MonLevel.temp(thermalManager.hotspotTemp).color)
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
             .frame(maxWidth: .infinity)
@@ -723,11 +770,11 @@ struct ThermalView: View {
                 Button { withAnimation(.easeOut(duration: 0.15)) { thermalManager.isDetailExpanded.toggle() } } label: {
                     HStack {
                         LeanIconLabel(tr("Temperature sensors"), icon: "thermometer.medium")
-                            .font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+                            .jFont(13, weight: .medium).foregroundStyle(Pal.ink)
                         Spacer()
-                        Text("\(thermalManager.detailedSensors.count)").font(.caption).foregroundStyle(Pal.ink2)
+                        Text("\(thermalManager.detailedSensors.count)").jFont(11).foregroundStyle(Pal.ink2)
                         Image(systemName: thermalManager.isDetailExpanded ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 11, weight: .medium)).foregroundStyle(Pal.ink3)
+                            .jFont(11, weight: .medium).foregroundStyle(Pal.ink3)
                     }
                     .contentShape(Rectangle())
                 }

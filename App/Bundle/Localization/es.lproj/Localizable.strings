@@ -503,6 +503,7 @@
 "This is the same limit as System Settings → Battery. It works when LeanMac is closed." = "Es el mismo límite que en Ajustes del Sistema → Batería. Funciona con LeanMac cerrado.";
 "macOS did not apply the charge limit. Check Battery settings." = "macOS no aplicó el límite de carga. Revisa los ajustes de Batería.";
 "Set up charge helper" = "Configurar asistente de carga";
+"Requires the charge helper." = "Requiere el asistente de carga.";
 "Hold around a level" = "Mantener cerca de un nivel";
 "Targets %@–%@ %% while awake. macOS takes over during sleep or when LeanMac quits." = "Mantiene el %@–%@ %% mientras el Mac está activo. macOS toma el control al entrar en reposo o al cerrar LeanMac.";
 "%@ %% hold paused. macOS is managing charging." = "Mantenimiento del %@ %% pausado. macOS gestiona la carga.";
@@ -528,3 +529,16 @@
 "Return to limit after full charge" = "Volver al límite tras una carga completa";
 
 "When macOS finishes a gauge refresh at 100%%, LeanMac uses battery power until the limit is reached." = "Cuando macOS termina de medir la batería al 100%, LeanMac usa la batería hasta el límite de macOS.";
+"Stay awake with the lid closed" = "Mantener activo con la tapa cerrada";
+"Only on power adapter" = "Solo con el adaptador de corriente";
+"The Mac keeps running with the lid closed, for example with an external display or for downloads, and does not sleep when idle either. It stops at 10%% battery, when LeanMac quits or crashes, and when you unplug in adapter-only mode. Do not carry a closed Mac in a bag while this is on: it can overheat." = "El Mac sigue funcionando con la tapa cerrada, por ejemplo con una pantalla externa o durante descargas, y tampoco entra en reposo por inactividad. Se detiene con un 10 %% de batería, cuando LeanMac se cierra o falla, y al desconectar el adaptador en el modo solo con adaptador. No lleves un Mac cerrado en una bolsa con esta opción activada: puede sobrecalentarse.";
+"Off" = "Desactivado";
+"On: the Mac keeps running when you close the lid" = "Activado: el Mac sigue funcionando al cerrar la tapa";
+"Could not change the sleep setting" = "No se pudo cambiar el ajuste de reposo";
+"Paused: battery at 10%% or lower" = "En pausa: batería al 10 %% o menos";
+"Paused on battery power" = "En pausa con batería";
+"Starting…" = "Activando…";
+"Text size" = "Tamaño del texto";
+"Small" = "Pequeño";
+"Default" = "Predeterminado";
+"Large" = "Grande";

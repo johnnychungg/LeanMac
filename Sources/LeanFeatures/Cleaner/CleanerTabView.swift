@@ -72,7 +72,7 @@ private struct Spinner: View {
 private func emptyState(icon: String, text: String) -> some View {
     VStack(spacing: 6) {
         LeanIcon(icon, size: 22).foregroundStyle(Pal.ink3)
-        Text(text).font(.system(size: 13)).foregroundStyle(Pal.ink2)
+        Text(text).jFont(13).foregroundStyle(Pal.ink2)
     }
     .frame(maxWidth: .infinity).padding(.vertical, 28)
 }
@@ -91,14 +91,14 @@ private struct JunkView: View {
             // Overview
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(tr("Reclaimable")).font(.system(size: 12)).foregroundStyle(Pal.ink3)
+                    Text(tr("Reclaimable")).jFont(12).foregroundStyle(Pal.ink3)
                     let size = SystemCleanerManager.formatBytes(manager.totalJunkBytes)
                     Text(manager.totalJunkSizeIsPartial ? "≥ \(size)" : size)
-                        .font(.system(size: 26, weight: .medium)).foregroundStyle(Pal.ink)
+                        .jFont(26, weight: .medium).foregroundStyle(Pal.ink)
                 }
                 Spacer()
                 if manager.isScanningJunk {
-                    HStack(spacing: 6) { Spinner(); Text(tr("Scanning")).font(.system(size: 12)).foregroundStyle(Pal.ink3) }
+                    HStack(spacing: 6) { Spinner(); Text(tr("Scanning")).jFont(12).foregroundStyle(Pal.ink3) }
                 } else {
                     JChip(text: tr("Rescan"), icon: "arrow.clockwise") { manager.scanJunk() }
                 }
@@ -108,7 +108,7 @@ private struct JunkView: View {
             if let msg = manager.cleanedMessage {
                 HStack(spacing: 6) {
                     Image(systemName: "checkmark.circle")
-                    Text(msg).font(.system(size: 12))
+                    Text(msg).jFont(12)
                     Spacer()
                 }
                 .foregroundStyle(Pal.ok)
@@ -150,13 +150,13 @@ private struct JunkView: View {
         let heading = HStack(spacing: 8) {
             JIcon(name: cat.icon)
             VStack(alignment: .leading, spacing: 1) {
-                Text(cat.localizedTitle).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+                Text(cat.localizedTitle).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
                 Text(cat.trashAccessUnavailable ? tr("Trash access unavailable")
                      : (itemCount == 0 ? tr("Empty") : tr("\(itemCount) items")))
-                    .font(.system(size: 12)).foregroundStyle(Pal.ink3)
+                    .jFont(12).foregroundStyle(Pal.ink3)
             }
             Spacer(minLength: 4)
-            Text(cat.sizeFormatted).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+            Text(cat.sizeFormatted).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
         }
         VStack(spacing: 0) {
             HStack(spacing: 10) {
@@ -171,7 +171,7 @@ private struct JunkView: View {
                         HStack(spacing: 8) {
                             heading
                             Image(systemName: isOpen ? "chevron.up" : "chevron.down")
-                                .font(.system(size: 11, weight: .medium)).foregroundStyle(Pal.ink3)
+                                .jFont(11, weight: .medium).foregroundStyle(Pal.ink3)
                         }
                         .contentShape(Rectangle())
                     }
@@ -191,13 +191,13 @@ private struct JunkView: View {
                             JCheck(state: item.isSelected ? .on : .off, locked: item.isLocked) {
                                 manager.toggleJunkItem(category: cat.id, item: item.id)
                             }
-                            Text(item.name).font(.system(size: 13)).foregroundStyle(item.isLocked ? Pal.ink3 : Pal.ink)
+                            Text(item.name).jFont(13).foregroundStyle(item.isLocked ? Pal.ink3 : Pal.ink)
                                 .lineLimit(1).truncationMode(.middle)
                             Spacer(minLength: 4)
                             if let reason = item.lockReason ?? item.warning {
                                 JChip(text: reason)
                             }
-                            Text(item.sizeFormatted).font(.system(size: 12)).foregroundStyle(Pal.ink2)
+                            Text(item.sizeFormatted).jFont(12).foregroundStyle(Pal.ink2)
                         }
                         .padding(.horizontal, 12).padding(.vertical, 7)
                     }
@@ -205,7 +205,7 @@ private struct JunkView: View {
                         JDivider()
                         Button { showAll.insert(cat.id) } label: {
                             Text(tr("Show \(cat.children.count - previewCount) more"))
-                                .font(.system(size: 12)).foregroundStyle(Pal.accent)
+                                .jFont(12).foregroundStyle(Pal.accent)
                                 .frame(maxWidth: .infinity).padding(.vertical, 8)
                         }
                         .buttonStyle(.plain)
@@ -227,12 +227,12 @@ private struct AppUninstallView: View {
             // Search + sort
             HStack(spacing: 8) {
                 HStack(spacing: 6) {
-                    Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Pal.ink3)
+                    Image(systemName: "magnifyingglass").jFont(12).foregroundStyle(Pal.ink3)
                     TextField(tr("Search apps"), text: $manager.appSearchQuery)
-                        .textFieldStyle(.plain).font(.system(size: 13)).foregroundStyle(Pal.ink)
+                        .textFieldStyle(.plain).jFont(13).foregroundStyle(Pal.ink)
                     if !manager.appSearchQuery.isEmpty {
                         Button { manager.appSearchQuery = "" } label: {
-                            Image(systemName: "xmark.circle.fill").font(.system(size: 12)).foregroundStyle(Pal.ink3)
+                            Image(systemName: "xmark.circle.fill").jFont(12).foregroundStyle(Pal.ink3)
                         }.buttonStyle(.plain)
                     }
                 }
@@ -247,7 +247,7 @@ private struct AppUninstallView: View {
                 HStack(spacing: 6) {
                     LeanIcon("info.circle", size: 16)
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(msg).font(.system(size: 12)).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(msg).jFont(12).frame(maxWidth: .infinity, alignment: .leading)
                         if !manager.uninstallFailedURLs.isEmpty {
                             JChip(text: tr("Show in Finder"), icon: "folder") {
                                 NSWorkspace.shared.activateFileViewerSelecting(manager.uninstallFailedURLs)
@@ -261,7 +261,7 @@ private struct AppUninstallView: View {
             }
 
             if manager.isScanningApps {
-                HStack(spacing: 6) { Spinner(); Text(tr("Scanning apps")).font(.system(size: 12)).foregroundStyle(Pal.ink3) }
+                HStack(spacing: 6) { Spinner(); Text(tr("Scanning apps")).jFont(12).foregroundStyle(Pal.ink3) }
                     .frame(maxWidth: .infinity).padding(.vertical, 24)
             } else {
                 let apps = manager.filteredApps
@@ -297,13 +297,13 @@ private struct AppUninstallView: View {
             Image(nsImage: IconCache.icon(forFile: app.appURL.path, points: 28))
                 .frame(width: 28, height: 28)
             VStack(alignment: .leading, spacing: 1) {
-                Text(app.name).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink).lineLimit(1)
+                Text(app.name).jFont(13, weight: .medium).foregroundStyle(Pal.ink).lineLimit(1)
                 Text((app.appURL.path as NSString).abbreviatingWithTildeInPath)
-                    .font(.caption2).foregroundStyle(Pal.ink3).lineLimit(1).truncationMode(.middle)
+                    .jFont(11).foregroundStyle(Pal.ink3).lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 4)
             Text(app.totalSizeFormatted)
-                .font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+                .jFont(13, weight: .medium).foregroundStyle(Pal.ink)
         }
         .padding(10)
         .contentShape(Rectangle())
@@ -323,7 +323,7 @@ private struct LargeFilesView: View {
     var body: some View {
         ListWithFooter {
             HStack(spacing: 6) {
-                Text(tr("Larger than")).font(.system(size: 12)).foregroundStyle(Pal.ink3)
+                Text(tr("Larger than")).jFont(12).foregroundStyle(Pal.ink3)
                 ForEach(thresholds, id: \.0) { t in
                     JChip(text: t.1, selected: manager.largeFileThresholdMB == t.0) {
                         manager.largeFileThresholdMB = t.0
@@ -337,7 +337,7 @@ private struct LargeFilesView: View {
             if let msg = manager.largeFileMessage {
                 HStack(spacing: 6) {
                     Image(systemName: "checkmark.circle")
-                    Text(msg).font(.system(size: 12)).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(msg).jFont(12).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .foregroundStyle(Pal.ok)
                 .padding(.horizontal, 10).padding(.vertical, 8)
@@ -372,11 +372,11 @@ private struct LargeFilesView: View {
             JCheck(state: selected ? .on : .off) { manager.toggleLargeFile(file.id) }
             Image(nsImage: IconCache.icon(forFile: file.url.path, points: 26)).frame(width: 26, height: 26)
             VStack(alignment: .leading, spacing: 1) {
-                Text(file.name).font(.system(size: 13)).foregroundStyle(Pal.ink).lineLimit(1).truncationMode(.middle)
-                Text("\(file.folderName) · \(file.relativeDateFormatted)").font(.system(size: 11)).foregroundStyle(Pal.ink3).lineLimit(1)
+                Text(file.name).jFont(13).foregroundStyle(Pal.ink).lineLimit(1).truncationMode(.middle)
+                Text("\(file.folderName) · \(file.relativeDateFormatted)").jFont(11).foregroundStyle(Pal.ink3).lineLimit(1)
             }
             Spacer(minLength: 4)
-            Text(file.sizeFormatted).font(.system(size: 12, weight: .medium)).foregroundStyle(Pal.ink)
+            Text(file.sizeFormatted).jFont(12, weight: .medium).foregroundStyle(Pal.ink)
             Button { manager.revealInFinder(file.url) } label: {
                 LeanIcon("folder", size: 12).foregroundStyle(Pal.ink2)
             }

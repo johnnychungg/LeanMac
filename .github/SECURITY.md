@@ -7,6 +7,10 @@ Please report vulnerabilities privately (GitHub private vulnerability reporting 
 LeanMac runs as the logged-in user. Its only network code is the update check (see below); there is no telemetry. The only elevated component is the privileged helper:
 
 - `/Library/PrivilegedHelperTools/com.local.leanmac.power` and `.smc`, invoked through a sudoers rule (`/etc/sudoers.d/leanmac_power`) limited to a single user.
+- The helper writes SMC charge keys and, for the lid-closed awake mode, runs `pmset -a disablesleep 1|0`. That setting
+  survives a crash and a reboot, so the helper records it in `/var/run/com.local.leanmac.lidawake` and undoes it from the
+  watchdog (LeanMac gone, battery at or under 10%, or unplugged in adapter-only mode), at app launch and quit, and on uninstall.
+  A reboot without LeanMac starting again leaves sleep disabled until LeanMac next launches.
 - Arguments reach the helper only through the typed `HelperCommand` (charge limit is clamped to 20...100). `PrivilegedHelper.sudoCommand` is the single place a sudo line is built; `Scripts/check-architecture.sh` and the unit tests enforce this.
 - Installation is explicit and user-initiated (`install-helper.sh`). The privileged payload (`smc`, `leanmac-power`, `install-helper.sh`) is read into memory by the app and passed inline (base64) inside the administrator-prompt command, then unpacked by root into a fresh `mktemp -d`; no user-writable staging folder exists, so it cannot be swapped between check and use. This closes the race against an unmodified app; a same-user attacker who rewrites the user-owned app bundle before install remains out of scope; a version check (`requiredVersion`) forces reinstall after helper changes.
 

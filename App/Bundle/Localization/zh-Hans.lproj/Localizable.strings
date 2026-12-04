@@ -503,6 +503,7 @@
 "This is the same limit as System Settings → Battery. It works when LeanMac is closed." = "这个上限与系统设置 → 电池中的设置相同。LeanMac 退出后仍然有效。";
 "macOS did not apply the charge limit. Check Battery settings." = "macOS 未应用充电上限。请检查电池设置。";
 "Set up charge helper" = "设置充电辅助程序";
+"Requires the charge helper." = "需要充电辅助程序。";
 "Hold around a level" = "维持在选定电量附近";
 "Targets %@–%@ %% while awake. macOS takes over during sleep or when LeanMac quits." = "Mac 唤醒时维持在 %@–%@ %%。睡眠或 LeanMac 退出时，由 macOS 接管。";
 "%@ %% hold paused. macOS is managing charging." = "已暂停维持 %@ %%。目前由 macOS 管理充电。";
@@ -528,3 +529,16 @@
 "Return to limit after full charge" = "充满后恢复至充电上限";
 
 "When macOS finishes a gauge refresh at 100%%, LeanMac uses battery power until the limit is reached." = "macOS 在 100%% 完成电量测量后，LeanMac 会使用电池直至达到充电上限。";
+"Stay awake with the lid closed" = "合盖时保持运行";
+"Only on power adapter" = "仅在连接电源适配器时";
+"The Mac keeps running with the lid closed, for example with an external display or for downloads, and does not sleep when idle either. It stops at 10%% battery, when LeanMac quits or crashes, and when you unplug in adapter-only mode. Do not carry a closed Mac in a bag while this is on: it can overheat." = "合上盖子后 Mac 继续运行（例如连接外接显示器或下载时），闲置时也不会睡眠。电量降至 10%%、LeanMac 退出或崩溃、或在仅限电源适配器模式下拔掉电源时会自动停止。开启此功能时请勿将合盖的 Mac 放入包中，否则可能过热。";
+"Off" = "关闭";
+"On: the Mac keeps running when you close the lid" = "已开启：合盖后 Mac 继续运行";
+"Could not change the sleep setting" = "无法更改睡眠设置";
+"Paused: battery at 10%% or lower" = "已暂停：电量为 10%% 或更低";
+"Paused on battery power" = "使用电池时暂停";
+"Starting…" = "正在开启…";
+"Text size" = "文字大小";
+"Small" = "小";
+"Default" = "默认";
+"Large" = "大";

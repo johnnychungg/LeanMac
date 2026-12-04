@@ -2,6 +2,7 @@
 
 | Component | Location | Notes |
 |---|---|---|
+| HyperMac | Application source (`Sources/`, `App/`) | LeanMac started on 2026-11-26 as a modified version of [HyperMac](https://github.com/mrgoose000000-gif/HyperMac) v1.9.8 (commit `c01fdd8`, 2026-11-15) by the HyperMac authors, licensed under the GNU GPL version 3. LeanMac has since restructured and rewritten much of it; parts such as window snapping, the window switcher, screenshots, permissions and keep-awake still derive from that code. LeanMac is distributed under GPL-3.0-only. |
 | `smc` tool | `ThirdParty/smc/` | Vendored from [smcFanControl](https://github.com/hholtmann/smcFanControl), by devnull and Michael Wilber (GPL-2.0-or-later). LeanMac builds the tool from source for each release and records its SHA-256. See [build and local patch notes](../ThirdParty/smc/README.md). |
 
 No Swift package dependencies (update signatures use Apple's CryptoKit). The only network use is the update check described in `Docs/adr/0004-update-check.md`.

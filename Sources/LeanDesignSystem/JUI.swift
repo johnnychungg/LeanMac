@@ -47,10 +47,63 @@ extension View {
     }
 }
 
+/// One device pixel high, so it never lands between two pixels and fades out.
+/// `inset` aligns it with the text column of rows that start with a `JIcon` (30pt + 10pt spacing = 40).
 package struct JDivider: View {
-    package var body: some View { Rectangle().fill(Pal.line).frame(height: 0.5) }
+    @Environment(\.displayScale) private var displayScale
+    private let inset: CGFloat
 
-    package init() {}
+    package init(inset: CGFloat = 0) { self.inset = inset }
+
+    package var body: some View {
+        Rectangle().fill(Pal.line)
+            .frame(height: 1 / max(displayScale, 1))
+            .padding(.leading, inset)
+    }
+}
+
+// MARK: - Navigation row
+
+/// A settings row that opens a detail page: icon tile, title, optional value, chevron.
+/// Fixed 40pt height keeps every row (and the dividers between them) on whole points.
+package struct JNavRow: View {
+    private let title: String
+    private let icon: String
+    private let value: String?
+    private let action: () -> Void
+    @State private var hovered = false
+
+    package init(_ title: String, icon: String, value: String? = nil, action: @escaping () -> Void) {
+        self.title = title
+        self.icon = icon
+        self.value = value
+        self.action = action
+    }
+
+    package var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                JIcon(name: icon)
+                Text(title).jFont(13, weight: .medium).foregroundStyle(Pal.ink).lineLimit(1)
+                Spacer(minLength: 6)
+                if let value {
+                    Text(value).jFont(12).foregroundStyle(Pal.ink3).lineLimit(1)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Pal.ink3)
+            }
+            .frame(height: 40)
+            .padding(.horizontal, 6)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(hovered ? Pal.line.opacity(0.6) : .clear))
+            .padding(.horizontal, -6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 }
+        .accessibilityLabel(title)
+        .accessibilityHint(value ?? "")
+    }
 }
 
 // MARK: - Switch
@@ -107,10 +160,10 @@ package struct JToggleRow: View {
         HStack(spacing: 10) {
             JIcon(name: icon)
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+                Text(title).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 if let subtitle {
-                    Text(subtitle).font(.system(size: 12)).foregroundStyle(Pal.ink3)
+                    Text(subtitle).jFont(12).foregroundStyle(Pal.ink3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -137,7 +190,7 @@ package struct JInfoButton: View {
         .buttonStyle(.plain)
         .help(text)
         .popover(isPresented: $shown, arrowEdge: .bottom) {
-            Text(text).font(.system(size: 12)).foregroundStyle(Pal.ink)
+            Text(text).jFont(12).foregroundStyle(Pal.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(width: 240, alignment: .leading).padding(12)
         }
@@ -159,7 +212,7 @@ package struct JSegmented: View {
             ForEach(items.indices, id: \.self) { i in
                 Button { selection = i } label: {
                     Text(items[i])
-                        .font(.system(size: 12, weight: selection == i ? .medium : .regular))
+                        .jFont(12, weight: selection == i ? .medium : .regular)
                         .foregroundStyle(selection == i ? Pal.ink : Pal.ink2)
                         .lineLimit(1).minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity)
@@ -198,7 +251,7 @@ package struct JChip: View {
     package var body: some View {
         let label = HStack(spacing: 4) {
             if let icon { LeanIcon(icon, size: 11) }
-            Text(text).font(.system(size: 12)).lineLimit(1)
+            Text(text).jFont(12).lineLimit(1)
         }
         .foregroundStyle(selected ? Pal.accent : Pal.ink2)
         .padding(.horizontal, 9).padding(.vertical, 4)
@@ -234,7 +287,7 @@ package struct JStatusChip: View {
         }()
         HStack(spacing: 4) {
             if let icon { LeanIcon(icon, size: 11) }
-            Text(text).font(.system(size: 12)).lineLimit(1)
+            Text(text).jFont(12).lineLimit(1)
         }
         .foregroundStyle(fg)
         .padding(.horizontal, 8).padding(.vertical, 3)
@@ -249,7 +302,7 @@ struct KeyCap: View {
     init(_ text: String) { self.text = text }
     var body: some View {
         Text(text)
-            .font(.system(size: 12))
+            .jFont(12)
             .foregroundStyle(Pal.ink2)
             .frame(minWidth: 22, minHeight: 22)
             .padding(.horizontal, 4)
@@ -294,7 +347,7 @@ package struct JCheck: View {
                     .stroke(state == .off ? Pal.lineStrong : Pal.accent, lineWidth: 1.5)
                 if state != .off {
                     Image(systemName: state == .on ? "checkmark" : "minus")
-                        .font(.system(size: 10, weight: .bold))
+                        .jFont(10, weight: .bold)
                         .foregroundStyle(Color.white)
                 }
             }
@@ -322,7 +375,7 @@ package struct JButtonStyle: ButtonStyle {
 
     package func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 13, weight: .medium))
+            .jFont(13, weight: .medium)
             .foregroundStyle(foreground)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 9)
@@ -366,8 +419,8 @@ package struct JBanner: View {
         Button { action?() } label: {
             HStack(spacing: 8) {
                 LeanIcon(icon, size: 14)
-                Text(text).font(.system(size: 12)).frame(maxWidth: .infinity, alignment: .leading)
-                if let actionTitle { Text(actionTitle).font(.system(size: 12, weight: .medium)) }
+                Text(text).jFont(12).frame(maxWidth: .infinity, alignment: .leading)
+                if let actionTitle { Text(actionTitle).jFont(12, weight: .medium) }
                 if let chevron { LeanIcon(chevron, size: 11) }
             }
             .foregroundStyle(Pal.warn)
@@ -391,8 +444,8 @@ package struct JTile: View {
     }
     package var body: some View {
         VStack(spacing: 2) {
-            Text(label).font(.system(size: 11)).foregroundStyle(Pal.ink3).lineLimit(1).minimumScaleFactor(0.8)
-            Text(value).font(.system(size: 15, weight: .medium)).foregroundStyle(Pal.ink).lineLimit(1).minimumScaleFactor(0.7)
+            Text(label).jFont(11).foregroundStyle(Pal.ink3).lineLimit(1).minimumScaleFactor(0.8)
+            Text(value).jFont(15, weight: .medium).foregroundStyle(Pal.ink).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8).padding(.horizontal, 4)

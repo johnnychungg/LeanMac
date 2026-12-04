@@ -32,7 +32,7 @@ public struct MainView: View {
                     let tabs = FeatureRegistry.mainTabs
                     let tab = tabs[min(max(ui.selectedMainTab, 0), tabs.count - 1)]
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(tab.title()).font(.system(size: 24, weight: .bold)).foregroundStyle(Pal.ink)
+                        Text(tab.title()).jFont(24, weight: .bold).foregroundStyle(Pal.ink)
                             .padding(.leading, 14).padding(.top, 10)
                         tab.makeView(FeatureContext(displayManager: displayManager, batteryManager: batteryManager,
                                                 thermalManager: thermalManager, cleanerManager: cleanerManager,
@@ -48,6 +48,7 @@ public struct MainView: View {
             ))
         }
         .id(languageManager.currentLanguage)
+        .jTextSizeRoot()
         .preferredColorScheme(appearance.colorScheme)
         .frame(width: 380, height: 600)
         .background(Pal.bg)
@@ -77,7 +78,7 @@ struct HeaderBar: View {
                     .resizable()
                     .frame(width: 24, height: 24)
                     .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Pal.accentBg))
-                Text("LeanMac").font(.system(size: 14, weight: .medium)).foregroundStyle(Pal.ink)
+                Text("LeanMac").jFont(14, weight: .medium).foregroundStyle(Pal.ink)
                     .lineLimit(1).fixedSize()
 
             }
@@ -86,7 +87,7 @@ struct HeaderBar: View {
 
             Button { withAnimation(.easeOut(duration: 0.15)) { ui.openPermissionDetails = false; ui.settingsOpen.toggle() } } label: {
                 LeanIconLabel(tr("Settings"), icon: "slider.horizontal.3")
-                    .font(.system(size: 12)).foregroundStyle(ui.settingsOpen ? Pal.accent : Pal.ink2)
+                    .jFont(12).foregroundStyle(ui.settingsOpen ? Pal.accent : Pal.ink2)
             }
             .buttonStyle(.plain)
         }
@@ -113,7 +114,7 @@ struct BottomTabBar: View {
                     Button { selected = i } label: {
                         VStack(spacing: 2) {
                             LeanIcon(items[i].0, size: 17)
-                            Text(items[i].1).font(.system(size: 11)).lineLimit(1)
+                            Text(items[i].1).jFont(11).lineLimit(1)
                         }
                         .foregroundStyle(selected == i ? Pal.accent : Pal.ink2)
                         .frame(maxWidth: .infinity)
