@@ -210,15 +210,15 @@ struct StartupItemsView: View {
             if mgr.changeFailed { Text(tr("Could not change this startup item")).foregroundStyle(Pal.warn) }
             HStack {
                 Text(tr("Startup items (Launch Agents)"))
-                    .font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+                    .jFont(13, weight: .medium).foregroundStyle(Pal.ink)
                 JInfoButton(text: tr("Disabling an item stops it now and prevents it from starting at next login. Re-enable any time. Login Items added in System Settings are not listed here."))
                 Spacer()
-                Button { mgr.load() } label: { Image(systemName: "arrow.clockwise").font(.system(size: 12)).foregroundStyle(Pal.ink3) }
+                Button { mgr.load() } label: { Image(systemName: "arrow.clockwise").jFont(12).foregroundStyle(Pal.ink3) }
                     .buttonStyle(.plain)
             }
             if mgr.visibleRows.isEmpty {
                 Text(mgr.isLoading ? tr("Scanning...") : tr("No third-party startup items."))
-                    .font(.system(size: 12)).foregroundStyle(Pal.ink3)
+                    .jFont(12).foregroundStyle(Pal.ink3)
                     .frame(maxWidth: .infinity, alignment: .leading).jCard()
             } else {
                 VStack(spacing: 0) {
@@ -254,13 +254,13 @@ struct EnergyView: View {
         VStack(spacing: 10) {
             HStack {
                 Text(tr("Top energy consumers"))
-                    .font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+                    .jFont(13, weight: .medium).foregroundStyle(Pal.ink)
                 JInfoButton(text: tr("Ranked by macOS Power score (like Activity Monitor). Only regular apps can be quit; system processes are shown for reference."))
                 Spacer()
                 if mgr.isLoading { ProgressView().controlSize(.small) }
             }
             if mgr.processes.isEmpty {
-                Text(tr("Measuring...")).font(.system(size: 12)).foregroundStyle(Pal.ink3)
+                Text(tr("Measuring...")).jFont(12).foregroundStyle(Pal.ink3)
                     .frame(maxWidth: .infinity, alignment: .leading).jCard()
             } else {
                 VStack(spacing: 0) {
@@ -299,13 +299,13 @@ struct EnergyView: View {
                 LeanIcon("gearshape", size: 13).foregroundStyle(Pal.ink3).frame(width: 22, height: 22)
             }
             VStack(alignment: .leading, spacing: 1) {
-                Text(app?.localizedName ?? p.name).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink).lineLimit(1)
+                Text(app?.localizedName ?? p.name).jFont(13, weight: .medium).foregroundStyle(Pal.ink).lineLimit(1)
                 Text(String(format: "CPU %.0f%% · RAM %.0f MB · Power %.0f", p.cpu, p.memoryMB, p.power))
-                    .font(.system(size: 11)).foregroundStyle(Pal.ink3)
+                    .jFont(11).foregroundStyle(Pal.ink3)
             }
             Spacer(minLength: 6)
             if let app {
-                Button { quitTarget = app } label: { Text(tr("Quit")).font(.system(size: 12)) }
+                Button { quitTarget = app } label: { Text(tr("Quit")).jFont(12) }
                     .buttonStyle(JButtonStyle(kind: .ghost))
             }
         }

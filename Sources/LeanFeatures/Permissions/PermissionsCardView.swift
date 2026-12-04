@@ -34,18 +34,18 @@ public struct PermissionsCardView: View {
                     VStack(alignment: .leading, spacing: 1) {
                         HStack(spacing: 5) {
                             Text(tr("Permissions Hub"))
-                                .font(.system(size: FS.label, weight: .semibold))
+                                .jFont(FS.label, weight: .semibold)
                                 .foregroundStyle(.primary)
 
                             if !permissionsManager.allGranted {
                                 Text(tr("(\(permissionsManager.missingCount) missing)"))
-                                    .font(.system(size: FS.caption, weight: .semibold))
+                                    .jFont(FS.caption, weight: .semibold)
                                     .foregroundStyle(Tone.warn)
                             }
                         }
 
                         Text(permissionsManager.allGranted ? tr("All required system permissions granted") : tr("Click arrow for details & required reasons"))
-                            .font(.system(size: FS.caption))
+                            .jFont(FS.caption)
                             .foregroundStyle(.secondary)
                     }
 
@@ -57,11 +57,11 @@ public struct PermissionsCardView: View {
                     } label: {
                         HStack(spacing: 3) {
                             Image(systemName: "arrow.clockwise")
-                                .font(.system(size: FS.caption))
+                                .jFont(FS.caption)
                                 .rotationEffect(.degrees(permissionsManager.isProbing ? 360 : 0))
                                 .animation(permissionsManager.isProbing ? Animation.linear(duration: 0.8).repeatForever(autoreverses: false) : .default, value: permissionsManager.isProbing)
                             Text(permissionsManager.isProbing ? tr("Scanning...") : tr("Re-scan"))
-                                .font(.system(size: FS.caption))
+                                .jFont(FS.caption)
                         }
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2.5)
@@ -76,7 +76,7 @@ public struct PermissionsCardView: View {
                             .fill(permissionsManager.allGranted ? Tone.good : Tone.bad)
                             .frame(width: 6, height: 6)
                         Text(permissionsManager.allGranted ? tr("All granted") : tr("Missing"))
-                            .font(.system(size: FS.caption, weight: .semibold))
+                            .jFont(FS.caption, weight: .semibold)
                             .lineLimit(1)
                             .fixedSize()
                     }
@@ -84,7 +84,7 @@ public struct PermissionsCardView: View {
 
                     // Chevron Down / Up
                     Image(systemName: permissionsManager.isExpanded ? "chevron.up" : "chevron.down")
-                        .font(.system(size: FS.caption, weight: .semibold))
+                        .jFont(FS.caption, weight: .semibold)
                         .foregroundStyle(.secondary)
                         .padding(.leading, 2)
                 }
@@ -106,10 +106,10 @@ public struct PermissionsCardView: View {
                                 .foregroundStyle(Tone.warn)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(tr("Unauthenticated or skipped permissions detected!"))
-                                    .font(.system(size: FS.caption, weight: .bold))
+                                    .jFont(FS.caption, weight: .bold)
                                     .foregroundStyle(Tone.warn)
                                 Text(tr("If you clicked 'Cancel' / 'Skip' on Touch ID or haven't enabled in System Settings, features (charge limit, AltTab) will not work. Please click grant buttons below."))
-                                    .font(.system(size: FS.caption))
+                                    .jFont(FS.caption)
                                     .foregroundStyle(.secondary)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
@@ -211,19 +211,19 @@ public struct PermissionsCardView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.system(size: FS.label, weight: .semibold))
+                    .jFont(FS.label, weight: .semibold)
                     .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
 
                 Text(tag)
-                    .font(.system(size: FS.caption, weight: .semibold))
+                    .jFont(FS.caption, weight: .semibold)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 1.5)
                     .background(Capsule().fill(tagColor.opacity(0.12)))
                     .foregroundStyle(tagColor)
 
                 Text(reason)
-                    .font(.system(size: FS.caption))
+                    .jFont(FS.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -235,7 +235,7 @@ public struct PermissionsCardView: View {
                     HStack(spacing: 5) {
                         Circle().fill(Tone.good).frame(width: 6, height: 6)
                         Text(tr("Verified"))
-                            .font(.system(size: FS.caption, weight: .semibold))
+                            .jFont(FS.caption, weight: .semibold)
                             .lineLimit(1)
                     }
                     .foregroundStyle(Tone.good)
@@ -244,7 +244,7 @@ public struct PermissionsCardView: View {
                         HStack(spacing: 4) {
                             Circle().fill(Tone.warn).frame(width: 5, height: 5)
                             Text(tr("Missing / Skipped"))
-                                .font(.system(size: 9, weight: .semibold))
+                                .jFont(9, weight: .semibold)
                                 .foregroundStyle(Tone.warn)
                                 .lineLimit(1)
                         }
@@ -254,10 +254,10 @@ public struct PermissionsCardView: View {
                         } label: {
                             HStack(spacing: 3) {
                                 Text(actionTitle)
-                                    .font(.system(size: FS.caption, weight: .semibold))
+                                    .jFont(FS.caption, weight: .semibold)
                                     .lineLimit(1)
                                 Image(systemName: "arrow.up.forward.app")
-                                    .font(.system(size: FS.caption))
+                                    .jFont(FS.caption)
                             }
                             .padding(.horizontal, 7)
                             .padding(.vertical, 3.5)

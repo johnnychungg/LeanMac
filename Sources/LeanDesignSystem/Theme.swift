@@ -3,7 +3,8 @@ import SwiftUI
 import AppKit
 
 /// Shared design tokens for the whole UI. Few steps on purpose, to keep the interface compact and consistent.
-/// Convention: no font size below `FS.caption` (10pt); bold only for large numbers (>= `FS.value`).
+/// Convention: popover and settings text uses `jFont` (see `JType` in Typography.swift), which snaps these sizes onto
+/// one scale with an 11pt floor and follows the user's text size. Overlay windows still read `FS` directly.
 
 /// Font sizes (pt).
 package enum FS {

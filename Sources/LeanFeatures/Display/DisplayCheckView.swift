@@ -33,12 +33,12 @@ struct DisplayCheckCard: View {
                 HStack(spacing: 10) {
                     JIcon(name: "checkmark.seal")
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(tr("Display tuning")).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
-                        Text(summary).font(.system(size: 12))
+                        Text(tr("Display tuning")).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
+                        Text(summary).jFont(12)
                             .foregroundStyle(modes.checkRan && modes.recommendedChanges.isEmpty ? Pal.ok : Pal.ink3)
                     }
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .medium)).foregroundStyle(Pal.ink3)
+                    Image(systemName: "chevron.down").jFont(11, weight: .medium).foregroundStyle(Pal.ink3)
                         .rotationEffect(.degrees(expanded || modes.pendingRevert != nil ? 180 : 0))
                 }
                 .contentShape(Rectangle())
@@ -55,9 +55,9 @@ struct DisplayCheckCard: View {
     @ViewBuilder private var content: some View {
         if let pending = modes.pendingRevert {
             VStack(alignment: .leading, spacing: 8) {
-                Text(tr("Keep these display settings?")).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+                Text(tr("Keep these display settings?")).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
                 Text(tr("Going back automatically in \(pending.secondsLeft) s if you do nothing."))
-                    .font(.system(size: 12)).foregroundStyle(Pal.warn)
+                    .jFont(12).foregroundStyle(Pal.warn)
                 HStack(spacing: 8) {
                     JChip(text: tr("Keep"), selected: true) { modes.keepChanges() }
                     JChip(text: tr("Go back now"), selected: false) { modes.revertNow() }
@@ -68,11 +68,11 @@ struct DisplayCheckCard: View {
                 VStack(spacing: 6) { ForEach(modes.verdicts) { verdict in row(verdict) } }
                 if showDetails {
                     Text(tr("Colors and brightness are not changed: matching them needs a hardware calibrator."))
-                        .font(.system(size: 11)).foregroundStyle(Pal.ink3).fixedSize(horizontal: false, vertical: true)
+                        .jFont(11).foregroundStyle(Pal.ink3).fixedSize(horizontal: false, vertical: true)
                 }
             }
             if let error = modes.batchError {
-                Text(error).font(.system(size: 12)).foregroundStyle(Pal.warn).fixedSize(horizontal: false, vertical: true)
+                Text(error).jFont(12).foregroundStyle(Pal.warn).fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 8) {
                 JChip(text: modes.checkRan ? tr("Analyze again") : tr("Analyze displays"), selected: !modes.checkRan) {
@@ -103,26 +103,26 @@ struct DisplayCheckCard: View {
         let st = status(v)
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
-                Text(v.name).font(.system(size: 12, weight: .medium)).foregroundStyle(Pal.ink).lineLimit(1)
+                Text(v.name).jFont(12, weight: .medium).foregroundStyle(Pal.ink).lineLimit(1)
                 Spacer(minLength: 4)
-                Text(st.text).font(.system(size: 11)).foregroundStyle(st.color).lineLimit(1)
+                Text(st.text).jFont(11).foregroundStyle(st.color).lineLimit(1)
                 Text(v.skipped ? "–" : density(v.currentPtPerInch) + (v.recommended != nil && v.resultPtPerInch != nil
                         ? " → " + density(v.resultPtPerInch) : ""))
-                    .font(.system(size: 12)).monospacedDigit().foregroundStyle(Pal.ink2).lineLimit(1)
+                    .jFont(12).monospacedDigit().foregroundStyle(Pal.ink2).lineLimit(1)
             }
             if showDetails {
                 if v.skipped {
                     Text(tr("Mirrored displays share one mode, or macOS does not report the size."))
-                        .font(.system(size: 11)).foregroundStyle(Pal.ink3).fixedSize(horizontal: false, vertical: true)
+                        .jFont(11).foregroundStyle(Pal.ink3).fixedSize(horizontal: false, vertical: true)
                 } else if v.isPanelLimited {
                     Text(tr("Already the closest this panel can get: it has too few pixels for a larger match."))
-                        .font(.system(size: 11)).foregroundStyle(Pal.ink3).fixedSize(horizontal: false, vertical: true)
+                        .jFont(11).foregroundStyle(Pal.ink3).fixedSize(horizontal: false, vertical: true)
                 } else if v.isReference {
-                    Text(tr("Reference: other displays are matched to this size.")).font(.system(size: 11)).foregroundStyle(Pal.ink3)
+                    Text(tr("Reference: other displays are matched to this size.")).jFont(11).foregroundStyle(Pal.ink3)
                 }
                 if v.isCurrentScaled, let sharpest = v.sharpest {
                     Text(tr("This mode is resized by macOS, so text is slightly softer. Sharpest option: \(modeText(sharpest)), but the UI changes size."))
-                        .font(.system(size: 11)).foregroundStyle(Pal.ink3).fixedSize(horizontal: false, vertical: true)
+                        .jFont(11).foregroundStyle(Pal.ink3).fixedSize(horizontal: false, vertical: true)
                 }
             }
         }

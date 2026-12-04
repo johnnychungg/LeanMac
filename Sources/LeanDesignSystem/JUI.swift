@@ -107,10 +107,10 @@ package struct JToggleRow: View {
         HStack(spacing: 10) {
             JIcon(name: icon)
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+                Text(title).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 if let subtitle {
-                    Text(subtitle).font(.system(size: 12)).foregroundStyle(Pal.ink3)
+                    Text(subtitle).jFont(12).foregroundStyle(Pal.ink3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -137,7 +137,7 @@ package struct JInfoButton: View {
         .buttonStyle(.plain)
         .help(text)
         .popover(isPresented: $shown, arrowEdge: .bottom) {
-            Text(text).font(.system(size: 12)).foregroundStyle(Pal.ink)
+            Text(text).jFont(12).foregroundStyle(Pal.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(width: 240, alignment: .leading).padding(12)
         }
@@ -159,7 +159,7 @@ package struct JSegmented: View {
             ForEach(items.indices, id: \.self) { i in
                 Button { selection = i } label: {
                     Text(items[i])
-                        .font(.system(size: 12, weight: selection == i ? .medium : .regular))
+                        .jFont(12, weight: selection == i ? .medium : .regular)
                         .foregroundStyle(selection == i ? Pal.ink : Pal.ink2)
                         .lineLimit(1).minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity)
@@ -198,7 +198,7 @@ package struct JChip: View {
     package var body: some View {
         let label = HStack(spacing: 4) {
             if let icon { LeanIcon(icon, size: 11) }
-            Text(text).font(.system(size: 12)).lineLimit(1)
+            Text(text).jFont(12).lineLimit(1)
         }
         .foregroundStyle(selected ? Pal.accent : Pal.ink2)
         .padding(.horizontal, 9).padding(.vertical, 4)
@@ -234,7 +234,7 @@ package struct JStatusChip: View {
         }()
         HStack(spacing: 4) {
             if let icon { LeanIcon(icon, size: 11) }
-            Text(text).font(.system(size: 12)).lineLimit(1)
+            Text(text).jFont(12).lineLimit(1)
         }
         .foregroundStyle(fg)
         .padding(.horizontal, 8).padding(.vertical, 3)
@@ -249,7 +249,7 @@ struct KeyCap: View {
     init(_ text: String) { self.text = text }
     var body: some View {
         Text(text)
-            .font(.system(size: 12))
+            .jFont(12)
             .foregroundStyle(Pal.ink2)
             .frame(minWidth: 22, minHeight: 22)
             .padding(.horizontal, 4)
@@ -294,7 +294,7 @@ package struct JCheck: View {
                     .stroke(state == .off ? Pal.lineStrong : Pal.accent, lineWidth: 1.5)
                 if state != .off {
                     Image(systemName: state == .on ? "checkmark" : "minus")
-                        .font(.system(size: 10, weight: .bold))
+                        .jFont(10, weight: .bold)
                         .foregroundStyle(Color.white)
                 }
             }
@@ -322,7 +322,7 @@ package struct JButtonStyle: ButtonStyle {
 
     package func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 13, weight: .medium))
+            .jFont(13, weight: .medium)
             .foregroundStyle(foreground)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 9)
@@ -366,8 +366,8 @@ package struct JBanner: View {
         Button { action?() } label: {
             HStack(spacing: 8) {
                 LeanIcon(icon, size: 14)
-                Text(text).font(.system(size: 12)).frame(maxWidth: .infinity, alignment: .leading)
-                if let actionTitle { Text(actionTitle).font(.system(size: 12, weight: .medium)) }
+                Text(text).jFont(12).frame(maxWidth: .infinity, alignment: .leading)
+                if let actionTitle { Text(actionTitle).jFont(12, weight: .medium) }
                 if let chevron { LeanIcon(chevron, size: 11) }
             }
             .foregroundStyle(Pal.warn)
@@ -391,8 +391,8 @@ package struct JTile: View {
     }
     package var body: some View {
         VStack(spacing: 2) {
-            Text(label).font(.system(size: 11)).foregroundStyle(Pal.ink3).lineLimit(1).minimumScaleFactor(0.8)
-            Text(value).font(.system(size: 15, weight: .medium)).foregroundStyle(Pal.ink).lineLimit(1).minimumScaleFactor(0.7)
+            Text(label).jFont(11).foregroundStyle(Pal.ink3).lineLimit(1).minimumScaleFactor(0.8)
+            Text(value).jFont(15, weight: .medium).foregroundStyle(Pal.ink).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8).padding(.horizontal, 4)

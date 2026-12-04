@@ -10,9 +10,9 @@ struct ShortcutSettingsCard: View {
         HStack(spacing: 10) {
             LeanIcon("keyboard", size: 16).foregroundStyle(Color.accentColor)
             VStack(alignment: .leading, spacing: 3) {
-                Text(tr("Customize shortcuts")).font(.system(size: FS.body, weight: .semibold))
+                Text(tr("Customize shortcuts")).jFont(FS.body, weight: .semibold)
                 Text(tr("Change, add or disable key combinations"))
-                    .font(.system(size: FS.caption)).foregroundStyle(.secondary)
+                    .jFont(FS.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: 4)
             Button(tr("Customize…")) { ShortcutSettingsWindow.shared.show() }
@@ -33,7 +33,7 @@ final class ShortcutSettingsWindow: NSObject, NSWindowDelegate {
         window.contentMinSize = NSSize(width: 400, height: 400)
         window.isReleasedWhenClosed = false
         window.delegate = self
-        window.contentView = NSHostingView(rootView: ShortcutSettingsView(manager: .shared))
+        window.contentView = NSHostingView(rootView: ShortcutSettingsView(manager: .shared).jTextSizeRoot())
         self.window = window
         window.center()
         NSApp.activate(ignoringOtherApps: true)
@@ -51,27 +51,27 @@ struct ShortcutSettingsView: View {
     ]
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(tr("Your shortcuts")).font(.system(size: FS.value, weight: .semibold))
+            Text(tr("Your shortcuts")).jFont(FS.value, weight: .semibold)
             Text(tr("Click a combination to change it. Use + to add, × to remove. Shortcuts work when their feature is enabled."))
-                .font(.system(size: FS.body)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .jFont(FS.body).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     ForEach(groups, id: \.0) { group in
                         VStack(alignment: .leading, spacing: 12) {
-                            Text(group.0).font(.system(size: FS.title, weight: .semibold)).foregroundStyle(.secondary)
+                            Text(group.0).jFont(FS.title, weight: .semibold).foregroundStyle(.secondary)
                             ForEach(group.1) { action in row(action) }
                         }
                     }
                     Text(tr("Window switching: hold modifiers, add Shift to cycle backward, release modifiers to select. ⌘C, ⌘Z, Esc and editor navigation stay unchanged."))
-                        .font(.system(size: FS.caption)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .jFont(FS.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     Text(tr("LeanMac checks its own bindings and warns about common macOS shortcuts. Other apps may still use the same keys."))
-                        .font(.system(size: FS.caption)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .jFont(FS.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }.padding(.trailing, 4)
             }
-            if let message = manager.settingsMessage { Text(message).font(.system(size: FS.body)).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true) }
+            if let message = manager.settingsMessage { Text(message).jFont(FS.body).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true) }
             Divider()
             HStack {
-                Text(tr("Saved automatically")).font(.system(size: FS.caption)).foregroundStyle(.secondary)
+                Text(tr("Saved automatically")).jFont(FS.caption).foregroundStyle(.secondary)
                 Spacer()
                 Button(tr("Restore all defaults")) { manager.restoreAll(); manager.settingsMessage = nil }
                     .disabled(manager.configuration.bindings == ShortcutConfiguration().bindings)
@@ -81,7 +81,7 @@ struct ShortcutSettingsView: View {
     private func row(_ action: ShortcutAction) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(action.title).font(.system(size: FS.body, weight: .medium))
+                Text(action.title).jFont(FS.body, weight: .medium)
                 Spacer()
                 Button { ShortcutRecorder.shared.begin(action, index: nil, manager: manager) } label: { Image(systemName: "plus") }
                     .help(tr("Add shortcut")).accessibilityLabel(tr("Add shortcut for \(action.title)"))
@@ -94,13 +94,13 @@ struct ShortcutSettingsView: View {
             }
             let values = manager.configuration.bindings[action] ?? []
             if values.isEmpty {
-                Text(tr("Shortcut disabled")).font(.system(size: FS.caption)).foregroundStyle(.secondary)
+                Text(tr("Shortcut disabled")).jFont(FS.caption).foregroundStyle(.secondary)
             } else {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), alignment: .leading)], alignment: .leading, spacing: 6) {
                     ForEach(Array(values.enumerated()), id: \.offset) { index, binding in
                         HStack(spacing: 2) {
                             Button(binding.title) { ShortcutRecorder.shared.begin(action, index: index, manager: manager) }
-                                .font(.system(size: FS.body, weight: .medium, design: .monospaced))
+                                .jFont(FS.body, weight: .medium, design: .monospaced)
                                 .help(tr("Click to change shortcut"))
                                 .accessibilityLabel("\(action.title): \(binding.title)")
                             Button { manager.remove(action, index: index); manager.settingsMessage = nil } label: { Image(systemName: "xmark") }
@@ -178,13 +178,13 @@ struct ShortcutRecorderView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(tr("Press a new key combination"))
-                .font(.system(size: FS.subhead, weight: .semibold))
+                .jFont(FS.subhead, weight: .semibold)
             Text(recorder.candidate?.title ?? tr("Waiting for keys…"))
-                .font(.system(size: FS.display, weight: .medium, design: .monospaced))
+                .jFont(FS.display, weight: .medium, design: .monospaced)
                 .frame(maxWidth: .infinity, minHeight: 48)
                 .background(RoundedRectangle(cornerRadius: Rad.md).fill(Color.primary.opacity(0.06)))
             Text(recorder.error ?? recorder.warning ?? tr("Press a combination, then click Save. Esc cancels."))
-                .font(.system(size: FS.body))
+                .jFont(FS.body)
                 .foregroundStyle(recorder.error != nil || recorder.warning != nil ? Color.orange : Color.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 48, alignment: .topLeading)
