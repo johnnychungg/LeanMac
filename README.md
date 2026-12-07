@@ -54,6 +54,8 @@ It is written in Swift, free and open source, with no account, ads, subscription
 - **Resolution and refresh rate.** Pick HiDPI or native modes and any refresh rate macOS supports. A change you do not confirm reverts after 15 seconds.
 - **Display tuning.** Analyze all connected displays and match their UI size and refresh rate in one step, with the same confirm-or-revert safety net.
 
+<p align="center"><img src="Docs/images/displays.png" alt="Hardware → Displays: brightness, resolution, refresh rate and Display tuning" width="240"></p>
+
 ### 📊 Monitor
 
 - **Live tiles.** CPU usage and temperature, RAM pressure (ⓘ explains how it is estimated) with RAM temperature or used / total memory, GPU, battery, SSD space, fan speed and network up/down.
@@ -87,6 +89,11 @@ Everything except emptying Trash goes to the Trash, so it can be recovered.
 - **Sized to your screen.** The popover is 400 points wide and grows with the screen height up to 720 points.
 - **Your settings, respected.** Light, Dark or automatic appearance; Small, Default or Large text; with **Reduce motion** on in System Settings, slides become quick fades.
 - **Languages.** English, Vietnamese, Japanese, Simplified Chinese, Korean and Spanish.
+
+<p align="center">
+<img src="Docs/images/overview.png" alt="Overview in Dark appearance" width="240">&nbsp;
+<img src="Docs/images/overview-light.png" alt="Overview in Light appearance" width="240">
+</p>
 
 ## Keyboard shortcuts
 
