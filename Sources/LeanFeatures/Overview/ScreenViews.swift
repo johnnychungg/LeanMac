@@ -23,7 +23,7 @@ struct DisplayCard: View {
                 HStack(spacing: 8) {
                     LeanIcon("sun.min", size: 12).foregroundStyle(Pal.ink3)
                     Slider(value: Binding(get: { monitor.brightness }, set: { displayManager.setBrightness($0, for: monitor) }), in: 0...1)
-                        .tint(Pal.accent)
+                        .tint(Tint.display.icon)
                         .controlSize(.small)
                     LeanIcon("sun.max", size: 13).foregroundStyle(Pal.ink3)
                 }
@@ -33,7 +33,7 @@ struct DisplayCard: View {
             }
         } label: {
             HStack(spacing: 10) {
-                LeanIcon(monitor.isBuiltIn ? "laptopcomputer" : "display", size: 20).foregroundStyle(Pal.accent).frame(width: 26)
+                JIcon(name: monitor.isBuiltIn ? "laptopcomputer" : "display", tint: .display)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(monitor.name).jFont(13, weight: .medium).foregroundStyle(Pal.ink).lineLimit(1)
                     Text("\(monitor.resolution) · " + (monitor.isBuiltIn ? tr("Built-in") : tr("External")))
@@ -44,7 +44,7 @@ struct DisplayCard: View {
                     .jFont(13, weight: .medium).foregroundStyle(Pal.ink)
             }
         }
-        .jCard()
+        .bentoTile(.display)
     }
 }
 
@@ -134,7 +134,7 @@ struct PermissionsStrip: View {
                 .padding(.horizontal, 12).padding(.vertical, 4)
                 .padding(.bottom, 4)
                 .frame(maxWidth: .infinity)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
+                .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
                 .padding(.top, 8)
             }
         }
@@ -163,7 +163,7 @@ struct ShortcutMapView: View {
             }
             .padding(.horizontal, 12).padding(.vertical, 2)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
+            .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
         }
 
         if let message = manager.settingsMessage {

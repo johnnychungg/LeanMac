@@ -54,7 +54,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
         // Initialize Popover
         let pop = NSPopover()
-        pop.contentSize = NSSize(width: 380, height: 570)
+        pop.contentSize = NSSize(width: PopoverSize.width, height: PopoverSize.preferredHeight)
         pop.behavior = .transient
         pop.delegate = self
         // Hide the little arrow that points at the menu bar icon. It is a private NSPopover property, so ask first:
@@ -147,9 +147,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             DisplayManager.shared.refreshDisplays()
             // Build the UI on open and tear it down on close: no view tree/SwiftUI cache is kept while the popover is hidden
             cleanerReleaseWork?.cancel()
+            let height = PopoverSize.height(for: button.window?.screen)
+            popover.contentSize = NSSize(width: PopoverSize.width, height: height)
             popover.contentViewController = NSHostingController(
-                rootView: MainView(displayManager: DisplayManager.shared)
-                    .background(Color(nsColor: .windowBackgroundColor))
+                rootView: MainView(displayManager: DisplayManager.shared, height: height)
             )
             AppearanceManager.shared.apply()
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)

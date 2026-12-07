@@ -8,7 +8,7 @@ func groupCard<Content: View>(@ViewBuilder _ content: () -> Content) -> some Vie
     VStack(spacing: 0) { content() }
         .padding(.horizontal, 12).padding(.vertical, 2)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
+        .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
 }
 
 // MARK: - Overview
@@ -31,33 +31,39 @@ struct OverviewTabView: View {
     private func pct(_ v: Double) -> String { "\(Int(v.rounded())) %" }
     private func temp(_ v: Double) -> String { v > 0 ? String(format: "%.0f °C", v) : "–" }
 
-    /// Clickable card: content + a small arrow in the corner.
-    private func linkCard<C: View>(_ action: @escaping () -> Void, @ViewBuilder _ content: () -> C) -> some View {
-        Button(action: action) {
-            HStack(alignment: .center, spacing: 8) {
-                content()
-                Image(systemName: "chevron.right").jFont(11, weight: .medium).foregroundStyle(Pal.ink3)
-            }
-            .contentShape(Rectangle())
-            .jCard()
-        }
-        .buttonStyle(.plain)
+    /// A whole tile that opens another screen.
+    private func tileButton<C: View>(_ action: @escaping () -> Void, @ViewBuilder _ content: () -> C) -> some View {
+        Button(action: action) { content().contentShape(Rectangle()) }
+            .buttonStyle(BentoPressStyle())
     }
 
-    private func metric(_ title: String, _ value: String, _ level: MonLevel?, status: String?,
-                        titleHelp: String? = nil) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 4) {
-                Text(title).foregroundStyle(Pal.ink2)
-                if let titleHelp {
-                    JInfoButton(text: titleHelp).accessibilityLabel(tr("Memory pressure"))
+    private var batteryStatus: String {
+        if batteryManager.calibrationState != .idle { return batteryManager.calibrationMessage }
+        var parts = [batteryManager.isPowerCableConnected ? tr("Plugged in") : tr("On battery")]
+        if batteryManager.isProtectionEnabled && !batteryManager.followsSystemChargeLimit {
+            parts.append(tr("Limit \(batteryManager.chargeLimit) %"))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private func levelDot(_ level: MonLevel?) -> some View {
+        Circle().fill(level?.color ?? Color.clear).frame(width: 7, height: 7)
+    }
+
+    private func metricTile(_ title: String, icon: String, tint: Tint, value: String,
+                            level: MonLevel?, status: String?) -> some View {
+        tileButton({ go(1, sub: 2) }) {
+            VStack(alignment: .leading, spacing: 4) {
+                JTileLabel(title, icon: icon)
+                Spacer(minLength: 0)
+                JValue(reading: value, size: 28)
+                HStack(spacing: 5) {
+                    levelDot(level)
+                    JSubtext(status ?? " ")
                 }
             }
-            Text(value).jFont(13, weight: .semibold).monospacedDigit()
-            if let status { Text(status).foregroundStyle(level?.color ?? Pal.ink2) }
+            .bentoTile(tint)
         }
-        .jFont(11).foregroundStyle(value == "–" ? Pal.ink3 : (level?.color ?? Pal.ink2))
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     var body: some View {
@@ -70,87 +76,107 @@ struct OverviewTabView: View {
                 JBanner(icon: "calendar.badge.exclamationmark", text: tr("Battery calibration is due"), chevron: "chevron.right") { go(1, sub: 0) }
             }
 
-            if batteryManager.hasBattery {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        LeanIconLabel(tr("Battery"), icon: "battery.75percent")
-                        Spacer()
-                        Text(batteryManager.isPowerCableConnected ? tr("Plugged in") : tr("On battery"))
-                    }.jFont(11)
-                    HStack(alignment: .firstTextBaseline) {
-                        HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            Text("\(batteryManager.currentLevel)").jFont(36, weight: .semibold)
-                            Text("%").jFont(15, weight: .semibold)
-                        }.monospacedDigit()
-                        Spacer()
-                        if batteryManager.isPluggedIn || batteryManager.isAdjustingChargeLimit || batteryManager.calibrationState != .idle {
-                            Text(batteryManager.calibrationState == .idle ? batteryManager.statusMessage : batteryManager.calibrationMessage)
-                                .jFont(11).multilineTextAlignment(.trailing)
+            let cpuLevel = monitor.cpuSampleAvailable ? MonLevel.percent(monitor.cpuUsagePercent) : nil
+            let cpuValue = monitor.cpuSampleAvailable ? "\(Int(monitor.cpuUsagePercent.rounded()))" : "–"
+            let ramLabel = monitor.memoryPressurePercentLabel ?? "–"
+            let cpu = metricTile("CPU", icon: "cpu", tint: .cpu, value: cpuValue == "–" ? "–" : cpuValue + " %",
+                                 level: cpuLevel, status: cpuLevel?.usageLabel)
+            let ram = metricTile("RAM", icon: "memorychip", tint: .memory, value: ramLabel,
+                                 level: MonLevel.pressure(monitor.memoryPressure), status: monitor.memoryPressure?.displayLabel)
+
+            HStack(alignment: .top, spacing: Bento.gap) {
+                if batteryManager.hasBattery {
+                    tileButton({ go(1, sub: 0) }) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            JTileLabel(tr("Battery"), icon: batteryManager.isCharging ? "battery.100.bolt" : "battery.75percent")
+                            Spacer(minLength: 0)
+                            JValue("\(batteryManager.currentLevel)", unit: "%", size: 54)
+                            JBar(Double(batteryManager.currentLevel) / 100)
+                            JSubtext(batteryStatus)
                         }
+                        .bentoTile(.battery)
                     }
-                    ProgressView(value: Double(batteryManager.currentLevel), total: 100).tint(Pal.accent)
-                    HStack {
-                        if !batteryManager.followsSystemChargeLimit {
-                            Button(batteryManager.isTopUpActive ? tr("Cancel top-up") : tr("Charge to 100 %")) {
-                                batteryManager.isTopUpActive.toggle()
-                            }.buttonStyle(.borderedProminent).tint(Pal.accent)
-                                .disabled(!batteryManager.isHelperInstalled || !batteryManager.isProtectionEnabled || batteryManager.calibrationState != .idle)
-                        }
-                        Spacer()
-                        Button(tr("Battery details")) { go(1, sub: 0) }
-                    }.controlSize(.small)
+                    VStack(spacing: Bento.gap) { cpu; ram }
+                } else {
+                    cpu
+                    ram
                 }
-                .foregroundStyle(Pal.ink).padding(12)
-                .background(LinearGradient(colors: [Pal.heroStart, Pal.heroEnd], startPoint: .topLeading, endPoint: .bottomTrailing),
-                            in: RoundedRectangle(cornerRadius: 12))
+            }
+            .frame(height: batteryManager.hasBattery ? 236 : 130)
+
+            let t = thermalManager.displayTemp
+            let tLevel = t > 0 ? MonLevel.temp(t) : nil
+            tileButton({ go(1, sub: 2) }) {
+                HStack(alignment: .center, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        JTileLabel(tr("Temperature"), icon: "thermometer.medium")
+                        JValue(t > 0 ? String(format: "%.0f", t) : "–", unit: t > 0 ? "°C" : "", size: 28)
+                    }
+                    Spacer(minLength: 0)
+                    VStack(alignment: .trailing, spacing: 6) {
+                        HStack(spacing: 5) { levelDot(tLevel); JSubtext(tLevel?.temperatureLabel ?? "–") }
+                        JBar(t > 0 ? min(t / 100, 1) : 0).frame(width: 120)
+                    }
+                }
+                .bentoTile(.heat)
             }
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text(tr("Quick actions")).jFont(13, weight: .semibold)
-                HStack {
-                    LeanIconLabel(tr("Keep awake"), icon: "cup.and.saucer")
-                    Spacer()
-                    if caffeine.isActive { Text(caffeine.remainingFormatted).jFont(11) }
-                    Button(caffeine.isActive ? tr("Stop") : tr("Start 30 min")) {
-                        if caffeine.isActive { caffeine.disable() } else { caffeine.enable(duration: .min30) }
-                    }
+            HStack(spacing: Bento.gap) {
+                Button {
+                    if caffeine.isActive { caffeine.disable() } else { caffeine.enable(duration: .min30) }
+                } label: {
+                    actionTile(icon: "cup.and.saucer", tint: .cleaner, title: tr("Keep awake"),
+                               detail: caffeine.isActive ? tr("\(caffeine.remainingFormatted) left") : tr("Start 30 min"),
+                               active: caffeine.isActive)
                 }
-                JDivider()
-                HStack {
-                    LeanIconLabel(tr("Annotated screenshots"), icon: "camera.viewfinder")
-                    Spacer()
-                    Button(tr("Capture now")) { shots.startCapture() }.disabled(!shots.isScreenshotEnabled)
+                .buttonStyle(BentoPressStyle())
+                Button { shots.startCapture() } label: {
+                    actionTile(icon: "camera.viewfinder", tint: .display, title: tr("Annotated screenshots"),
+                               detail: tr("Capture now"), active: false)
                 }
-            }.controlSize(.small).jCard()
-
-            VStack(alignment: .leading, spacing: 6) {
-                Button { go(1, sub: 2) } label: {
-                    HStack {
-                        Text(tr("Monitor")).jFont(13, weight: .semibold)
-                        Spacer()
-                        Image(systemName: "chevron.right").jFont(11, weight: .medium).foregroundStyle(Pal.ink3)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                HStack(alignment: .top) {
-                    let cpuLevel = monitor.cpuSampleAvailable ? MonLevel.percent(monitor.cpuUsagePercent) : nil
-                    let temperatureLevel = thermalManager.displayTemp > 0 ? MonLevel.temp(thermalManager.displayTemp) : nil
-                    metric("CPU", monitor.cpuSampleAvailable ? pct(monitor.cpuUsagePercent) : "–", cpuLevel, status: cpuLevel?.usageLabel)
-                    metric("RAM", monitor.memoryPressurePercentLabel ?? "–", MonLevel.pressure(monitor.memoryPressure),
-                           status: monitor.memoryPressure?.displayLabel, titleHelp: MemoryPressure.percentageHelp)
-                    metric(tr("Temperature"), temp(thermalManager.displayTemp), temperatureLevel, status: temperatureLevel?.temperatureLabel)
-                }
-            }.jCard().onAppear { monitor.beginPreview() }.onDisappear { monitor.endPreview() }
+                .buttonStyle(BentoPressStyle())
+                .disabled(!shots.isScreenshotEnabled)
+            }
+            .fixedSize(horizontal: false, vertical: true)
 
             if !displayManager.monitors.isEmpty {
-                linkCard({ go(1, sub: 1) }) {
-                    LeanIconLabel(tr("Displays"), icon: "display")
-                    Spacer()
-                    Text("\(displayManager.monitors.count)").monospacedDigit()
+                tileButton({ go(1, sub: 1) }) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            JTileLabel(tr("Displays"), icon: "display")
+                            Spacer()
+                            Text("\(displayManager.monitors.count)").jNumber(15)
+                        }
+                        FlowLayout(spacing: 6) {
+                            ForEach(displayManager.monitors) { monitor in
+                                Text("\(monitor.name) · \(Int((monitor.brightness * 100).rounded())) %")
+                                    .jFont(12).lineLimit(1)
+                                    .padding(.horizontal, 10).frame(minHeight: 26)
+                                    .background(Capsule().fill(Tint.display.foreground.opacity(0.14)))
+                            }
+                        }
+                    }
+                    .bentoTile(.display)
                 }
             }
         }
+        .onAppear { monitor.beginPreview() }
+        .onDisappear { monitor.endPreview() }
+    }
+
+    private func actionTile(icon: String, tint: Tint, title: String, detail: String, active: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            LeanIcon(icon, size: 22).foregroundStyle(tint.icon)
+            Text(title).jFont(13, weight: .semibold).foregroundStyle(Pal.ink).lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(detail).jFont(12).foregroundStyle(Pal.ink3).monospacedDigit()
+        }
+        .padding(Bento.padding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
+        .overlay(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous)
+            .stroke(tint.icon, lineWidth: active ? 2 : 0))
+        .contentShape(Rectangle())
     }
 }
 
@@ -189,8 +215,8 @@ struct ToolsTabView: View {
             VStack(alignment: .leading, spacing: 10) {
                 JToggleRow(icon: "cup.and.saucer", title: tr("Keep awake"),
                            subtitle: caffeine.isActive && !caffeine.remainingFormatted.isEmpty ? tr("\(caffeine.remainingFormatted) left") : nil,
-                           isOn: Binding(get: { caffeine.isActive }, set: { _ in caffeine.toggle() }))
-                HStack(spacing: 6) {
+                           isOn: Binding(get: { caffeine.isActive }, set: { _ in caffeine.toggle() }), tint: .cleaner)
+                FlowLayout(spacing: 6) {
                     ForEach(CaffeinateDuration.allCases) { d in
                         JChip(text: d.title, selected: caffeine.selectedDuration == d) { caffeine.setDuration(d) }
                     }
@@ -198,56 +224,74 @@ struct ToolsTabView: View {
             }
             .jCard()
 
-            EffectsCard()
-
-            groupCard {
-                JToggleRow(icon: "rectangle.split.2x1", title: tr("Window snapping"),
-                           isOn: Binding(get: { snap.isSnapEnabled }, set: { snap.isSnapEnabled = $0 }),
-                           trailing: AnyView(KeyCaps(keys: ["⌃", "⌥", "←"])))
-                    .padding(.vertical, 8)
-                JDivider()
-                JToggleRow(icon: "macwindow.on.rectangle", title: tr("Window switcher"),
-                           isOn: Binding(get: { windows.isAltTabEnabled }, set: { windows.isAltTabEnabled = $0 }),
-                           trailing: AnyView(KeyCaps(keys: [shortcuts.primaryTitle(.switchWindows)])))
-                    .padding(.vertical, 8)
-                if windows.isAltTabEnabled {
-                    JDivider()
-                    JToggleRow(icon: "display", title: tr("Only windows on current display"),
-                               isOn: Binding(get: { windows.showOnlyCurrentScreenWindows }, set: { windows.showOnlyCurrentScreenWindows = $0 }))
-                        .padding(.vertical, 8)
-                        .padding(.leading, 22)
-                    if !windows.hasScreenRecording {
-                        JDivider()
-                        HStack {
-                            Text(tr("Screen recording needed for thumbnails"))
-                                .jFont(12).foregroundStyle(Pal.warn)
-                            Spacer()
-                            JChip(text: tr("Grant"), selected: true) { windows.requestScreenRecordingPermission() }
+            Grid(horizontalSpacing: Bento.gap, verticalSpacing: Bento.gap) {
+                GridRow {
+                    FeatureTile(icon: "rectangle.split.2x1", tint: .cpu, title: tr("Window snapping"), keys: ["⌃", "⌥", "←"],
+                                isOn: Binding(get: { snap.isSnapEnabled }, set: { snap.isSnapEnabled = $0 })) { EmptyView() }
+                    FeatureTile(icon: "macwindow.on.rectangle", tint: .memory, title: tr("Window switcher"),
+                                keys: [shortcuts.primaryTitle(.switchWindows)],
+                                isOn: Binding(get: { windows.isAltTabEnabled }, set: { windows.isAltTabEnabled = $0 })) {
+                        if windows.isAltTabEnabled {
+                            HStack(spacing: 6) {
+                                Text(tr("Only windows on current display")).jFont(12).foregroundStyle(Pal.ink3)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Spacer(minLength: 2)
+                                JSwitch(isOn: Binding(get: { windows.showOnlyCurrentScreenWindows },
+                                                      set: { windows.showOnlyCurrentScreenWindows = $0 }))
+                                    .scaleEffect(0.8)
+                                    .accessibilityLabel(tr("Only windows on current display"))
+                            }
+                            if !windows.hasScreenRecording {
+                                Text(tr("Screen recording needed for thumbnails")).jFont(12).foregroundStyle(Pal.warn)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                JChip(text: tr("Grant"), selected: true) { windows.requestScreenRecordingPermission() }
+                            }
                         }
-                        .padding(.vertical, 8)
                     }
+                }
+                GridRow {
+                    FeatureTile(icon: "camera.viewfinder", tint: .display, title: tr("Annotated screenshots"),
+                                keys: [shortcuts.primaryTitle(.screenshot)],
+                                isOn: Binding(get: { shots.isScreenshotEnabled }, set: { shots.isScreenshotEnabled = $0 })) {
+                        if shots.isScreenshotEnabled {
+                            JChip(text: tr("Capture now"), icon: "camera.viewfinder") { shots.startCapture() }
+                        }
+                    }
+                    FeatureTile(icon: "scissors", tint: .heat, title: tr("Finder cut and paste"), keys: ["⌘X", "⌘V"],
+                                isOn: Binding(get: { finder.isEnabled }, set: { finder.isEnabled = $0 })) { EmptyView() }
                 }
             }
 
-            groupCard {
-                JToggleRow(icon: "camera.viewfinder", title: tr("Annotated screenshots"),
-                           isOn: Binding(get: { shots.isScreenshotEnabled }, set: { shots.isScreenshotEnabled = $0 }),
-                           trailing: AnyView(KeyCaps(keys: [shortcuts.primaryTitle(.screenshot)])))
-                    .padding(.vertical, 8)
-                if shots.isScreenshotEnabled {
-                    Button { shots.startCapture() } label: {
-                        HStack(spacing: 6) { LeanIcon("camera.viewfinder", size: 16); Text(tr("Capture now")) }
-                    }
-                    .buttonStyle(JButtonStyle(kind: .ghost))
-                }
-                JDivider()
-                JToggleRow(icon: "scissors", title: tr("Finder cut and paste"),
-                           isOn: Binding(get: { finder.isEnabled }, set: { finder.isEnabled = $0 }),
-                           trailing: AnyView(KeyCaps(keys: ["⌘X", "⌘V"])))
-                    .padding(.vertical, 8)
-            }
+            EffectsCard()
         }
     }
+
+/// A feature you turn on or off, as a tile: icon and switch on top, name, shortcut, then any options.
+struct FeatureTile<Extra: View>: View {
+    let icon: String
+    let tint: Tint
+    let title: String
+    let keys: [String]
+    @Binding var isOn: Bool
+    @ViewBuilder var extra: () -> Extra
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top) {
+                JIcon(name: icon, tint: tint)
+                Spacer(minLength: 4)
+                JSwitch(isOn: $isOn).accessibilityLabel(title)
+            }
+            Text(title).jFont(13, weight: .semibold).foregroundStyle(Pal.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            if !keys.isEmpty { KeyCaps(keys: keys) }
+            extra()
+        }
+        .padding(Bento.padding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
+    }
+}
 
 // MARK: - Settings (secondary page opened from the gear)
 
@@ -264,6 +308,18 @@ struct SettingsView: View {
     private enum Detail { case updates, shortcuts, permissions, about, diagnostics }
     @State private var detail: Detail?
     @State private var confirmHelperRemoval = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var detailTitle: String {
+        switch detail {
+        case .updates: return tr("Updates")
+        case .shortcuts: return tr("Shortcuts")
+        case .permissions: return tr("Permissions")
+        case .diagnostics: return tr("Diagnostics")
+        case .about: return tr("About LeanMac")
+        case nil: return tr("Settings")
+        }
+    }
 
     init(permissionsManager: PermissionsManager, batteryManager: BatteryManager) {
         self.permissionsManager = permissionsManager
@@ -297,21 +353,27 @@ struct SettingsView: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            HStack(spacing: 6) {
-                Button { if detail != nil { detail = nil } else { ui.settingsOpen = false } } label: {
-                    HStack(spacing: 3) {
-                        Image(systemName: "chevron.left").jFont(12, weight: .semibold)
-                        Text(tr("Back")).jFont(13)
+            HStack(spacing: 10) {
+                Button {
+                    withAnimation(jMotion(reduceMotion)) {
+                        if detail != nil { detail = nil } else { ui.settingsOpen = false }
                     }
-                    .foregroundStyle(Pal.accent)
+                } label: {
+                    Image(systemName: "chevron.left").font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Pal.ink)
+                        .frame(width: 34, height: 34)
+                        .background(Circle().fill(Pal.card))
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(tr("Back"))
+                Text(detailTitle).font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(Pal.ink)
+                    .lineLimit(1)
                 Spacer()
-                Text(tr("Settings")).jFont(14, weight: .medium).foregroundStyle(Pal.ink)
-                Spacer()
-                Color.clear.frame(width: 56, height: 1)
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 16)
+            .padding(.top, 14)
+            .padding(.bottom, 2)
 
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 10) {
@@ -432,7 +494,7 @@ struct SettingsView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 14)
+                .padding(.horizontal, 16)
                 .padding(.bottom, 10)
             }
         }
