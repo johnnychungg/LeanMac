@@ -233,7 +233,7 @@ struct StartupItemsView: View {
                 }
                 .padding(.horizontal, 12).padding(.vertical, 2)
                 .frame(maxWidth: .infinity)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
+                .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
             }
             if mgr.appleCount > 0 {
                 JToggleRow(icon: "apple.logo", title: tr("Show Apple items (\(mgr.appleCount))"),
@@ -271,7 +271,7 @@ struct EnergyView: View {
                 }
                 .padding(.horizontal, 12).padding(.vertical, 2)
                 .frame(maxWidth: .infinity)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
+                .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
             }
         }
         .onAppear {

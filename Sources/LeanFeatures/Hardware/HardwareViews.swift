@@ -97,6 +97,16 @@ struct SMCPowerView: View {
             : tr("Unplugged")
     }
 
+    private func smallStat(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).jFont(12).foregroundStyle(Pal.ink3).lineLimit(1)
+            Text(value).jNumber(20)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Pal.card))
+    }
+
     var body: some View {
         if !batteryManager.followsSystemChargeLimit && !batteryManager.isHelperInstalled {
             let old = batteryManager.helperVersion > 0 && batteryManager.helperVersion != PrivilegedHelper.requiredVersion
@@ -109,29 +119,30 @@ struct SMCPowerView: View {
             )
         }
 
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(tr("Health")).jFont(11).foregroundStyle(Pal.ink2)
-                Text("\(batteryManager.healthPercent) %").jFont(30, weight: .semibold).monospacedDigit()
-            }
-            Spacer()
-            JTile(label: tr("Cycles"), value: "\(batteryManager.cycleCount)")
-            JTile(label: tr("Temp"), value: batteryManager.temperature > 0 ? String(format: "%.0f °C", batteryManager.temperature) : "–")
-        }.jCard()
-
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(statusTitle).jFont(13, weight: .semibold)
+                JTileLabel(statusTitle, icon: batteryManager.isCharging ? "battery.100.bolt" : "battery.75percent")
                 Spacer()
-                Text("\(batteryManager.currentLevel) %").monospacedDigit()
+                if batteryManager.adapterWatts > 0 {
+                    JSubtext(tr("Adapter") + " · \(batteryManager.adapterWatts) W")
+                }
             }
-            Text(statusDetail).jFont(11).foregroundStyle(Pal.ink2)
+            JValue("\(batteryManager.currentLevel)", unit: "%", size: 54)
+            JBar(Double(batteryManager.currentLevel) / 100)
             HStack {
-                if batteryManager.adapterWatts > 0 { Text(tr("Adapter") + " · \(batteryManager.adapterWatts) W") }
+                JSubtext(statusDetail)
                 Spacer()
-                LeanIconLabel(String(format: "%.1f W", abs(batteryManager.wattage)), icon: "waveform.path.ecg")
-            }.jFont(11)
-        }.jCard()
+                JSubtext(String(format: "%.1f W", abs(batteryManager.wattage)))
+            }
+        }
+        .bentoTile(.battery)
+
+        HStack(spacing: Bento.gap) {
+            smallStat(tr("Health"), "\(batteryManager.healthPercent) %")
+            smallStat(tr("Cycles"), "\(batteryManager.cycleCount)")
+            smallStat(tr("Temp"), batteryManager.temperature > 0 ? String(format: "%.0f °C", batteryManager.temperature) : "–")
+        }
+        .fixedSize(horizontal: false, vertical: true)
 
         ChargeLockCard(batteryManager: batteryManager)
 
@@ -145,9 +156,9 @@ struct SMCPowerView: View {
                        isOn: Binding(get: { batteryManager.isSmartAlertsEnabled }, set: { batteryManager.isSmartAlertsEnabled = $0 }))
                 .padding(.vertical, 8)
         }
-        .padding(.horizontal, 12).padding(.vertical, 2)
+        .padding(.horizontal, 14).padding(.vertical, 2)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
+        .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
 
         DisclosureGroup(tr("Battery history")) {
             if batteryManager.chargeHistory.isEmpty {
@@ -359,7 +370,7 @@ struct SleepGuardView: View {
         }
         .padding(.horizontal, 12).padding(.vertical, 2)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
+        .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
         }
 
         VStack(spacing: 0) {
@@ -378,7 +389,7 @@ struct SleepGuardView: View {
         }
         .padding(.horizontal, 12).padding(.vertical, 2)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
+        .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
 
         if batteryManager.isSleepGuardEnabled && batteryManager.sleepGuardTurnOffBluetooth && !permissions.hasBluetooth {
             JBanner(icon: "exclamationmark.triangle", text: tr("Bluetooth permission missing"),
@@ -413,7 +424,7 @@ struct CalibrationView: View {
         }
         .padding(.horizontal, 12).padding(.vertical, 2)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
+        .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
 
         if let error = batteryManager.calibrationError {
             Text(error).jFont(11).foregroundStyle(Pal.warn)
@@ -546,7 +557,7 @@ enum MonLevel {
     }
 }
 
-private struct FanRow: View {
+private struct FanTile: View {
     let fans: [FanInfo]?
     let isLoaded: Bool
 
@@ -560,62 +571,42 @@ private struct FanRow: View {
     private var speed: String {
         guard let fans, !fans.isEmpty else { return "–" }
         let speeds = fans.allSatisfy { $0.rpm == 0 } ? "0" : fans.map { String($0.rpm) }.joined(separator: " / ")
-        return speeds + " rpm"
+        return speeds + " rpm"
     }
 
     var body: some View {
-        MonRow(icon: "fan", title: tr("Fan"), value: speed, status: status)
+        MonTile(title: tr("Fan"), icon: "fan", tint: .heat, value: speed, level: nil, detail: [status])
             .help(fans?.map { tr("Fan \($0.index + 1): \($0.minRPM)–\($0.maxRPM) rpm") }.joined(separator: "\n") ?? "")
     }
 }
 
-/// A reading and its status, with an optional temperature or capacity column.
-private struct MonRow: View {
-    let icon: String
+/// One reading as a tinted tile: label, big value with its unit, then status lines.
+private struct MonTile: View {
     let title: String
+    let icon: String
+    let tint: Tint
     let value: String
-    var valueLevel: MonLevel?
-    var secondary: String?
-    var secondaryLevel: MonLevel?
-    var status: String?
-    var titleHelp: String?
-    var secondaryHelp: String?
+    let level: MonLevel?
+    let detail: [String?]
+    var help: String? = nil
 
     var body: some View {
-        HStack(spacing: 8) {
-            LeanIcon(icon, size: 16).foregroundStyle(Pal.accent).frame(width: 18)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 4) {
-                    Text(title).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
-                    if let titleHelp {
-                        JInfoButton(text: titleHelp).accessibilityLabel(tr("Memory pressure"))
-                    }
-                }
-                if let status {
-                    Text(status).jFont(11).foregroundStyle(valueLevel?.color ?? Pal.ink2)
-                        .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 4) {
+                JTileLabel(title, icon: icon)
+                if let help { JInfoButton(text: help).accessibilityLabel(tr("Memory pressure")) }
+                Spacer(minLength: 0)
+                if let level, value != "–" {
+                    Circle().fill(level.color).frame(width: 7, height: 7).accessibilityHidden(true)
                 }
             }
-            Spacer(minLength: 4)
-            Text(value).jFont(secondary == nil ? 12 : 15, weight: secondary == nil ? .regular : .semibold)
-                .monospacedDigit()
-                .foregroundStyle(value == "–" ? Pal.ink3 : (valueLevel?.color ?? Pal.ink))
-                .multilineTextAlignment(.trailing)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(width: secondary == nil ? nil : 59, alignment: .trailing)
-            if let secondary {
-                Text(secondary).jFont(12).monospacedDigit()
-                    .foregroundStyle(secondary == "–" ? Pal.ink3 : (secondaryLevel?.color ?? Pal.ink2))
-                    .lineLimit(1).minimumScaleFactor(0.85)
-                    .frame(width: 92, alignment: .trailing)
-                    .help(secondaryHelp ?? "")
+            JValue(reading: value, size: 26)
+            ForEach(Array(detail.compactMap { $0 }.enumerated()), id: \.offset) { _, line in
+                JSubtext(line).lineLimit(1)
             }
         }
-        .padding(.vertical, 3)
-        .frame(minHeight: 34)
-        .padding(.horizontal, 12)
-        .accessibilityElement(children: titleHelp == nil ? .combine : .contain)
+        .bentoTile(tint)
+        .accessibilityElement(children: help == nil ? .combine : .contain)
     }
 }
 
@@ -683,7 +674,7 @@ struct ThermalView: View {
         }
         .padding(.horizontal, 12).padding(.vertical, 9)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
+        .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
 
         let cpuLevel = monitor.cpuSampleAvailable ? MonLevel.percent(monitor.cpuUsagePercent) : nil
         let gpuLevel = monitor.gpuSampleAvailable ? MonLevel.percent(monitor.gpuUsagePercent) : nil
@@ -691,43 +682,39 @@ struct ThermalView: View {
         let memoryTemperature = thermalManager.memoryTemperature
         let memoryUsage = monitor.memoryStats?.summary
         let batteryLevel = battery.hasBattery ? MonLevel.charge(battery.currentLevel) : nil
-        VStack(spacing: 0) {
-            MonRow(icon: "cpu", title: "CPU", value: monitor.cpuSampleAvailable ? pct(monitor.cpuUsagePercent) : "–", valueLevel: cpuLevel,
-                   secondary: t(thermalManager.cpuAvgTemp), secondaryLevel: MonLevel.temp(thermalManager.cpuAvgTemp),
-                   status: cpuLevel?.usageLabel)
-            JDivider().padding(.leading, 38)
-            MonRow(icon: "memorychip", title: "RAM", value: monitor.memoryPressurePercentLabel ?? "–",
-                   valueLevel: memoryLevel, secondary: memoryTemperature.map(t) ?? memoryUsage ?? "–",
-                   secondaryLevel: memoryTemperature.map(MonLevel.temp) ?? memoryLevel, status: monitor.memoryPressure?.displayLabel,
-                   titleHelp: MemoryPressure.percentageHelp,
-                   secondaryHelp: memoryTemperature == nil && memoryUsage == nil ? tr("RAM temperature sensor unavailable.") : nil)
-            JDivider().padding(.leading, 38)
-            MonRow(icon: "leanmac.graphics", title: "GPU", value: monitor.gpuSampleAvailable ? pct(monitor.gpuUsagePercent) : "–",
-                   valueLevel: gpuLevel, secondary: t(thermalManager.gpuAvgTemp),
-                   secondaryLevel: MonLevel.temp(thermalManager.gpuAvgTemp), status: gpuLevel?.usageLabel)
-            JDivider().padding(.leading, 38)
-            MonRow(icon: battery.isCharging ? "battery.100.bolt" : "battery.100", title: tr("Battery"),
-                   value: battery.hasBattery ? "\(battery.currentLevel) %" : "–", valueLevel: batteryLevel,
-                   secondary: battery.hasBattery ? t(thermalManager.batteryTemp) : "–",
-                   secondaryLevel: MonLevel.temp(thermalManager.batteryTemp),
-                   status: batteryLevel.map(batteryStatus) ?? tr("No battery"))
+        let columns = [GridItem(.flexible(), spacing: Bento.gap), GridItem(.flexible(), spacing: Bento.gap)]
+        LazyVGrid(columns: columns, spacing: Bento.gap) {
+            MonTile(title: "CPU", icon: "cpu", tint: .cpu,
+                    value: monitor.cpuSampleAvailable ? pct(monitor.cpuUsagePercent) : "–", level: cpuLevel,
+                    detail: [cpuLevel?.usageLabel, thermalManager.cpuAvgTemp > 0 ? t(thermalManager.cpuAvgTemp) : nil])
+            MonTile(title: "RAM", icon: "memorychip", tint: .memory,
+                    value: monitor.memoryPressurePercentLabel ?? "–", level: memoryLevel,
+                    detail: [monitor.memoryPressure?.displayLabel, memoryTemperature.map(t) ?? memoryUsage],
+                    help: MemoryPressure.percentageHelp)
+            MonTile(title: "GPU", icon: "leanmac.graphics", tint: .cpu,
+                    value: monitor.gpuSampleAvailable ? pct(monitor.gpuUsagePercent) : "–", level: gpuLevel,
+                    detail: [gpuLevel?.usageLabel, thermalManager.gpuAvgTemp > 0 ? t(thermalManager.gpuAvgTemp) : nil])
+            MonTile(title: tr("Battery"), icon: battery.isCharging ? "battery.100.bolt" : "battery.100", tint: .battery,
+                    value: battery.hasBattery ? "\(battery.currentLevel) %" : "–", level: batteryLevel,
+                    detail: [batteryLevel.map(batteryStatus) ?? tr("No battery"),
+                             battery.hasBattery && thermalManager.batteryTemp > 0 ? t(thermalManager.batteryTemp) : nil])
             if let d = diskInfo {
-                JDivider().padding(.leading, 38)
                 let usedPercent = d.used / d.total * 100
                 let level = MonLevel.storage(usedPercent)
-                MonRow(icon: "internaldrive", title: "SSD", value: pct(usedPercent), valueLevel: level,
-                       secondary: String(format: "%.0f / %.0f GB", d.used / 1e9, d.total / 1e9),
-                       secondaryLevel: level, status: level.storageLabel)
+                MonTile(title: "SSD", icon: "internaldrive", tint: .display, value: pct(usedPercent), level: level,
+                        detail: [level.storageLabel, String(format: "%.0f / %.0f GB", d.used / 1e9, d.total / 1e9)])
             }
-            JDivider().padding(.leading, 38)
-            FanRow(fans: thermalManager.fans, isLoaded: thermalManager.fansRead)
-            JDivider().padding(.leading, 38)
-            MonRow(icon: "arrow.up.arrow.down", title: tr("Network"),
-                   value: "↓ \(NetRate.format(monitor.netDownBps))   ↑ \(NetRate.format(monitor.netUpBps))")
+            FanTile(fans: thermalManager.fans, isLoaded: thermalManager.fansRead)
         }
-        .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+        HStack(spacing: 14) {
+            JTileLabel(tr("Network"), icon: "arrow.up.arrow.down")
+            Spacer(minLength: 4)
+            Text("↓ \(NetRate.format(monitor.netDownBps))").jNumber(15)
+            Text("↑ \(NetRate.format(monitor.netUpBps))").jNumber(15)
+        }
+        .bentoTile(.display)
+        .fixedSize(horizontal: false, vertical: true)
 
         VStack(alignment: .leading, spacing: 0) {
             Text(tr("Menu bar items")).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
@@ -762,7 +749,7 @@ struct ThermalView: View {
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
             .frame(maxWidth: .infinity)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
+            .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
         }
 
         if !thermalManager.detailedSensors.isEmpty {

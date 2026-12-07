@@ -5,7 +5,7 @@ LeanMac is a menu bar app split into four SwiftPM libraries and one executable. 
 | Target | May import | Contains |
 |---|---|---|
 | `LeanDomain` | Foundation, CoreGraphics, Combine | Models, pure logic, **Ports** (protocols), localization, logging. No `Process`, AppKit or IOKit. |
-| `LeanDesignSystem` | SwiftUI, AppKit | `Theme` tokens and `J*` controls. |
+| `LeanDesignSystem` | SwiftUI, AppKit | `Pal` color tokens, the Bento kit (`Tint` domain colors, `bentoTile`, `JValue`, `JBar`), motion helpers and `J*` controls. |
 | `LeanPlatform` | Domain, IOKit, AppKit, Process | Adapters that implement the ports (IOKit battery reader, sudo helper gateway, shell runner, notifications...). |
 | `LeanFeatures` | Domain, DesignSystem | View models and views, one folder per feature. Platform/IOKit imports are allowed only for files listed in `Docs/architecture-allowlist.txt` (a debt list that may only shrink). |
 | `LeanMac` (App) | everything | Composition root: `AppContainer` installs the real adapters, `AppDelegate` owns the status item and popover. |
@@ -24,6 +24,10 @@ LeanMac (App) ──► LeanFeatures ──► LeanDesignSystem
 3. The only place that builds a `sudo` command line is `PrivilegedHelper.sudoCommand`. Helper arguments are typed (`HelperCommand`, `ChargeLimit`).
 4. Tabs are registered in `Features/Shell/FeatureRegistry.swift`.
 5. User-visible strings and log lines are English source text through `tr("…")`; translations live in `App/Bundle/Localization/<code>.lproj`.
+6. New views take colors, tile radii and spacing from `LeanDesignSystem` (`Pal`, `Tint`, `Bento`). Some older inner elements still use literal radii. Animations go through `jMotion(reduceMotion)` so the system Reduce motion setting turns slides into fades.
+
+## UI snapshots
+`Tests/LeanFeaturesTests/UISnapshotTests.swift` renders every popover screen in Light and Dark and at each text size. It is skipped unless `LEANMAC_SNAPSHOT_DIR` is set; `LEANMAC_SNAPSHOT_ONLY` limits it to screens whose name starts with a prefix, and `LEANMAC_SNAPSHOT_HEIGHT` sets the canvas height. Battery data comes from the `LeanTestSupport` fakes, so nothing touches the SMC.
 
 ## Known debt (tracked, not hidden)
 - Features still importing Platform/IOKit: see the allowlist.

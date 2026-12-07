@@ -432,10 +432,7 @@
 "Waiting for your confirmation" = "Đang chờ xác nhận";
 "%@ is blocking keyboard shortcuts (Secure Input). Quit it to restore them." = "%@ đang chặn phím tắt (Secure Input). Thoát nó để phím tắt hoạt động lại.";
 "About LeanMac" = "Giới thiệu LeanMac";
-"Battery details" = "Chi tiết pin";
-"Cancel top-up" = "Huỷ sạc đầy";
 "Charge locked at %@ %%" = "Giữ pin ở %@ %%";
-"Charge to 100 %%" = "Sạc lên 100 %%";
 "Cool" = "Mát";
 "Empty Trash" = "Dọn sạch Thùng rác";
 "Find a sensor" = "Tìm cảm biến";
@@ -444,10 +441,8 @@
 "No matching sensors" = "Không tìm thấy cảm biến";
 "Previous page" = "Trước";
 "Next page" = "Sau";
-"Quick actions" = "Thao tác nhanh";
 "Select the Trash separately to empty it." = "Chọn riêng Thùng rác để dọn sạch.";
 "Start 30 min" = "Bật 30 phút";
-"Stop" = "Dừng";
 "Temperature sensors" = "Cảm biến nhiệt độ";
 "View all sensors" = "Xem tất cả cảm biến";
 "Warm" = "Ấm";
@@ -514,7 +509,6 @@
 "Critical" = "Nghiêm trọng";
 "Memory proximity" = "Gần bộ nhớ";
 "Memory temperature" = "Nhiệt độ bộ nhớ";
-"RAM temperature sensor unavailable." = "Không đọc được cảm biến nhiệt độ RAM.";
 "Memory pressure" = "Áp lực bộ nhớ";
 "The Memory Pressure percentage is estimated as 100%% minus system-wide available memory. The color follows the macOS pressure status." = "Tỷ lệ Pressure được ước tính bằng 100%% trừ tỷ lệ bộ nhớ khả dụng của toàn hệ thống. Màu theo trạng thái áp lực bộ nhớ của macOS.";
 "Protected app containers are left in place." = "Các thư mục dữ liệu ứng dụng được macOS bảo vệ sẽ được giữ lại.";

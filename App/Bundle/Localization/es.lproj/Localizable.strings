@@ -429,10 +429,7 @@
 "Waiting for your confirmation" = "Esperando tu confirmación";
 "%@ is blocking keyboard shortcuts (Secure Input). Quit it to restore them." = "%@ está bloqueando los atajos de teclado (Secure Input). Ciérrala para restaurarlos.";
 "About LeanMac" = "Acerca de LeanMac";
-"Battery details" = "Detalles de la batería";
-"Cancel top-up" = "Cancelar carga completa";
 "Charge locked at %@ %%" = "Carga limitada al %@ %%";
-"Charge to 100 %%" = "Cargar al 100 %%";
 "Cool" = "Fresco";
 "Empty Trash" = "Vaciar la Papelera";
 "Find a sensor" = "Buscar un sensor";
@@ -441,10 +438,8 @@
 "No matching sensors" = "No se encontraron sensores";
 "Previous page" = "Anterior";
 "Next page" = "Siguiente";
-"Quick actions" = "Acciones rápidas";
 "Select the Trash separately to empty it." = "Selecciona solo la Papelera para vaciarla.";
 "Start 30 min" = "Iniciar 30 min";
-"Stop" = "Detener";
 "Temperature sensors" = "Sensores de temperatura";
 "View all sensors" = "Ver todos los sensores";
 "Warm" = "Templado";
@@ -511,7 +506,6 @@
 "Critical" = "Crítica";
 "Memory proximity" = "Proximidad de la memoria";
 "Memory temperature" = "Temperatura de la memoria";
-"RAM temperature sensor unavailable." = "Sensor de temperatura de RAM no disponible.";
 "Memory pressure" = "Presión de memoria";
 "The Memory Pressure percentage is estimated as 100%% minus system-wide available memory. The color follows the macOS pressure status." = "El porcentaje de presión de memoria se estima restando del 100%% la memoria disponible en todo el sistema. El color sigue el estado de presión de macOS.";
 "Protected app containers are left in place." = "Los contenedores protegidos de las apps se conservan.";

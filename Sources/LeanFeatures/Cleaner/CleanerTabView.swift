@@ -8,6 +8,8 @@ import LeanDomain
 
 public struct CleanerTabView: View {
     @ObservedObject var cleanerManager: SystemCleanerManager
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var forward = true
 
     public init(cleanerManager: SystemCleanerManager) {
         self.cleanerManager = cleanerManager
@@ -17,18 +19,23 @@ public struct CleanerTabView: View {
         VStack(spacing: 10) {
             JSegmented(
                 items: [tr("Junk"), tr("Uninstall"), tr("Large files")],
-                selection: Binding(get: { cleanerManager.selectedSection }, set: { cleanerManager.selectedSection = $0 })
+                selection: Binding(get: { cleanerManager.selectedSection },
+                                   set: { forward = $0 >= cleanerManager.selectedSection; cleanerManager.selectedSection = $0 })
             )
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 16)
 
-            Group {
-                switch cleanerManager.selectedSection {
-                case 1: AppUninstallView(manager: cleanerManager)
-                case 2: LargeFilesView(manager: cleanerManager)
-                default: JunkView(manager: cleanerManager)
+            ZStack {
+                Group {
+                    switch cleanerManager.selectedSection {
+                    case 1: AppUninstallView(manager: cleanerManager)
+                    case 2: LargeFilesView(manager: cleanerManager)
+                    default: JunkView(manager: cleanerManager)
+                    }
                 }
+                .id(cleanerManager.selectedSection)
+                .transition(.slideFade(forward: forward, reduceMotion: reduceMotion))
             }
-            .frame(maxHeight: .infinity)
+            .frame(maxHeight: .infinity, alignment: .top)
         }
         .padding(.top, 2)
         .onAppear { loadIfNeeded() }
@@ -54,13 +61,14 @@ private struct ListWithFooter<Content: View, Footer: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             ScrollView(.vertical, showsIndicators: false) {
-                LazyVStack(spacing: 8) { content() }
-                    .padding(.horizontal, 14)
+                LazyVStack(spacing: Bento.gap) { content() }
+                    .padding(.horizontal, 16)
                     .padding(.bottom, 10)
             }
             footer()
-                .padding(.horizontal, 14)
-                .padding(.bottom, 8)
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+                .padding(.bottom, 18) // clear of the fade above the tab bar
         }
     }
 }
@@ -90,11 +98,10 @@ private struct JunkView: View {
         ListWithFooter {
             // Overview
             HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(tr("Reclaimable")).jFont(12).foregroundStyle(Pal.ink3)
+                VStack(alignment: .leading, spacing: 4) {
+                    JTileLabel(tr("Reclaimable"), icon: "sparkles")
                     let size = SystemCleanerManager.formatBytes(manager.totalJunkBytes)
-                    Text(manager.totalJunkSizeIsPartial ? "≥ \(size)" : size)
-                        .jFont(26, weight: .medium).foregroundStyle(Pal.ink)
+                    JValue(reading: manager.totalJunkSizeIsPartial ? "≥ \(size)" : size, size: 40)
                 }
                 Spacer()
                 if manager.isScanningJunk {
@@ -103,7 +110,7 @@ private struct JunkView: View {
                     JChip(text: tr("Rescan"), icon: "arrow.clockwise") { manager.scanJunk() }
                 }
             }
-            .jCard()
+            .bentoTile(.cleaner)
 
             if let msg = manager.cleanedMessage {
                 HStack(spacing: 6) {
@@ -113,7 +120,7 @@ private struct JunkView: View {
                 }
                 .foregroundStyle(Pal.ok)
                 .padding(.horizontal, 10).padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Pal.okBg))
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Pal.okBg))
             }
 
             ForEach(manager.junkCategories.filter { $0.id != "developer" || !$0.children.isEmpty }) { cat in
@@ -213,7 +220,7 @@ private struct JunkView: View {
                 }
             }
         }
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
+        .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
     }
 }
 
@@ -237,7 +244,7 @@ private struct AppUninstallView: View {
                     }
                 }
                 .padding(.horizontal, 10).padding(.vertical, 7)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Pal.card))
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Pal.card))
 
                 JChip(text: tr("Size"), selected: manager.appSort == .size) { manager.appSort = .size }
                 JChip(text: tr("Name"), selected: manager.appSort == .name) { manager.appSort = .name }
@@ -257,7 +264,7 @@ private struct AppUninstallView: View {
                 }
                 .foregroundStyle(Pal.accent)
                 .padding(.horizontal, 10).padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Pal.accentBg))
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Pal.accentBg))
             }
 
             if manager.isScanningApps {
@@ -308,8 +315,8 @@ private struct AppUninstallView: View {
         .padding(10)
         .contentShape(Rectangle())
         .onTapGesture { manager.toggleApp(app) }
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(selected ? Pal.accent : Color.clear, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
+        .overlay(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).stroke(selected ? Pal.on : Color.clear, lineWidth: 2))
     }
 }
 
@@ -341,7 +348,7 @@ private struct LargeFilesView: View {
                 }
                 .foregroundStyle(Pal.ok)
                 .padding(.horizontal, 10).padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Pal.okBg))
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Pal.okBg))
             }
 
             if manager.largeFiles.isEmpty && !manager.isScanningLargeFiles {
@@ -384,8 +391,8 @@ private struct LargeFilesView: View {
             .help(tr("Reveal in Finder"))
         }
         .padding(10)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(selected ? Pal.accent : Color.clear, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
+        .overlay(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).stroke(selected ? Pal.on : Color.clear, lineWidth: 2))
         .contentShape(Rectangle())
         .onTapGesture { manager.toggleLargeFile(file.id) }
     }
