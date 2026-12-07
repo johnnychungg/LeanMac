@@ -1,5 +1,38 @@
 # Changelog
 
+## 1.6.0 - 2026-12-07
+
+LeanMac 1.6.0 brings a completely redesigned interface, an option to keep the Mac running with the lid closed and a safer charge helper. The helper must be reinstalled once after updating.
+
+### Added
+
+- **New Bento interface.** Every screen is rebuilt from color-coded tiles: green for battery, blue for CPU, purple for memory, orange for heat, cyan for displays and amber for the cleaner. Overview shows battery, CPU, RAM, temperature, Keep awake, Annotated screenshots and your displays at a glance.
+- **Floating tab bar.** A pill bar at the bottom of the popover switches between Overview, Hardware, Tools and Cleaner with a sliding indicator. Content fades out above the bar instead of scrolling underneath it.
+- **Popover sized to your screen.** The popover is 400 points wide and grows with the screen height, up to 720 points.
+- **Stay awake with the lid closed** (Hardware → Battery → Sleep Guard). Keep the Mac running with the lid shut, for example with an external display or during a long download. By default it works only on the power adapter. It turns itself off at 10% battery, when LeanMac quits or crashes, and when you unplug in adapter-only mode. It also blocks idle sleep. Requires the updated helper. Do not carry a closed Mac in a bag while it is on.
+- **Text size** (Settings → General). Choose Small, Default or Large for the popover and the shortcuts window.
+
+### Changed
+
+- **Motion.** Tabs and sections slide with a short spring. With Reduce motion on in System Settings → Accessibility → Display, they fade instead.
+- **Typography.** The popover and Settings use a single type scale with an 11-point minimum, so captions are easier to read.
+- **Settings.** Dividers stay visible, rows line up, Updates shows the current version and Menu bar items are always expanded.
+- **Overview.** The Charge to 100% button moved out of Overview; use Temporary 100% top-up in Hardware → Battery.
+
+### Fixed
+
+- **Battery safety when LeanMac hangs.** If the app froze (not crashed) while the helper had cut the adapter, the battery could drain until the Mac shut down. The helper now restores the adapter at 10% or lower on its own and refuses to start discharging there.
+- **Helper removal** (Settings → Advanced). On Macs that use the macOS charge limit, removing the helper stopped halfway and left it installed. Removal now completes and also turns off Hold around a level and Return to limit, which need the helper.
+
+### Compatibility and upgrade
+
+- Requires macOS 14 or later on Apple Silicon.
+- **Reinstall the helper.** This release ships helper version 3. After updating, Hardware → Battery shows **SMC Helper update required**; click Update and approve with your administrator password. Until then, LeanMac-managed charging, holding a lower level and the lid-closed mode are unavailable. The macOS charge limit keeps working without the helper.
+
+### Known issues
+
+- If the Mac crashes or loses power while the lid-closed mode is on, sleep stays disabled after the restart until LeanMac launches again. Open LeanMac once, or run `sudo pmset -a disablesleep 0` in Terminal.
+
 ## 1.5.0 - 2026-12-04
 
 ### Added
