@@ -206,7 +206,7 @@ package struct JInfoButton: View {
             LeanIcon("info.circle", size: 13).foregroundStyle(Pal.ink3)
         }
         .buttonStyle(.plain)
-        .help(text)
+        .accessibilityLabel(text)
         .popover(isPresented: $shown, arrowEdge: .bottom) {
             Text(text).jFont(12).foregroundStyle(Pal.ink)
                 .fixedSize(horizontal: false, vertical: true)
