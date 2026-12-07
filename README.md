@@ -23,9 +23,9 @@ A native, open-source app for Apple Silicon Macs. Keep charging under control, s
 
 ## Your Mac, at a glance
 
-| Overview | Tools | Monitor |
-| --- | --- | --- |
-| Battery status, quick actions and memory pressure | Keep awake, visual effects and window shortcuts | CPU, GPU, RAM, temperature, storage and network readings |
+| Overview | Hardware | Tools | Cleaner |
+| --- | --- | --- | --- |
+| Battery, CPU, RAM, temperature and displays as tiles, plus one-click actions | Battery care, display controls and a live monitor | Keep awake, window tools, startup items and energy use | Junk, app uninstall and large files |
 
 LeanMac is written in Swift and lives in the menu bar. It is free and open source, with no account, ads, subscription or telemetry. Use the features you need and grant permissions as you go.
 
@@ -37,11 +37,12 @@ LeanMac is written in Swift and lives in the menu bar. It is free and open sourc
 - **Hold around a level.** Choose 50–70% in five-point steps on compatible Macs with the helper. LeanMac may discharge the battery while connected to power to bring it into the target range. macOS takes over when the Mac sleeps or LeanMac quits.
 - **Calibration.** Start a cycle or enable automatic calibration every 30, 45 or 60 days in **Hardware → Battery**. On supported Macs with the helper, LeanMac can discharge while plugged in. Otherwise, unplug to discharge to 20%, then reconnect. LeanMac restores the previous limit after calibration.
 - **Return to limit after a full charge.** Enable the option to use battery power down to the macOS limit after the battery reaches 100% and finishes charging. This requires the charge helper and supported hardware. It can also run after a manually requested full charge.
+- **Stay awake with the lid closed.** Keep the Mac running with the lid shut, for example with an external display or during a long download. It also stops idle sleep. The mode turns itself off at 10% battery, when LeanMac quits or crashes, and on unplug if you limit it to adapter power. It needs the SMC helper. Do not carry a closed Mac in a bag while it is on.
 - **Battery details.** View health, cycle count, temperature, adapter power and charging history. The LeanMac-managed limiter also offers a temporary 100% top-up.
 
 ### 📊 Hardware Monitor
 
-- **Live readings.** Track CPU and GPU utilization, RAM pressure, temperatures, fan speeds, SSD space and network activity. Use the ⓘ beside RAM to see how pressure is estimated. The second RAM column shows temperature when a supported sensor is available and used / total memory otherwise.
+- **Live readings.** Track CPU and GPU utilization, RAM pressure, temperatures, fan speeds, SSD space and network activity. Use the ⓘ beside RAM to see how pressure is estimated. The RAM tile also shows its temperature when a supported sensor is available and used / total memory otherwise.
 - **Menu bar metrics.** Choose Icon only, Compact or Custom and show the system readings you want beside the LeanMac icon.
 
 ### 🧰 Windows, displays and shortcuts
@@ -58,7 +59,14 @@ LeanMac is written in Swift and lives in the menu bar. It is free and open sourc
 - **Uninstall.** Each row shows the combined size of the app and its matched files before you select it. LeanMac moves both into Trash using your current permissions. macOS-protected app containers and ambiguous matches stay in place. If an item cannot be moved, you can reveal it in Finder.
 - **Large files.** Find large files in your personal folders and choose which ones to move to Trash.
 
-LeanMac supports Light, Dark and automatic appearance with custom duotone icons for its features. The interface is available in English, Vietnamese, Japanese, Simplified Chinese, Korean and Spanish.
+### 🎨 Look and feel
+
+- **Bento layout.** Each area has its own color, so a tile tells you what it is before you read it: green for battery, blue for CPU, purple for memory, orange for heat, cyan for displays and amber for the cleaner. Big readings use rounded, tabular digits.
+- **Floating tab bar.** A pill bar at the bottom switches between Overview, Hardware, Tools and Cleaner. A sliding indicator follows your choice, and content fades out above the bar instead of scrolling under it.
+- **Sized to your screen.** The popover is 400 points wide and grows with the screen height, up to 720 points, so more fits without scrolling.
+- **Text size.** Choose Small, Default or Large in **Settings → General**.
+- **Motion that respects your settings.** Tabs and sections slide with a short spring. With **Reduce motion** on in System Settings, LeanMac uses a quick fade instead.
+- **Appearance and languages.** Light, Dark or automatic, with duotone icons. The interface is available in English, Vietnamese, Japanese, Simplified Chinese, Korean and Spanish.
 
 ## Install
 
@@ -74,9 +82,9 @@ LeanMac supports Light, Dark and automatic appearance with custom duotone icons 
 | Accessibility | Window snapping, the window switcher, Finder cut and paste, and global shortcuts |
 | Screen Recording | Window thumbnails and annotated screenshots |
 | Bluetooth | Sleep Guard's Bluetooth controls |
-| Administrator approval | Installing or removing the optional SMC helper for adapter control and LeanMac-managed charging |
+| Administrator approval | Installing or removing the optional SMC helper for adapter control, LeanMac-managed charging and the lid-closed awake mode |
 
-The macOS Charge Limit works without the SMC helper. LeanMac can check for signed updates under **Settings → Updates**. For a manual update, use the latest DMG. Version 1.5.0 also supports signed DMG updates for future releases. Self-built copies are updated by rebuilding from source.
+The macOS Charge Limit works without the SMC helper. When a new LeanMac version ships a newer helper, **Hardware → Battery** shows **SMC Helper update required**. Reinstalling it asks for administrator approval once. LeanMac can check for signed updates under **Settings → Updates**. For a manual update, use the latest DMG. Version 1.5.0 also supports signed DMG updates for future releases. Self-built copies are updated by rebuilding from source.
 
 ## Updates, privacy and security
 
@@ -93,7 +101,7 @@ cd LeanMac
 ./build.sh
 ```
 
-Use the same signing identity on subsequent builds to preserve macOS permissions. Run `./build.sh --dev --no-run` for a contributor build with hardware writes disabled. Run `swift test` with full Xcode. App logs are in `~/Library/Logs/LeanMac/leanmac.log`.
+Use the same signing identity on subsequent builds to preserve macOS permissions. Run `./build.sh --dev --no-run` for a contributor build with hardware writes disabled. Run `swift test` with full Xcode. To render every screen to PNG files for a visual check, run `LEANMAC_SNAPSHOT_DIR=/path/to/folder swift test --filter UISnapshotTests`. It uses fake battery data and never touches the SMC. App logs are in `~/Library/Logs/LeanMac/leanmac.log`.
 
 ## Contributing
 
