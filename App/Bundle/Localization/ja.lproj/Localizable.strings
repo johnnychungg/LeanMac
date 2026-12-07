@@ -499,6 +499,7 @@
 "macOS did not apply the charge limit. Check Battery settings." = "macOS が充電上限を適用できませんでした。「バッテリー」の設定を確認してください。";
 "Set up charge helper" = "充電ヘルパーを設定";
 "Requires the charge helper." = "充電ヘルパーが必要です。";
+"Keeps the battery near the level you pick while the Mac is awake, instead of charging up to the limit. Useful for a Mac that stays plugged in." = "Mac の使用中、上限まで充電せず、選んだ残量の前後にバッテリーを保ちます。常に電源に接続している Mac に便利です。";
 "Hold around a level" = "指定した残量の前後を維持";
 "Targets %@–%@ %% while awake. macOS takes over during sleep or when LeanMac quits." = "Mac が起きている間は %@–%@ %% を目標にします。スリープ中や LeanMac の終了後は macOS が管理します。";
 "%@ %% hold paused. macOS is managing charging." = "%@ %% の維持を一時停止しました。macOS が充電を管理しています。";

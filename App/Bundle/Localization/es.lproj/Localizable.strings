@@ -499,6 +499,7 @@
 "macOS did not apply the charge limit. Check Battery settings." = "macOS no aplicó el límite de carga. Revisa los ajustes de Batería.";
 "Set up charge helper" = "Configurar asistente de carga";
 "Requires the charge helper." = "Requiere el asistente de carga.";
+"Keeps the battery near the level you pick while the Mac is awake, instead of charging up to the limit. Useful for a Mac that stays plugged in." = "Mantiene la batería cerca del nivel elegido mientras el Mac está activo, en lugar de cargar hasta el límite. Útil para un Mac que está siempre enchufado.";
 "Hold around a level" = "Mantener cerca de un nivel";
 "Targets %@–%@ %% while awake. macOS takes over during sleep or when LeanMac quits." = "Mantiene el %@–%@ %% mientras el Mac está activo. macOS toma el control al entrar en reposo o al cerrar LeanMac.";
 "%@ %% hold paused. macOS is managing charging." = "Mantenimiento del %@ %% pausado. macOS gestiona la carga.";

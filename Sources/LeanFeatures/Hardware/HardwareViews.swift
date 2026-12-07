@@ -241,7 +241,8 @@ struct ChargeLockCard: View {
                     JToggleRow(icon: "battery.75percent", title: tr("Hold around a level"), isOn: Binding(
                         get: { batteryManager.isLowChargeHoldEnabled },
                         set: { batteryManager.setLowChargeHold($0) }
-                    ))
+                    ), trailing: AnyView(JInfoButton(text: tr("Keeps the battery near the level you pick while the Mac is awake, instead of charging up to the limit. Useful for a Mac that stays plugged in.")))
+                    )
                     .disabled(!batteryManager.isLowChargeHoldEnabled &&
                               (!batteryManager.isHelperInstalled || batteryManager.isInstallingHelper))
                     if batteryManager.isLowChargeHoldEnabled {
@@ -266,12 +267,10 @@ struct ChargeLockCard: View {
                 JDivider()
                 JToggleRow(icon: "battery.100percent", title: tr("Return to limit after full charge"),
                            isOn: Binding(get: { batteryManager.autoReturnAfterGaugeCharge },
-                                         set: { batteryManager.autoReturnAfterGaugeCharge = $0 }))
+                                         set: { batteryManager.autoReturnAfterGaugeCharge = $0 }),
+                           trailing: AnyView(JInfoButton(text: tr("When macOS finishes a gauge refresh at 100%, LeanMac uses battery power until the limit is reached."))))
                     .disabled(!batteryManager.autoReturnAfterGaugeCharge &&
                               (!batteryManager.isHelperInstalled || batteryManager.isInstallingHelper))
-                Text(tr("When macOS finishes a gauge refresh at 100%, LeanMac uses battery power until the limit is reached."))
-                    .jFont(11).foregroundStyle(Pal.ink2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 if !batteryManager.isHelperInstalled {
                     Text(tr("Requires the charge helper."))
                         .jFont(11).foregroundStyle(Pal.ink2)

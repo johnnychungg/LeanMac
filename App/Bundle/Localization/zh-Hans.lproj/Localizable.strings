@@ -499,6 +499,7 @@
 "macOS did not apply the charge limit. Check Battery settings." = "macOS 未应用充电上限。请检查电池设置。";
 "Set up charge helper" = "设置充电辅助程序";
 "Requires the charge helper." = "需要充电辅助程序。";
+"Keeps the battery near the level you pick while the Mac is awake, instead of charging up to the limit. Useful for a Mac that stays plugged in." = "Mac 处于唤醒状态时，将电量维持在所选水平附近，而不是充到上限。适合长期接电源的 Mac。";
 "Hold around a level" = "维持在选定电量附近";
 "Targets %@–%@ %% while awake. macOS takes over during sleep or when LeanMac quits." = "Mac 唤醒时维持在 %@–%@ %%。睡眠或 LeanMac 退出时，由 macOS 接管。";
 "%@ %% hold paused. macOS is managing charging." = "已暂停维持 %@ %%。目前由 macOS 管理充电。";
