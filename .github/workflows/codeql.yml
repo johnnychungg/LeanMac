@@ -40,14 +40,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Prepare SwiftPM
-        if: matrix.language == 'swift'
-        shell: bash
-        run: |
-          # Runs before CodeQL starts tracing: warms the toolchain and compiles the package manifest.
-          # No source file is compiled here, so the traced build below still compiles and extracts every file.
-          swift --version
-          time -p swift package describe --type json > /dev/null
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           languages: ${{ matrix.language }}
