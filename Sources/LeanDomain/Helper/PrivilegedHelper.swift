@@ -13,7 +13,9 @@ public enum PrivilegedHelper {
 
     /// Helper version, matched exactly: a different installed number makes the app ask for a re-install.
     /// Version 2 binds the watchdog to the app process that requested the write.
-    public static let requiredVersion = 2
+    /// Version 3 adds a battery floor (at or under 10% the watchdog releases the adapter even if the app is frozen)
+    /// and the lid-closed awake mode (`lid-awake-on` / `lid-awake-off`, undone by the watchdog).
+    public static let requiredVersion = 3
 
     /// The ONLY place a `sudo` command line is assembled. It is built from a typed `HelperCommand`
     /// (verbs plus a validated `ChargeLimit`), never from free-form text, so no caller can inject
@@ -21,7 +23,7 @@ public enum PrivilegedHelper {
     public static func sudoCommand(_ command: HelperCommand) -> String {
         let clientPID = ProcessInfo.processInfo.processIdentifier
         switch command {
-        case .chargeOff, .dischargeOn:
+        case .chargeOff, .dischargeOn, .lidAwakeOn:
             return "sudo -n \(powerPath) \(command.arguments) \(clientPID)"
         default:
             return "sudo -n \(powerPath) \(command.arguments)"
@@ -62,6 +64,9 @@ public enum HelperCommand: Equatable, Sendable {
     case chargeOn(ChargeLimit)
     case dischargeOn
     case dischargeOff
+    /// Keep the Mac running with the lid closed; `acOnly` stops it as soon as the Mac runs on battery.
+    case lidAwakeOn(acOnly: Bool)
+    case lidAwakeOff
 
     public var arguments: String {
         switch self {
@@ -71,14 +76,16 @@ public enum HelperCommand: Equatable, Sendable {
         case .chargeOn(let limit): return "charge-on \(limit.value)"
         case .dischargeOn: return "discharge-on"
         case .dischargeOff: return "discharge-off"
+        case .lidAwakeOn(let acOnly): return "lid-awake-on \(acOnly ? "ac" : "any")"
+        case .lidAwakeOff: return "lid-awake-off"
         }
     }
 
-    /// True for commands that change hardware state (SMC writes).
+    /// True for commands that change hardware or power state (SMC writes, sleep settings).
     public var writesHardware: Bool {
         switch self {
         case .version, .status: return false
-        case .chargeOff, .chargeOn, .dischargeOn, .dischargeOff: return true
+        case .chargeOff, .chargeOn, .dischargeOn, .dischargeOff, .lidAwakeOn, .lidAwakeOff: return true
         }
     }
 }

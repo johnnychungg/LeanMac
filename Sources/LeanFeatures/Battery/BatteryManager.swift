@@ -216,6 +216,23 @@ public class BatteryManager: ObservableObject {
         }
     }
 
+    // Lid-closed awake mode (helper: pmset disablesleep). The preference is kept; the active state is what the helper did.
+    @Published public private(set) var isLidAwakeEnabled = UserDefaults.standard.bool(forKey: "lid_awake_enabled")
+    @Published public var lidAwakeOnlyOnAdapter: Bool = UserDefaults.standard.object(forKey: "lid_awake_ac_only") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(lidAwakeOnlyOnAdapter, forKey: "lid_awake_ac_only")
+            // The helper stores the mode when it turns the mode on: switch off and back on with the new mode.
+            if isLidAwakeActive { lidAwakeNeedsRestart = true }
+            syncLidAwake()
+        }
+    }
+    @Published public private(set) var isLidAwakeActive = false
+    @Published public private(set) var lidAwakeFailed = false
+    private var lidAwakeCommandInFlight = false
+    private var lidAwakeNeedsRestart = false
+    /// At or under this level the helper refuses and undoes the mode (`BATTERY_FLOOR` in leanmac-power).
+    static let lidAwakeBatteryFloor = 10
+
     /// What happened during the last sleep. Only numbers are stored; the sentence is built at display time so it
     /// always follows the current language (a stored sentence would stay in the language it was written in).
     public struct SleepRecord: Codable, Equatable, Sendable {
@@ -977,6 +994,7 @@ public class BatteryManager: ObservableObject {
     }
 
     public func evaluatePowerManagement() {
+        syncLidAwake()
         if followsSystemChargeLimit && hasBattery { refreshSystemChargeLimit() }
         if followsSystemChargeLimit && autoReturnAfterGaugeCharge && !isCalibrating && !isAdjustingChargeLimit {
             if let originalLimit = pendingGaugeReturnLimit {
@@ -1241,6 +1259,9 @@ public class BatteryManager: ObservableObject {
     /// so the Mac is not left with charging cut after LeanMac quits, while keeping the `CHLT` ceiling if protection is on.
     public func restoreOnTerminateSync() {
         restoreBluetoothIfNeeded()
+        if isLidAwakeActive || lidAwakeCommandInFlight {
+            _ = helperQueue.sync { helper.run(.lidAwakeOff) }
+        }
         guard hasBattery, !isRemovingHelper else { return }
         restoreAdapterBeforeSuspending()
         if followsSystemChargeLimit {
@@ -1441,6 +1462,8 @@ public class BatteryManager: ObservableObject {
         let nativeLimit = releaseLegacyInhibit && ceiling.isCurrentlyEnabled() ? ceiling.currentLimit() : 100
         helperQueue.async {
             _ = self.helper.run(.dischargeOff)
+            // A previous run may have died with the lid-closed mode on; it is turned on again below if still wanted.
+            _ = self.helper.run(.lidAwakeOff)
             if releaseLegacyInhibit { _ = self.helper.run(.chargeOn(ChargeLimit(clamping: nativeLimit))) }
         }
     }
@@ -1574,10 +1597,72 @@ public class BatteryManager: ObservableObject {
                 self.isRemovingHelper = false
                 self.helperRemovalFailed = !removed
                 if removed {
+                    // Features that need the helper cannot run any more: switch them off instead of leaving them paused.
+                    self.setLowChargeHold(false)
+                    self.autoReturnAfterGaugeCharge = false
+                    self.setLidAwake(false)
+                    self.isLidAwakeActive = false
                     self.isHelperInstalled = false
                     self.helperVersion = 0
                     if !self.followsSystemChargeLimit { self.isProtectionEnabled = false }
                 }
+            }
+        }
+    }
+
+    // MARK: - Lid-closed awake mode
+
+    public func setLidAwake(_ enabled: Bool) {
+        guard !enabled || isHelperInstalled else { return }
+        isLidAwakeEnabled = enabled
+        UserDefaults.standard.set(enabled, forKey: "lid_awake_enabled")
+        lidAwakeFailed = false
+        syncLidAwake()
+    }
+
+    /// What the helper should be doing now: the user wants it, the power source allows it and the battery is above the floor.
+    var lidAwakeWanted: Bool { lidAwakeConditionsMet && !lidAwakeFailed }
+
+    private var lidAwakeConditionsMet: Bool {
+        isLidAwakeEnabled && isHelperInstalled && !isRemovingHelper
+            // isPowerCableConnected stays true while LeanMac itself cuts the adapter (CHIE) to discharge.
+            && (!lidAwakeOnlyOnAdapter || isPowerCableConnected)
+            && (!hasBattery || currentLevel > Self.lidAwakeBatteryFloor)
+    }
+
+    /// Brings the helper in line with `lidAwakeWanted`. Commands go through `helperQueue`, one at a time.
+    func syncLidAwake() {
+        guard !lidAwakeCommandInFlight else { return }
+        // A refusal only blocks retries while nothing changed: unplugging, a low battery or turning it off clears it.
+        if !lidAwakeConditionsMet { lidAwakeFailed = false }
+        let wanted = lidAwakeWanted
+        if lidAwakeNeedsRestart && isLidAwakeActive {
+            sendLidAwake(.lidAwakeOff) { [weak self] _ in self?.lidAwakeNeedsRestart = false }
+            return
+        }
+        lidAwakeNeedsRestart = false
+        guard wanted != isLidAwakeActive, isHelperInstalled else { return }
+        sendLidAwake(wanted ? .lidAwakeOn(acOnly: lidAwakeOnlyOnAdapter) : .lidAwakeOff) { [weak self] succeeded in
+            guard let self, wanted, !succeeded else { return }
+            // Refused (battery floor, unplugged in the meantime) or failed: stop retrying until the user acts again.
+            self.lidAwakeFailed = true
+        }
+    }
+
+    private func sendLidAwake(_ command: HelperCommand, then: @escaping (Bool) -> Void) {
+        lidAwakeCommandInFlight = true
+        let turningOn = command != .lidAwakeOff
+        let helper = self.helper
+        helperQueue.async { [weak self] in
+            let (output, code) = helper.run(command)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.lidAwakeCommandInFlight = false
+                let succeeded = code == 0
+                if turningOn { self.isLidAwakeActive = succeeded } else if succeeded { self.isLidAwakeActive = false }
+                if !succeeded { appLog("Lid awake: \(command.arguments) failed (\(code)): \(output.prefix(120))") }
+                then(succeeded)
+                self.syncLidAwake()
             }
         }
     }

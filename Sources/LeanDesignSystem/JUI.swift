@@ -15,54 +15,116 @@ package enum Pal {
         NSColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: a)
     }
 
-    package static let bg        = dyn(rgb(0xEAE7E1), rgb(0x1B1E25))
-    package static let card      = dyn(rgb(0xE2E1DC), rgb(0x232731))
-    package static let ink       = dyn(rgb(0x22262C), rgb(0xF1F2F5))
-    package static let ink2      = dyn(rgb(0x44443F), rgb(0xB0B0AB))
-    package static let ink3      = dyn(rgb(0x66665F), rgb(0x9A9A95))
-    package static let line      = dyn(NSColor(white: 0, alpha: 0.16), NSColor(white: 1, alpha: 0.10))
-    package static let lineStrong = dyn(NSColor(white: 0, alpha: 0.42), NSColor(white: 1, alpha: 0.28))
-    package static let accent    = dyn(rgb(0x315CB1), rgb(0x9DBBFF))
-    package static let accentBg  = dyn(rgb(0x315CB1, 0.14), rgb(0x9DBBFF, 0.18))
-    package static let heroStart = dyn(rgb(0xD7E4F4), rgb(0x242E41))
-    package static let heroEnd = dyn(rgb(0xE2DEEE), rgb(0x293145))
-    package static let ok        = dyn(rgb(0x2F7D4F), rgb(0x6FCF97))
-    package static let okBg      = dyn(rgb(0x2F7D4F, 0.14), rgb(0x6FCF97, 0.16))
-    package static let warn      = dyn(rgb(0x8A5A00), rgb(0xF2C46B))
-    package static let orange = dyn(rgb(0x984712), rgb(0xFFA364))
-    package static let warnBg    = dyn(rgb(0xE0A01E, 0.20), rgb(0xF2C46B, 0.16))
-    package static let danger    = dyn(rgb(0xB3261E), rgb(0xF2918A))
-    package static let button    = accent
-    package static let buttonInk = dyn(rgb(0xEAE7E1), rgb(0x1B1B1A))
+    package static let bg        = dyn(rgb(0xECEEF2), rgb(0x0F1115))
+    package static let card      = dyn(rgb(0xFFFFFF), rgb(0x1A1D24))
+    /// Inset surfaces inside a card: chips, key caps, small tiles.
+    package static let card2     = dyn(rgb(0xF1F2F5), rgb(0x242833))
+    package static let ink       = dyn(rgb(0x12141A), rgb(0xF1F3F6))
+    package static let ink2      = dyn(rgb(0x3F4450), rgb(0xC3C8D1))
+    package static let ink3      = dyn(rgb(0x5A6170), rgb(0x9AA1AD))
+    package static let line      = dyn(NSColor(white: 0, alpha: 0.09), NSColor(white: 1, alpha: 0.08))
+    package static let lineStrong = dyn(NSColor(white: 0, alpha: 0.30), NSColor(white: 1, alpha: 0.24))
+    package static let accent    = dyn(rgb(0x1D4ED8), rgb(0x93C5FD))
+    package static let accentBg  = dyn(rgb(0x1D4ED8, 0.12), rgb(0x93C5FD, 0.16))
+    package static let heroStart = dyn(rgb(0xDCE8FB), rgb(0x15233D))
+    package static let heroEnd = dyn(rgb(0xE9E1FA), rgb(0x2A1F3D))
+    package static let ok        = dyn(rgb(0x15803D), rgb(0x4ADE80))
+    package static let okBg      = dyn(rgb(0x15803D, 0.14), rgb(0x4ADE80, 0.16))
+    /// Switch track when on.
+    package static let on        = dyn(rgb(0x16A34A), rgb(0x22C55E))
+    package static let warn      = dyn(rgb(0x8A5A00), rgb(0xFCD34D))
+    package static let orange = dyn(rgb(0xC2410C), rgb(0xFDBA74))
+    package static let warnBg    = dyn(rgb(0xFBF0CF), rgb(0x33290F))
+    package static let danger    = dyn(rgb(0xB91C1C), rgb(0xFCA5A5))
+    /// Primary buttons are ink on the background color: black in light mode, white in dark mode.
+    package static let button    = ink
+    package static let buttonInk = dyn(rgb(0xFFFFFF), rgb(0x0F1115))
 }
 
 // MARK: - Card
 
 extension View {
-    /// Light gray card, radius 12.
-    package func jCard(padding: CGFloat = 12) -> some View {
+    /// The neutral tile: card color, Bento radius.
+    package func jCard(padding: CGFloat = Bento.padding) -> some View {
         self.padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
+            .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
     }
 }
 
+/// One device pixel high, so it never lands between two pixels and fades out.
+/// `inset` aligns it with the text column of rows that start with a `JIcon` (30pt + 10pt spacing = 40).
 package struct JDivider: View {
-    package var body: some View { Rectangle().fill(Pal.line).frame(height: 0.5) }
+    @Environment(\.displayScale) private var displayScale
+    private let inset: CGFloat
 
-    package init() {}
+    package init(inset: CGFloat = 0) { self.inset = inset }
+
+    package var body: some View {
+        Rectangle().fill(Pal.line)
+            .frame(height: 1 / max(displayScale, 1))
+            .padding(.leading, inset)
+    }
+}
+
+// MARK: - Navigation row
+
+/// A settings row that opens a detail page: icon tile, title, optional value, chevron.
+/// Fixed 40pt height keeps every row (and the dividers between them) on whole points.
+package struct JNavRow: View {
+    private let title: String
+    private let icon: String
+    private let value: String?
+    private let action: () -> Void
+    @State private var hovered = false
+
+    package init(_ title: String, icon: String, value: String? = nil, action: @escaping () -> Void) {
+        self.title = title
+        self.icon = icon
+        self.value = value
+        self.action = action
+    }
+
+    package var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                JIcon(name: icon)
+                Text(title).jFont(13, weight: .medium).foregroundStyle(Pal.ink).lineLimit(1)
+                Spacer(minLength: 6)
+                if let value {
+                    Text(value).jFont(12).foregroundStyle(Pal.ink3).lineLimit(1)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Pal.ink3)
+            }
+            .frame(height: 40)
+            .padding(.horizontal, 6)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(hovered ? Pal.line.opacity(0.6) : .clear))
+            .padding(.horizontal, -6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 }
+        .accessibilityLabel(title)
+        .accessibilityHint(value ?? "")
+    }
 }
 
 // MARK: - Switch
 
-struct JSwitch: View {
-    @Binding var isOn: Bool
-    var body: some View {
-        Button { withAnimation(.easeOut(duration: 0.12)) { isOn.toggle() } } label: {
+package struct JSwitch: View {
+    @Binding package var isOn: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    package init(isOn: Binding<Bool>) { self._isOn = isOn }
+    package var body: some View {
+        Button { withAnimation(jMotion(reduceMotion)) { isOn.toggle() } } label: {
             ZStack(alignment: isOn ? .trailing : .leading) {
-                Capsule().fill(isOn ? Pal.accent : Pal.lineStrong).frame(width: 34, height: 20)
-                Circle().fill(Color.white).frame(width: 16, height: 16).padding(2)
+                Capsule().fill(isOn ? Pal.on : Pal.lineStrong).frame(width: 40, height: 24)
+                Circle().fill(Color.white).frame(width: 20, height: 20).padding(2)
+                    .shadow(color: .black.opacity(0.15), radius: 1, y: 1)
             }
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(.isToggle)
@@ -74,15 +136,20 @@ struct JSwitch: View {
 
 package struct JIcon: View {
     package let name: String
+    package let tint: Tint?
+    @Environment(\.jTint) private var envTint
 
-    package init(name: String) {
+    package init(name: String, tint: Tint? = nil) {
         self.name = name
+        self.tint = tint
     }
     package var body: some View {
-        LeanIcon(name, size: 17)
-            .foregroundStyle(Pal.accent)
+        let t = tint ?? envTint
+        LeanIcon(name, size: 16)
+            .foregroundStyle(t?.icon ?? Pal.ink)
             .frame(width: 30, height: 30)
-            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Pal.accentBg))
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(t.map { $0 == envTint ? $0.foreground.opacity(0.14) : $0.iconBackground } ?? Pal.card2))
     }
 }
 
@@ -94,23 +161,27 @@ package struct JToggleRow: View {
     package var subtitle: String? = nil
     @Binding package var isOn: Bool
     package var trailing: AnyView? = nil
+    package var tint: Tint? = nil
+    @Environment(\.jTint) private var envTint
 
-    package init(icon: String, title: String, subtitle: String? = nil, isOn: Binding<Bool>, trailing: AnyView? = nil) {
+    package init(icon: String, title: String, subtitle: String? = nil, isOn: Binding<Bool>, trailing: AnyView? = nil,
+                 tint: Tint? = nil) {
         self.icon = icon
         self.title = title
         self.subtitle = subtitle
         self._isOn = isOn
         self.trailing = trailing
+        self.tint = tint
     }
 
     package var body: some View {
         HStack(spacing: 10) {
-            JIcon(name: icon)
+            JIcon(name: icon, tint: tint)
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+                Text(title).jFont(13, weight: .medium).foregroundStyle(envTint?.number ?? Pal.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 if let subtitle {
-                    Text(subtitle).font(.system(size: 12)).foregroundStyle(Pal.ink3)
+                    Text(subtitle).jFont(12).foregroundStyle(envTint?.foreground ?? Pal.ink3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -137,7 +208,7 @@ package struct JInfoButton: View {
         .buttonStyle(.plain)
         .help(text)
         .popover(isPresented: $shown, arrowEdge: .bottom) {
-            Text(text).font(.system(size: 12)).foregroundStyle(Pal.ink)
+            Text(text).jFont(12).foregroundStyle(Pal.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(width: 240, alignment: .leading).padding(12)
         }
@@ -149,6 +220,8 @@ package struct JInfoButton: View {
 package struct JSegmented: View {
     package let items: [String]
     @Binding package var selection: Int
+    @Namespace private var pill
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     package init(items: [String], selection: Binding<Int>) {
         self.items = items
@@ -157,26 +230,25 @@ package struct JSegmented: View {
     package var body: some View {
         HStack(spacing: 2) {
             ForEach(items.indices, id: \.self) { i in
-                Button { selection = i } label: {
+                Button { withAnimation(jMotion(reduceMotion)) { selection = i } } label: {
                     Text(items[i])
-                        .font(.system(size: 12, weight: selection == i ? .medium : .regular))
-                        .foregroundStyle(selection == i ? Pal.ink : Pal.ink2)
+                        .jFont(12, weight: selection == i ? .semibold : .regular)
+                        .foregroundStyle(selection == i ? Pal.buttonInk : Pal.ink2)
                         .lineLimit(1).minimumScaleFactor(0.8)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 5)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(selection == i ? Pal.bg : Color.clear)
-                                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                    .stroke(selection == i ? Pal.line : Color.clear, lineWidth: 0.5))
-                        )
-                        .contentShape(Rectangle())
+                        .frame(maxWidth: .infinity, minHeight: 28)
+                        .background {
+                            if selection == i {
+                                Capsule().fill(Pal.ink).matchedGeometryEffect(id: "pill", in: pill)
+                            }
+                        }
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(selection == i ? .isSelected : [])
             }
         }
         .padding(3)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Pal.card))
+        .background(Capsule().fill(Pal.card))
     }
 }
 
@@ -198,11 +270,13 @@ package struct JChip: View {
     package var body: some View {
         let label = HStack(spacing: 4) {
             if let icon { LeanIcon(icon, size: 11) }
-            Text(text).font(.system(size: 12)).lineLimit(1)
+            Text(text).jFont(12, weight: selected ? .semibold : .regular).lineLimit(1)
         }
-        .foregroundStyle(selected ? Pal.accent : Pal.ink2)
-        .padding(.horizontal, 9).padding(.vertical, 4)
-        .background(Capsule().fill(selected ? Pal.accentBg : Pal.card))
+        .foregroundStyle(selected ? Pal.buttonInk : Pal.ink)
+        .padding(.horizontal, 11)
+        .frame(minHeight: 28)
+        .background(Capsule().fill(selected ? Pal.ink : Pal.card2))
+        .contentShape(Capsule())
         if let action {
             Button(action: action) { label }.buttonStyle(.plain)
         } else {
@@ -234,7 +308,7 @@ package struct JStatusChip: View {
         }()
         HStack(spacing: 4) {
             if let icon { LeanIcon(icon, size: 11) }
-            Text(text).font(.system(size: 12)).lineLimit(1)
+            Text(text).jFont(12).lineLimit(1)
         }
         .foregroundStyle(fg)
         .padding(.horizontal, 8).padding(.vertical, 3)
@@ -249,13 +323,12 @@ struct KeyCap: View {
     init(_ text: String) { self.text = text }
     var body: some View {
         Text(text)
-            .font(.system(size: 12))
+            .jFont(12)
             .foregroundStyle(Pal.ink2)
             .frame(minWidth: 22, minHeight: 22)
             .padding(.horizontal, 4)
             .background(
-                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Pal.bg)
-                    .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(Pal.lineStrong, lineWidth: 0.5))
+                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Pal.card2)
             )
     }
 }
@@ -289,12 +362,12 @@ package struct JCheck: View {
         Button(action: { if !locked { action() } }) {
             ZStack {
                 RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .fill(state == .off ? Color.clear : Pal.accent)
+                    .fill(state == .off ? Color.clear : Pal.on)
                 RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .stroke(state == .off ? Pal.lineStrong : Pal.accent, lineWidth: 1.5)
+                    .stroke(state == .off ? Pal.lineStrong : Pal.on, lineWidth: 1.5)
                 if state != .off {
                     Image(systemName: state == .on ? "checkmark" : "minus")
-                        .font(.system(size: 10, weight: .bold))
+                        .jFont(10, weight: .bold)
                         .foregroundStyle(Color.white)
                 }
             }
@@ -322,17 +395,14 @@ package struct JButtonStyle: ButtonStyle {
 
     package func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 13, weight: .medium))
+            .jFont(13, weight: .medium)
             .foregroundStyle(foreground)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 9)
-            .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(background)
-                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .stroke(kind == .ghost && enabled ? Pal.lineStrong : Color.clear, lineWidth: 0.5))
-            )
+            .padding(.vertical, 10)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(background))
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 
     private var foreground: Color {
@@ -340,8 +410,8 @@ package struct JButtonStyle: ButtonStyle {
         return kind == .primary ? Pal.buttonInk : Pal.ink
     }
     private var background: Color {
-        if !enabled { return Pal.card }
-        return kind == .primary ? Pal.button : Pal.bg
+        if !enabled { return Pal.card2 }
+        return kind == .primary ? Pal.button : Pal.card2
     }
 }
 
@@ -366,13 +436,13 @@ package struct JBanner: View {
         Button { action?() } label: {
             HStack(spacing: 8) {
                 LeanIcon(icon, size: 14)
-                Text(text).font(.system(size: 12)).frame(maxWidth: .infinity, alignment: .leading)
-                if let actionTitle { Text(actionTitle).font(.system(size: 12, weight: .medium)) }
+                Text(text).jFont(12).frame(maxWidth: .infinity, alignment: .leading)
+                if let actionTitle { Text(actionTitle).jFont(12, weight: .medium) }
                 if let chevron { LeanIcon(chevron, size: 11) }
             }
-            .foregroundStyle(Pal.warn)
-            .padding(.horizontal, 10).padding(.vertical, 8)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Pal.warnBg))
+            .foregroundStyle(Tint.cleaner.foreground)
+            .padding(.horizontal, 14).padding(.vertical, 11)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Tint.cleaner.background))
         }
         .buttonStyle(.plain)
         .disabled(action == nil)
@@ -391,15 +461,12 @@ package struct JTile: View {
     }
     package var body: some View {
         VStack(spacing: 2) {
-            Text(label).font(.system(size: 11)).foregroundStyle(Pal.ink3).lineLimit(1).minimumScaleFactor(0.8)
-            Text(value).font(.system(size: 15, weight: .medium)).foregroundStyle(Pal.ink).lineLimit(1).minimumScaleFactor(0.7)
+            Text(label).jFont(11).foregroundStyle(Pal.ink3).lineLimit(1).minimumScaleFactor(0.8)
+            Text(value).jFont(15, weight: .medium).foregroundStyle(Pal.ink).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8).padding(.horizontal, 4)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Pal.bg)
-                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Pal.line, lineWidth: 0.5))
-        )
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Pal.card2))
     }
 }
 

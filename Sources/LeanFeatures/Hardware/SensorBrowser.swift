@@ -13,9 +13,9 @@ struct SensorValueRow: View {
             VStack(alignment: .trailing, spacing: 2) {
                 let level = MonLevel.temp(reading.temp)
                 Text(String(format: "%.1f °C", reading.temp)).monospacedDigit()
-                Text(level.temperatureLabel).font(.caption2)
+                Text(level.temperatureLabel).jFont(11)
             }.foregroundStyle(MonLevel.temp(reading.temp).color)
-        }.font(.callout)
+        }.jFont(12)
     }
 }
 
@@ -35,7 +35,7 @@ struct SensorBrowser: View {
         let start = currentPage * pageSize
         VStack(alignment: .leading, spacing: 10) {
             Button(action: back) { Label(tr("Monitor"), systemImage: "chevron.left") }.buttonStyle(.link)
-            Text(tr("Temperature sensors")).font(.headline)
+            Text(tr("Temperature sensors")).jFont(13, weight: .semibold)
             TextField(tr("Find a sensor"), text: $query)
                 .onChange(of: query) { _, _ in page = 0 }
             if matches.isEmpty {
@@ -44,7 +44,7 @@ struct SensorBrowser: View {
                 let current = Array(matches.dropFirst(start).prefix(pageSize))
                 ForEach(Array(current.enumerated()), id: \.element.id) { index, reading in
                     if index == 0 || current[index - 1].category != reading.category {
-                        Text(reading.category).font(.caption.weight(.semibold)).foregroundStyle(Pal.ink2)
+                        Text(reading.category).jFont(11, weight: .semibold).foregroundStyle(Pal.ink2)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     JDivider()

@@ -94,7 +94,7 @@ package enum DisplayCheck {
             }
 
             // Mirrored displays share a mode with their group; unknown sizes cannot be compared.
-            guard !catalog.isMirrored, let currentDensity, let target else {
+            guard !catalog.isMirrored, currentDensity != nil, let target else {
                 return verdict(recommended: nil, result: currentDensity, skipped: true)
             }
 

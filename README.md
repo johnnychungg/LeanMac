@@ -6,101 +6,165 @@
 
 **Battery care, system monitoring and everyday Mac tools in one menu bar app.**
 
-A native, open-source app for Apple Silicon Macs. Keep charging under control, see what your Mac is doing, manage windows and clean up files from one place.
+A native, open-source app for Apple Silicon Macs. Keep charging under control, see what your Mac is doing, arrange windows, tune your displays and clean up files from one popover.
 
-[**Download for macOS**](https://github.com/johnnychungg/LeanMac/releases/latest) · [Explore features](#features) · [Installation](#install) · [Build from source](#build-from-source)
+[**Download for macOS**](https://github.com/johnnychungg/LeanMac/releases/latest) · [Features](#features) · [Shortcuts](#keyboard-shortcuts) · [Install](#install) · [Build from source](#build-from-source)
 
 [![Apple Silicon · macOS 14+](https://img.shields.io/badge/macOS-Apple%20Silicon%20·%2014%2B-black?style=flat-square&logo=apple)](#install)
 [![GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue?style=flat-square)](LICENSE)
 
 <br>
 
-<img src="Docs/images/overview.png" alt="Overview showing battery, quick actions and RAM pressure" width="260">&nbsp;
-<img src="Docs/images/tools.png" alt="Utilities showing Keep awake, Reduce effects and window shortcuts" width="260">&nbsp;
-<img src="Docs/images/monitor.png" alt="Hardware Monitor showing CPU, RAM pressure, GPU, battery, SSD and network" width="260">
+<img src="Docs/images/overview.png" alt="Overview: battery, CPU, RAM, temperature and display tiles" width="260">&nbsp;
+<img src="Docs/images/tools.png" alt="Tools: Keep awake and window feature tiles" width="260">&nbsp;
+<img src="Docs/images/monitor.png" alt="Hardware Monitor: CPU, RAM, GPU, battery, SSD, fan and network tiles" width="260">
 
 </div>
 
-## Your Mac, at a glance
+## At a glance
 
-| Overview | Tools | Monitor |
-| --- | --- | --- |
-| Battery status, quick actions and memory pressure | Keep awake, visual effects and window shortcuts | CPU, GPU, RAM, temperature, storage and network readings |
+LeanMac lives in the menu bar and opens a single popover with four tabs:
 
-LeanMac is written in Swift and lives in the menu bar. It is free and open source, with no account, ads, subscription or telemetry. Use the features you need and grant permissions as you go.
+| Tab | What you find there |
+| --- | --- |
+| **Overview** | Battery, CPU, RAM and temperature as tiles, one-click Keep awake and screenshot actions, and your displays |
+| **Hardware** | **Battery** care and charge limits · **Displays** brightness, resolution and tuning · **Monitor** live readings and sensors |
+| **Tools** | **Utilities** (Keep awake, window tools, Finder cut and paste, Reduce effects) · **Startup** items · **Processes** by energy use |
+| **Cleaner** | **Junk** · **Uninstall** apps with their leftovers · **Large files** |
+
+It is written in Swift, free and open source, with no account, ads, subscription or telemetry. Every feature is optional: turn on what you need and grant permissions as you go.
 
 ## Features
 
 ### 🔋 Battery
 
-- **Charge limit.** Set the same 80–100% limit as **System Settings → Battery** on supported Macs. macOS applies it even when LeanMac is closed. On other supported hardware, LeanMac can manage charging through its optional SMC helper.
-- **Hold around a level.** Choose 50–70% in five-point steps on compatible Macs with the helper. LeanMac may discharge the battery while connected to power to bring it into the target range. macOS takes over when the Mac sleeps or LeanMac quits.
-- **Calibration.** Start a cycle or enable automatic calibration every 30, 45 or 60 days in **Hardware → Battery**. On supported Macs with the helper, LeanMac can discharge while plugged in. Otherwise, unplug to discharge to 20%, then reconnect. LeanMac restores the previous limit after calibration.
-- **Return to limit after a full charge.** Enable the option to use battery power down to the macOS limit after the battery reaches 100% and finishes charging. This requires the charge helper and supported hardware. It can also run after a manually requested full charge.
-- **Battery details.** View health, cycle count, temperature, adapter power and charging history. The LeanMac-managed limiter also offers a temporary 100% top-up.
+- **Charge limit.** Set the same 80–100% limit as **System Settings → Battery** on supported Macs. macOS applies it even when LeanMac is closed and no helper is needed. On other supported hardware, LeanMac manages charging through its optional SMC helper.
+- **Hold around a level.** Choose 50–70% in five-point steps on compatible Macs with the helper. LeanMac may discharge the battery while plugged in to reach the range. macOS takes over when the Mac sleeps or LeanMac quits.
+- **Return to limit after a full charge.** When macOS finishes a 100% gauge refresh, LeanMac runs on battery until the limit is reached again. Requires the helper.
+- **Temporary 100% top-up.** Charge to full once, for a trip, then go back to the limit (LeanMac-managed limiter).
+- **Calibration.** Run it now or automatically every 30, 45 or 60 days: drain to 20%, charge to 100%, rest 15 minutes, then lock again. With the helper LeanMac can discharge while plugged in; otherwise it tells you when to unplug and reconnect.
+- **Stay awake with the lid closed.** Keep the Mac running with the lid shut, for an external display or a long download. It also blocks idle sleep. It turns itself off at 10% battery, when LeanMac quits or crashes, and on unplug if you limit it to adapter power. Requires the helper. Do not carry a closed Mac in a bag while it is on.
+- **Sleep Guard.** Turn off Bluetooth when the lid closes to prevent Dark Wake and background heat, restore it on wake, and get a report of how much the battery drained during sleep.
+- **Details and history.** Health, cycle count, temperature, adapter wattage, time remaining and a paginated charging history you can clear.
+- **Alerts.** Notifications for low battery (20% and 10%), a battery hotter than 38 °C, and an external display draining the battery below 20%.
 
-### 📊 Hardware Monitor
+### 🖥️ Displays
 
-- **Live readings.** Track CPU and GPU utilization, RAM pressure, temperatures, fan speeds, SSD space and network activity. Use the ⓘ beside RAM to see how pressure is estimated. The second RAM column shows temperature when a supported sensor is available and used / total memory otherwise.
-- **Menu bar metrics.** Choose Icon only, Compact or Custom and show the system readings you want beside the LeanMac icon.
+- **Brightness for every display.** Built-in and external displays get their own slider. ⌘F1 / ⌘F2 change the display under the pointer and show an on-screen indicator.
+- **Resolution and refresh rate.** Pick HiDPI or native modes and any refresh rate macOS supports. A change you do not confirm reverts after 15 seconds.
+- **Display tuning.** Analyze all connected displays and match their UI size and refresh rate in one step, with the same confirm-or-revert safety net.
 
-### 🧰 Windows, displays and shortcuts
+<p align="center"><img src="Docs/images/displays.png" alt="Hardware → Displays: brightness, resolution, refresh rate and Display tuning" width="240"></p>
 
-- **Window snapping and switching.** Snap windows to halves and corners, move them between displays, or use ⌘Tab to browse live thumbnails. The switcher can show only windows on the current display.
-- **Display controls.** Change brightness, resolution and refresh rate. Use ⌘F1 / ⌘F2 for brightness on the display under the pointer. Display mode changes revert after 15 seconds if you leave them unconfirmed.
-- **Annotated screenshots.** Capture an area with ⌘⇧4, then draw, add text, pixelate or redact before copying or saving. If the native macOS shortcut still takes precedence, disable **Save picture of selected area as a file** in **System Settings → Keyboard → Keyboard Shortcuts → Screenshots**.
-- **Utilities.** Keep the Mac awake, reduce motion, transparency and window animations, cut and paste in Finder with ⌘X / ⌘V, manage startup items and see which apps are using the most energy. Customize shortcuts in **Settings → Shortcuts**.
-- **Sleep Guard.** Let LeanMac turn off Bluetooth when you close the lid and restore it when your Mac wakes. You can also see a report of the last sleep.
+### 📊 Monitor
+
+- **Live tiles.** CPU usage and temperature, RAM pressure (ⓘ explains how it is estimated) with RAM temperature or used / total memory, GPU, battery, SSD space, fan speed and network up/down.
+- **Heat at a glance.** Thermal state, throttling and the hottest spot. **View all sensors** opens a searchable list of every temperature sensor.
+- **Menu bar readings.** Show the icon only, a compact preset or a custom set of readings beside the LeanMac icon.
+
+### 🪟 Windows, screenshots and utilities
+
+- **Window snapping.** Halves, corners, maximize, center and restore with the keyboard, and move windows to the next or previous display. See [Keyboard shortcuts](#keyboard-shortcuts).
+- **Window switcher.** ⌘Tab shows live thumbnails, including minimized windows. Use the arrow keys to move in the grid, **W** to close a window, **Q** to quit its app and **Esc** to cancel. It can show only windows on the current display.
+- **Annotated screenshots.** Press ⌘⇧4 or F4, drag an area (hold Space to move it, Tab to switch screens), then add arrows, rectangles, pen or highlighter strokes and text, pixelate or redact. Copy with ⌘C, save to `Downloads/Screenshots` with ⌘S, undo with ⌘Z.
+- **Finder cut and paste.** ⌘X then ⌘V moves files in Finder. Esc cancels.
+- **Keep awake.** For 15 minutes, 30 minutes, 1 or 2 hours, or indefinitely, from Overview or Tools.
+- **Reduce effects.** One switch for Reduce Motion, Reduce Transparency and lighter window animations. Turning it off restores your previous settings.
+- **Startup items.** See and switch off third-party Launch Agents, optionally show Apple items, or jump to macOS Login Items.
+- **Processes.** The apps using the most energy right now, with a quit button.
+- **Secure Input warning.** If an app blocks keyboard shortcuts with Secure Input, LeanMac names it so you know what to quit.
 
 ### 🧹 Cleaner
 
-- **Junk.** Review caches, logs, crash reports, Trash and Xcode DerivedData when present. A **≥** next to Trash size marks a subtotal when Finder provides sizes for only some items. Emptying Trash requires a separate confirmation and deletes its contents permanently.
-- **Uninstall.** Each row shows the combined size of the app and its matched files before you select it. LeanMac moves both into Trash using your current permissions. macOS-protected app containers and ambiguous matches stay in place. If an item cannot be moved, you can reveal it in Finder.
-- **Large files.** Find large files in your personal folders and choose which ones to move to Trash.
+- **Junk.** App caches, logs and crash reports, Trash and Xcode DerivedData when present. A **≥** before the Trash size means Finder could measure only some items. Emptying Trash asks for a separate confirmation and deletes permanently.
+- **Uninstall.** Search your apps; each row shows the size of the app plus its matched files. LeanMac moves both to the Trash. macOS-protected containers and ambiguous matches stay in place, and items that cannot be moved can be revealed in Finder.
+- **Large files.** Find files above a size you choose in your personal folders and move the ones you pick to the Trash.
 
-LeanMac supports Light, Dark and automatic appearance with custom duotone icons for its features. The interface is available in English, Vietnamese, Japanese, Simplified Chinese, Korean and Spanish.
+Everything except emptying Trash goes to the Trash, so it can be recovered.
+
+### 🎨 Look and feel
+
+- **Bento layout.** Each area has its own color, so a tile says what it is before you read it: green for battery, blue for CPU, purple for memory, orange for heat, cyan for displays and amber for the cleaner. Big readings use rounded, tabular digits.
+- **Floating tab bar.** A pill bar with a sliding indicator switches tabs. Content fades out above it instead of scrolling underneath.
+- **Sized to your screen.** The popover is 400 points wide and grows with the screen height up to 720 points.
+- **Your settings, respected.** Light, Dark or automatic appearance; Small, Default or Large text; with **Reduce motion** on in System Settings, slides become quick fades.
+- **Languages.** English, Vietnamese, Japanese, Simplified Chinese, Korean and Spanish.
+
+<p align="center">
+<img src="Docs/images/overview.png" alt="Overview in Dark appearance" width="240">&nbsp;
+<img src="Docs/images/overview-light.png" alt="Overview in Light appearance" width="240">
+</p>
+
+## Keyboard shortcuts
+
+Defaults are listed below. Change, add or disable any of them in **Settings → Shortcuts**; LeanMac warns about combinations that clash with macOS or with each other. Window shortcuts need the Accessibility permission.
+
+| Action | Default |
+| --- | --- |
+| Left / right / top / bottom half | ⌃⌥← / ⌃⌥→ / ⌃⌥↑ / ⌃⌥↓ |
+| Top left / top right / bottom left / bottom right | ⌃⌥U / ⌃⌥I / ⌃⌥J / ⌃⌥K (or keypad 7 / 9 / 1 / 3) |
+| Maximize · center · restore | ⌃⌥↩ · ⌃⌥C · ⌃⌥⌫ |
+| Next / previous display | ⌥⌘→ or ⌥⌘↑ / ⌥⌘← or ⌥⌘↓ |
+| Switch windows | ⌘Tab or ⌥Tab (add ⇧ to go back) |
+| Annotated screenshot | ⌘⇧4 or F4 |
+| Brightness of the display under the pointer | ⌘F1 / ⌘F2 |
+
+If ⌘⇧4 still opens the macOS screenshot tool, turn off **Save picture of selected area as a file** in **System Settings → Keyboard → Keyboard Shortcuts → Screenshots**.
 
 ## Install
 
-**Requirements** — an Apple Silicon Mac with macOS 14 Sonoma or later. Some hardware and charging controls depend on model and macOS support.
+**Requirements:** an Apple Silicon Mac with macOS 14 Sonoma or later. Some hardware and charging controls depend on the model and macOS version.
 
 1. Download the DMG from [GitHub Releases](https://github.com/johnnychungg/LeanMac/releases/latest).
-2. Open the DMG and drag **LeanMac.app** to **Applications**.
-3. Open LeanMac. The app is self-signed and is distributed without Apple notarization. If macOS blocks the first launch, go to **System Settings → Privacy & Security** and choose **Open Anyway**.
-4. Open **LeanMac → Settings → Permissions** to grant access for the features you use.
+2. Open it and drag **LeanMac.app** to **Applications**.
+3. Open LeanMac. The app is self-signed and not notarized by Apple. If macOS blocks the first launch, go to **System Settings → Privacy & Security** and choose **Open Anyway**.
+4. Open **Settings → Permissions** and grant access for the features you use.
 
 | Permission | Used for |
 | --- | --- |
-| Accessibility | Window snapping, the window switcher, Finder cut and paste, and global shortcuts |
+| Accessibility | Window snapping, the window switcher, Finder cut and paste and global shortcuts |
 | Screen Recording | Window thumbnails and annotated screenshots |
-| Bluetooth | Sleep Guard's Bluetooth controls |
-| Administrator approval | Installing or removing the optional SMC helper for adapter control and LeanMac-managed charging |
+| Bluetooth | Sleep Guard |
+| Administrator approval | Installing or removing the optional SMC helper |
 
-The macOS Charge Limit works without the SMC helper. LeanMac can check for signed updates under **Settings → Updates**. For a manual update, use the latest DMG. Version 1.5.0 also supports signed DMG updates for future releases. Self-built copies are updated by rebuilding from source.
+### The optional SMC helper
+
+The helper is a small script installed with your administrator approval. A user-specific sudoers entry lets LeanMac run only its fixed commands. It enables adapter control, LeanMac-managed charging, holding a lower level, discharging while plugged in and the lid-closed awake mode. The macOS charge limit works without it. When a new LeanMac version ships a newer helper, **Hardware → Battery** shows **SMC Helper update required**; reinstalling asks for approval once. Remove it any time in **Settings → Advanced**.
+
+### Settings
+
+**General** holds language, appearance, text size and launch at login. **Updates** checks for and installs new versions. **Diagnostics** copies a report for bug reports. **About** shows the version and license and has a Quit button.
 
 ## Updates, privacy and security
 
-LeanMac’s optional update check talks to GitHub. Before installing an update, LeanMac verifies the signed metadata, the download checksum and the app's signing identity.
+The update check is the only network access LeanMac makes, and it talks only to GitHub. Before installing an update LeanMac verifies the signed metadata, the download checksum and the app's signing identity. Turn automatic checks off in **Settings → Updates**. Self-built copies are updated by rebuilding from source.
 
-The optional helper uses a user-specific sudoers entry restricted to fixed commands. Some hardware features rely on private macOS interfaces and may be unavailable after an OS update or on a different model. See the [security policy](.github/SECURITY.md), [update design](Docs/adr/0004-update-check.md) and [third-party notices](Docs/third-party.md).
+Some hardware features rely on private macOS interfaces and may stop working after an OS update or on a different model. See the [security policy](.github/SECURITY.md), the [update design](Docs/adr/0004-update-check.md) and the [third-party notices](Docs/third-party.md).
 
 ## Build from source
 
 ```bash
 git clone https://github.com/johnnychungg/LeanMac.git
 cd LeanMac
-./Scripts/setup-signing-identity.sh
-./build.sh
+./Scripts/setup-signing-identity.sh   # once: creates the signing identity
+./build.sh                            # builds, installs to /Applications and launches
 ```
 
-Use the same signing identity on subsequent builds to preserve macOS permissions. Run `./build.sh --dev --no-run` for a contributor build with hardware writes disabled. Run `swift test` with full Xcode. App logs are in `~/Library/Logs/LeanMac/leanmac.log`.
+Keep using the same signing identity so macOS keeps your permissions between builds.
+
+| Command | Purpose |
+| --- | --- |
+| `./build.sh --no-run` | Package `build/LeanMac.app` without installing |
+| `./build.sh --dev --no-run` | Contributor build: no helper, no SMC writes |
+| `swift test` | Unit tests (needs full Xcode) |
+| `LEANMAC_SNAPSHOT_DIR=/path swift test --filter UISnapshotTests` | Render every screen to PNG in Light and Dark with fake battery data |
+
+App logs are written to `~/Library/Logs/LeanMac/leanmac.log`.
 
 ## Contributing
 
-Start with the [contributing guide](.github/CONTRIBUTING.md) and the [architecture overview](Docs/ARCHITECTURE.md). Use [GitHub Issues](https://github.com/johnnychungg/LeanMac/issues) for bugs or ideas and the [security policy](.github/SECURITY.md) for private reports. Translators can follow the [localization guide](App/Bundle/Localization/README.md).
-
-Maintainers can find the [changelog](Docs/CHANGELOG.md) and [release procedure](Docs/releasing.md) in the repository.
+Start with the [contributing guide](.github/CONTRIBUTING.md) and the [architecture overview](Docs/ARCHITECTURE.md). Use [GitHub Issues](https://github.com/johnnychungg/LeanMac/issues) for bugs and ideas and the [security policy](.github/SECURITY.md) for private reports. Translators can follow the [localization guide](App/Bundle/Localization/README.md). Maintainers will find the [changelog](Docs/CHANGELOG.md) and the [release procedure](Docs/releasing.md) in the repository.
 
 ## License
 
-LeanMac is distributed under [GPL-3.0-only](LICENSE). The bundled SMC utility is derived from [smcFanControl](https://github.com/hholtmann/smcFanControl). Attribution and licenses for bundled code are listed in [third-party notices](Docs/third-party.md).
+LeanMac is distributed under [GPL-3.0-only](LICENSE). It is a modified version of [HyperMac](https://github.com/mrgoose000000-gif/HyperMac) v1.9.8 (GPL-3.0), changed from 2026-11-26 onward. The bundled SMC utility is derived from [smcFanControl](https://github.com/hholtmann/smcFanControl). Attribution and licenses for bundled code are listed in [third-party notices](Docs/third-party.md).

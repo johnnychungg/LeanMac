@@ -11,7 +11,7 @@ struct PrivilegedHelperTests {
         #expect(PrivilegedHelper.powerPath == "/Library/PrivilegedHelperTools/com.local.leanmac.power")
         #expect(PrivilegedHelper.smcPath == "/Library/PrivilegedHelperTools/com.local.leanmac.smc")
         #expect(PrivilegedHelper.sudoersPath == "/etc/sudoers.d/leanmac_power")
-        #expect(PrivilegedHelper.requiredVersion == 2)
+        #expect(PrivilegedHelper.requiredVersion == 3)
     }
 
     @Test func chargeLimitAcceptsOnlyHelperRange() {
@@ -35,10 +35,14 @@ struct PrivilegedHelperTests {
         #expect(PrivilegedHelper.sudoCommand(.chargeOn(eighty)) == "sudo -n \(p) charge-on 80")
         #expect(PrivilegedHelper.sudoCommand(.dischargeOn) == "sudo -n \(p) discharge-on \(pid)")
         #expect(PrivilegedHelper.sudoCommand(.dischargeOff) == "sudo -n \(p) discharge-off")
+        #expect(PrivilegedHelper.sudoCommand(.lidAwakeOn(acOnly: true)) == "sudo -n \(p) lid-awake-on ac \(pid)")
+        #expect(PrivilegedHelper.sudoCommand(.lidAwakeOn(acOnly: false)) == "sudo -n \(p) lid-awake-on any \(pid)")
+        #expect(PrivilegedHelper.sudoCommand(.lidAwakeOff) == "sudo -n \(p) lid-awake-off")
     }
 
     @Test func everyCommandLineContainsOnlySafeCharacters() {
-        let all: [HelperCommand] = [.version, .status, .dischargeOn, .dischargeOff,
+        let all: [HelperCommand] = [.version, .status, .dischargeOn, .dischargeOff, .lidAwakeOn(acOnly: true),
+                                    .lidAwakeOn(acOnly: false), .lidAwakeOff,
                                     .chargeOff(ChargeLimit(clamping: 20)), .chargeOn(ChargeLimit(clamping: 100))]
         let allowed = Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -./_")
         for command in all {
@@ -53,6 +57,8 @@ struct PrivilegedHelperTests {
         #expect(HelperCommand.dischargeOff.writesHardware)
         #expect(HelperCommand.chargeOn(ChargeLimit(clamping: 90)).writesHardware)
         #expect(HelperCommand.chargeOff(ChargeLimit(clamping: 90)).writesHardware)
+        #expect(HelperCommand.lidAwakeOn(acOnly: true).writesHardware)
+        #expect(HelperCommand.lidAwakeOff.writesHardware)
     }
 
     @Test func parsesHelperVersion() {
@@ -98,5 +104,20 @@ struct PrivilegedHelperTests {
     @Test func appleScriptEscapesQuotesAndBackslashes() throws {
         let source = HelperInstallCommand.appleScript(for: #"a "b" \c"#)
         #expect(source == #"do shell script "a \"b\" \\c" with administrator privileges"#)
+    }
+
+    /// Removal must not stop half-way on a Mac without a charge key (charge-on exits 1 there), but it must still
+    /// refuse to run anything that is not the root-owned helper.
+    @Test func uninstallRestoresBestEffortButChecksOwnershipFatally() {
+        let script = HelperInstallCommand.uninstallShellCommand
+        #expect(script.contains(#""$p" discharge-off || true"#))
+        #expect(script.contains(#""$p" charge-on 100 || true"#))
+        #expect(script.contains(#""$p" lid-awake-off || true"#))
+        #expect(script.contains(#"= 0 ] || exit 1"#))
+        #expect(script.hasPrefix("set -e"))
+        #expect(script.contains("w='\(HelperInstallCommand.watchdogPIDPath)'"))
+        #expect(script.contains(#"/bin/rm -f "$w" '\#(PrivilegedHelper.sudoersPath)' "$p" "$s""#))
+        // the watchdog is only killed after the same identity match the helper uses
+        #expect(script.contains("com[.]local[.]leanmac[.]power watchdog "))
     }
 }

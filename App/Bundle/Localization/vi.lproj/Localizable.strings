@@ -432,10 +432,7 @@
 "Waiting for your confirmation" = "Đang chờ xác nhận";
 "%@ is blocking keyboard shortcuts (Secure Input). Quit it to restore them." = "%@ đang chặn phím tắt (Secure Input). Thoát nó để phím tắt hoạt động lại.";
 "About LeanMac" = "Giới thiệu LeanMac";
-"Battery details" = "Chi tiết pin";
-"Cancel top-up" = "Huỷ sạc đầy";
 "Charge locked at %@ %%" = "Giữ pin ở %@ %%";
-"Charge to 100 %%" = "Sạc lên 100 %%";
 "Cool" = "Mát";
 "Empty Trash" = "Dọn sạch Thùng rác";
 "Find a sensor" = "Tìm cảm biến";
@@ -444,10 +441,8 @@
 "No matching sensors" = "Không tìm thấy cảm biến";
 "Previous page" = "Trước";
 "Next page" = "Sau";
-"Quick actions" = "Thao tác nhanh";
 "Select the Trash separately to empty it." = "Chọn riêng Thùng rác để dọn sạch.";
 "Start 30 min" = "Bật 30 phút";
-"Stop" = "Dừng";
 "Temperature sensors" = "Cảm biến nhiệt độ";
 "View all sensors" = "Xem tất cả cảm biến";
 "Warm" = "Ấm";
@@ -506,6 +501,7 @@
 "This is the same limit as System Settings → Battery. It works when LeanMac is closed." = "Đây là cùng giới hạn với Cài đặt hệ thống → Pin. Giới hạn vẫn hoạt động khi LeanMac đã đóng.";
 "macOS did not apply the charge limit. Check Battery settings." = "macOS chưa áp dụng giới hạn sạc. Hãy kiểm tra cài đặt Pin.";
 "Set up charge helper" = "Thiết lập trình hỗ trợ sạc";
+"Requires the charge helper." = "Cần trình hỗ trợ sạc.";
 "Hold around a level" = "Giữ pin quanh một mức";
 "Targets %@–%@ %% while awake. macOS takes over during sleep or when LeanMac quits." = "Giữ pin trong khoảng %@–%@ %% khi máy thức. macOS tiếp quản khi máy ngủ hoặc LeanMac thoát.";
 "%@ %% hold paused. macOS is managing charging." = "Đã tạm dừng giữ pin quanh %@ %%. macOS đang quản lý sạc.";
@@ -513,7 +509,6 @@
 "Critical" = "Nghiêm trọng";
 "Memory proximity" = "Gần bộ nhớ";
 "Memory temperature" = "Nhiệt độ bộ nhớ";
-"RAM temperature sensor unavailable." = "Không đọc được cảm biến nhiệt độ RAM.";
 "Memory pressure" = "Áp lực bộ nhớ";
 "The Memory Pressure percentage is estimated as 100%% minus system-wide available memory. The color follows the macOS pressure status." = "Tỷ lệ Pressure được ước tính bằng 100%% trừ tỷ lệ bộ nhớ khả dụng của toàn hệ thống. Màu theo trạng thái áp lực bộ nhớ của macOS.";
 "Protected app containers are left in place." = "Các thư mục dữ liệu ứng dụng được macOS bảo vệ sẽ được giữ lại.";
@@ -531,3 +526,16 @@
 "Return to limit after full charge" = "Đưa pin về giới hạn sau khi sạc đầy";
 
 "When macOS finishes a gauge refresh at 100%%, LeanMac uses battery power until the limit is reached." = "Khi macOS hoàn tất đo pin ở 100%, LeanMac sẽ dùng pin xuống đến giới hạn của macOS.";
+"Stay awake with the lid closed" = "Gập máy vẫn chạy";
+"Only on power adapter" = "Chỉ khi cắm sạc";
+"The Mac keeps running with the lid closed, for example with an external display or for downloads, and does not sleep when idle either. It stops at 10%% battery, when LeanMac quits or crashes, and when you unplug in adapter-only mode. Do not carry a closed Mac in a bag while this is on: it can overheat." = "Mac tiếp tục chạy khi gập máy, ví dụ khi dùng màn hình ngoài hoặc đang tải dữ liệu, và cũng không ngủ khi để yên. Chế độ tự tắt khi pin còn 10%%, khi LeanMac thoát hoặc bị crash, và khi rút sạc ở chế độ chỉ khi cắm sạc. Không bỏ Mac đang gập vào túi khi bật chế độ này vì máy có thể quá nóng.";
+"Off" = "Tắt";
+"On: the Mac keeps running when you close the lid" = "Bật: Mac vẫn chạy khi gập máy";
+"Could not change the sleep setting" = "Không đổi được thiết lập ngủ";
+"Paused: battery at 10%% or lower" = "Tạm dừng: pin còn 10%% hoặc thấp hơn";
+"Paused on battery power" = "Tạm dừng khi dùng pin";
+"Starting…" = "Đang bật…";
+"Text size" = "Cỡ chữ";
+"Small" = "Nhỏ";
+"Default" = "Mặc định";
+"Large" = "Lớn";

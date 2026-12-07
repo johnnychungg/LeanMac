@@ -429,10 +429,7 @@
 "Waiting for your confirmation" = "확인 대기 중";
 "%@ is blocking keyboard shortcuts (Secure Input). Quit it to restore them." = "%@ 이(가) 키보드 단축키를 막고 있습니다(Secure Input). 종료하면 복구됩니다.";
 "About LeanMac" = "LeanMac 정보";
-"Battery details" = "배터리 세부 정보";
-"Cancel top-up" = "완충 취소";
 "Charge locked at %@ %%" = "%@ %%에서 충전 제한";
-"Charge to 100 %%" = "100 %%까지 충전";
 "Cool" = "서늘함";
 "Empty Trash" = "휴지통 비우기";
 "Find a sensor" = "센서 검색";
@@ -441,10 +438,8 @@
 "No matching sensors" = "일치하는 센서 없음";
 "Previous page" = "이전";
 "Next page" = "다음";
-"Quick actions" = "빠른 작업";
 "Select the Trash separately to empty it." = "휴지통을 비우려면 휴지통만 선택하세요.";
 "Start 30 min" = "30분 시작";
-"Stop" = "중지";
 "Temperature sensors" = "온도 센서";
 "View all sensors" = "모든 센서 보기";
 "Warm" = "따뜻함";
@@ -503,6 +498,7 @@
 "This is the same limit as System Settings → Battery. It works when LeanMac is closed." = "시스템 설정 → 배터리와 동일한 한도입니다. LeanMac을 종료해도 적용됩니다.";
 "macOS did not apply the charge limit. Check Battery settings." = "macOS가 충전 한도를 적용하지 못했습니다. 배터리 설정을 확인하세요.";
 "Set up charge helper" = "충전 보조 도구 설정";
+"Requires the charge helper." = "충전 보조 도구가 필요합니다.";
 "Hold around a level" = "지정한 수준 안팎 유지";
 "Targets %@–%@ %% while awake. macOS takes over during sleep or when LeanMac quits." = "Mac이 깨어 있는 동안 %@–%@ %%를 목표로 유지합니다. 잠자기 중이거나 LeanMac이 종료되면 macOS가 관리합니다.";
 "%@ %% hold paused. macOS is managing charging." = "%@ %% 유지가 일시 중지되었습니다. macOS가 충전을 관리합니다.";
@@ -510,7 +506,6 @@
 "Critical" = "위험";
 "Memory proximity" = "메모리 주변";
 "Memory temperature" = "메모리 온도";
-"RAM temperature sensor unavailable." = "RAM 온도 센서를 사용할 수 없습니다.";
 "Memory pressure" = "메모리 압력";
 "The Memory Pressure percentage is estimated as 100%% minus system-wide available memory. The color follows the macOS pressure status." = "메모리 압력 비율은 100%%에서 시스템 전체의 사용 가능한 메모리 비율을 뺀 추정치입니다. 색상은 macOS의 상태를 따릅니다.";
 "Protected app containers are left in place." = "보호된 앱 컨테이너는 그대로 유지됩니다.";
@@ -528,3 +523,16 @@
 "Return to limit after full charge" = "완충 후 한도로 복귀";
 
 "When macOS finishes a gauge refresh at 100%%, LeanMac uses battery power until the limit is reached." = "macOS가 100%에서 배터리 측정을 마치면 LeanMac이 macOS 충전 한도까지 배터리를 사용합니다.";
+"Stay awake with the lid closed" = "덮개를 닫아도 깨어 있기";
+"Only on power adapter" = "전원 어댑터 연결 시에만";
+"The Mac keeps running with the lid closed, for example with an external display or for downloads, and does not sleep when idle either. It stops at 10%% battery, when LeanMac quits or crashes, and when you unplug in adapter-only mode. Do not carry a closed Mac in a bag while this is on: it can overheat." = "덮개를 닫아도 Mac이 계속 작동하며(외부 디스플레이 사용 중이거나 다운로드 중일 때 등), 유휴 상태에서도 잠자기 상태로 전환되지 않습니다. 배터리 10%%, LeanMac 종료 또는 충돌 시, 전원 어댑터 전용 모드에서 어댑터를 분리하면 중지됩니다. 이 기능을 켠 상태로 닫힌 Mac을 가방에 넣지 마세요. 과열될 수 있습니다.";
+"Off" = "끔";
+"On: the Mac keeps running when you close the lid" = "켬: 덮개를 닫아도 Mac이 계속 작동합니다";
+"Could not change the sleep setting" = "잠자기 설정을 변경할 수 없습니다";
+"Paused: battery at 10%% or lower" = "일시 중지: 배터리 10%% 이하";
+"Paused on battery power" = "배터리 사용 중 일시 중지";
+"Starting…" = "시작 중…";
+"Text size" = "글자 크기";
+"Small" = "작게";
+"Default" = "기본";
+"Large" = "크게";

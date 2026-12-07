@@ -23,28 +23,28 @@ struct DisplayCard: View {
                 HStack(spacing: 8) {
                     LeanIcon("sun.min", size: 12).foregroundStyle(Pal.ink3)
                     Slider(value: Binding(get: { monitor.brightness }, set: { displayManager.setBrightness($0, for: monitor) }), in: 0...1)
-                        .tint(Pal.accent)
+                        .tint(Tint.display.icon)
                         .controlSize(.small)
                     LeanIcon("sun.max", size: 13).foregroundStyle(Pal.ink3)
                 }
                 DisplayModeControls(displayID: monitor.id, manager: .shared) { EmptyView() }
             } else {
-                Text(tr("Display is off")).font(.system(size: 12)).foregroundStyle(Pal.ink3)
+                Text(tr("Display is off")).jFont(12).foregroundStyle(Pal.ink3)
             }
         } label: {
             HStack(spacing: 10) {
-                LeanIcon(monitor.isBuiltIn ? "laptopcomputer" : "display", size: 20).foregroundStyle(Pal.accent).frame(width: 26)
+                JIcon(name: monitor.isBuiltIn ? "laptopcomputer" : "display", tint: .display)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(monitor.name).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink).lineLimit(1)
+                    Text(monitor.name).jFont(13, weight: .medium).foregroundStyle(Pal.ink).lineLimit(1)
                     Text("\(monitor.resolution) · " + (monitor.isBuiltIn ? tr("Built-in") : tr("External")))
-                        .font(.system(size: 12)).foregroundStyle(Pal.ink3).lineLimit(1)
+                        .jFont(12).foregroundStyle(Pal.ink3).lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 Text("\(Int(round(monitor.brightness * 100))) %")
-                    .font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink)
+                    .jFont(13, weight: .medium).foregroundStyle(Pal.ink)
             }
         }
-        .jCard()
+        .bentoTile(.display)
     }
 }
 
@@ -88,10 +88,10 @@ struct PermissionsStrip: View {
                     Text(allOK
                          ? tr("All permissions granted")
                          : tr("Permissions \(items.count - missing.count)/\(items.count), missing \(missing.map { $0.title.components(separatedBy: " (").first ?? $0.title }.joined(separator: ", "))"))
-                        .font(.system(size: 12))
+                        .jFont(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .lineLimit(2)
-                    Image(systemName: ui.permissionsOpen ? "chevron.up" : "chevron.down").font(.system(size: 11, weight: .medium))
+                    Image(systemName: ui.permissionsOpen ? "chevron.up" : "chevron.down").jFont(11, weight: .medium)
                 }
                 .foregroundStyle(allOK ? Pal.ok : Pal.warn)
                 .padding(.horizontal, 10).padding(.vertical, 8)
@@ -107,14 +107,14 @@ struct PermissionsStrip: View {
                         HStack(spacing: 10) {
                             Circle().fill(item.granted ? Pal.ok : Pal.warn).frame(width: 8, height: 8)
                             VStack(alignment: .leading, spacing: 0) {
-                                Text(item.title).font(.system(size: 13)).foregroundStyle(Pal.ink)
+                                Text(item.title).jFont(13).foregroundStyle(Pal.ink)
                                 if item.required {
-                                    Text(tr("Required")).font(.system(size: 11)).foregroundStyle(Pal.ink3)
+                                    Text(tr("Required")).jFont(11).foregroundStyle(Pal.ink3)
                                 }
                             }
                             Spacer()
                             if item.granted {
-                                Text(tr("Granted")).font(.system(size: 12)).foregroundStyle(Pal.ink3)
+                                Text(tr("Granted")).jFont(12).foregroundStyle(Pal.ink3)
                             } else {
                                 JChip(text: item.actionTitle, selected: true, action: item.action)
                             }
@@ -134,7 +134,7 @@ struct PermissionsStrip: View {
                 .padding(.horizontal, 12).padding(.vertical, 4)
                 .padding(.bottom, 4)
                 .frame(maxWidth: .infinity)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
+                .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
                 .padding(.top, 8)
             }
         }
@@ -155,7 +155,7 @@ struct ShortcutMapView: View {
     var body: some View {
         ForEach(groups, id: \.0) { group in
             VStack(alignment: .leading, spacing: 0) {
-                Text(group.0).font(.system(size: 13, weight: .medium)).foregroundStyle(Pal.ink).padding(.vertical, 8)
+                Text(group.0).jFont(13, weight: .medium).foregroundStyle(Pal.ink).padding(.vertical, 8)
                 ForEach(group.1) { action in
                     JDivider()
                     row(action)
@@ -163,11 +163,11 @@ struct ShortcutMapView: View {
             }
             .padding(.horizontal, 12).padding(.vertical, 2)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Pal.card))
+            .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
         }
 
         if let message = manager.settingsMessage {
-            Text(message).font(.system(size: 12)).foregroundStyle(Pal.warn)
+            Text(message).jFont(12).foregroundStyle(Pal.warn)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
 
@@ -182,10 +182,10 @@ struct ShortcutMapView: View {
         let values = manager.configuration.bindings[action] ?? []
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(action.title).font(.system(size: 13)).foregroundStyle(Pal.ink)
+                Text(action.title).jFont(13).foregroundStyle(Pal.ink)
                 Spacer()
                 Button { ShortcutRecorder.shared.begin(action, index: nil, manager: manager) } label: {
-                    Image(systemName: "plus").font(.system(size: 12, weight: .medium)).foregroundStyle(Pal.ink2)
+                    Image(systemName: "plus").jFont(12, weight: .medium).foregroundStyle(Pal.ink2)
                 }
                 .buttonStyle(.plain)
                 .help(tr("Add shortcut"))
@@ -193,23 +193,23 @@ struct ShortcutMapView: View {
                     Button(tr("Disable shortcuts for this action")) { manager.disable(action); manager.settingsMessage = nil }
                     Button(tr("Restore defaults")) { manager.settingsMessage = manager.restore(action) }
                 } label: {
-                    Image(systemName: "ellipsis").font(.system(size: 12)).foregroundStyle(Pal.ink2)
+                    Image(systemName: "ellipsis").jFont(12).foregroundStyle(Pal.ink2)
                 }
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).frame(width: 20)
             }
             if values.isEmpty {
-                Text(tr("Disabled")).font(.system(size: 12)).foregroundStyle(Pal.ink3)
+                Text(tr("Disabled")).jFont(12).foregroundStyle(Pal.ink3)
             } else {
                 FlowLayout(spacing: 6) {
                     ForEach(Array(values.enumerated()), id: \.offset) { index, binding in
                         HStack(spacing: 4) {
                             Button { ShortcutRecorder.shared.begin(action, index: index, manager: manager) } label: {
-                                Text(binding.title).font(.system(size: 12, weight: .medium, design: .monospaced)).foregroundStyle(Pal.ink)
+                                Text(binding.title).jFont(12, weight: .medium, design: .monospaced).foregroundStyle(Pal.ink)
                             }
                             .buttonStyle(.plain)
                             .help(tr("Click to change"))
                             Button { manager.remove(action, index: index); manager.settingsMessage = nil } label: {
-                                Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Pal.ink3)
+                                Image(systemName: "xmark").jFont(9, weight: .bold).foregroundStyle(Pal.ink3)
                             }
                             .buttonStyle(.plain)
                         }

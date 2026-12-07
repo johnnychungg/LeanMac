@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import Testing
+import Foundation
+import LeanDomain
+import LeanTestSupport
+@testable import LeanFeatures
+
+/// The lid-closed awake mode follows the preference, the power source and the battery floor through the helper.
+@MainActor
+@Suite("Lid awake", .serialized)
+struct LidAwakeTests {
+    private func snapshot(level: Int, plugged: Bool) -> BatterySnapshot {
+        var s = BatterySnapshot()
+        s.currentCapacity = level
+        s.maxCapacity = 100
+        s.designCapacity = 5000
+        s.nominalChargeCapacity = 4500
+        s.isExternalConnected = plugged
+        s.voltage = 12.0
+        return s
+    }
+
+    private func waitUntil(_ timeout: TimeInterval = 3, _ condition: () -> Bool) async -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        while Date() < end {
+            if condition() { return true }
+            try? await Task.sleep(nanoseconds: 20_000_000)
+        }
+        return condition()
+    }
+
+    private func makeManager(level: Int, plugged: Bool, helper: FakeHelperGateway) -> (BatteryManager, FakeBatteryReader) {
+        UserDefaults.standard.removeObject(forKey: "lid_awake_enabled")
+        UserDefaults.standard.removeObject(forKey: "lid_awake_ac_only")
+        let reader = FakeBatteryReader(.snapshot(snapshot(level: level, plugged: plugged)))
+        let manager = BatteryManager(services: .fake(reader: reader, helper: helper))
+        manager.refreshBatteryInfo()
+        manager.isHelperInstalled = true
+        return (manager, reader)
+    }
+
+    private func cleanUp() {
+        UserDefaults.standard.removeObject(forKey: "lid_awake_enabled")
+        UserDefaults.standard.removeObject(forKey: "lid_awake_ac_only")
+    }
+
+    @Test func turningOnSendsAdapterOnlyModeByDefault() async {
+        defer { cleanUp() }
+        let helper = FakeHelperGateway()
+        let (manager, _) = makeManager(level: 60, plugged: true, helper: helper)
+        manager.setLidAwake(true)
+        #expect(await waitUntil { manager.isLidAwakeActive })
+        #expect(helper.commands.contains(.lidAwakeOn(acOnly: true)))
+    }
+
+    @Test func adapterOnlyModeWaitsForPowerAndStopsOnBattery() async {
+        defer { cleanUp() }
+        let helper = FakeHelperGateway()
+        let (manager, reader) = makeManager(level: 60, plugged: false, helper: helper)
+        manager.setLidAwake(true)
+        try? await Task.sleep(nanoseconds: 200_000_000)
+        #expect(!manager.isLidAwakeActive)
+        #expect(!helper.commands.contains(.lidAwakeOn(acOnly: true)))
+
+        reader.result = .snapshot(snapshot(level: 60, plugged: true))
+        manager.refreshBatteryInfo()
+        manager.evaluatePowerManagement()
+        #expect(await waitUntil { manager.isLidAwakeActive })
+
+        reader.result = .snapshot(snapshot(level: 60, plugged: false))
+        manager.refreshBatteryInfo()
+        manager.evaluatePowerManagement()
+        #expect(await waitUntil { !manager.isLidAwakeActive })
+        #expect(helper.commands.last == .lidAwakeOff)
+    }
+
+    @Test func neverStartsAtOrBelowTheBatteryFloor() async {
+        defer { cleanUp() }
+        let helper = FakeHelperGateway()
+        let (manager, _) = makeManager(level: BatteryManager.lidAwakeBatteryFloor, plugged: true, helper: helper)
+        manager.lidAwakeOnlyOnAdapter = false
+        manager.setLidAwake(true)
+        try? await Task.sleep(nanoseconds: 200_000_000)
+        #expect(!manager.isLidAwakeActive)
+        #expect(!helper.commands.contains { if case .lidAwakeOn = $0 { return true } else { return false } })
+    }
+
+    @Test func refusalIsNotRetriedInALoop() async {
+        defer { cleanUp() }
+        let helper = FakeHelperGateway(reply: { command in
+            if case .lidAwakeOn = command { return ("ERROR: battery below floor", 3) }
+            return command == .version ? ("HELPER_VERSION:\(PrivilegedHelper.requiredVersion)", 0) : ("OK", 0)
+        })
+        let (manager, _) = makeManager(level: 60, plugged: true, helper: helper)
+        manager.setLidAwake(true)
+        #expect(await waitUntil { manager.lidAwakeFailed })
+        manager.evaluatePowerManagement()
+        manager.evaluatePowerManagement()
+        try? await Task.sleep(nanoseconds: 200_000_000)
+        let attempts = helper.commands.filter { if case .lidAwakeOn = $0 { return true } else { return false } }.count
+        #expect(attempts == 1)
+        #expect(!manager.isLidAwakeActive)
+    }
+
+    @Test func turningOffRestoresSleep() async {
+        defer { cleanUp() }
+        let helper = FakeHelperGateway()
+        let (manager, _) = makeManager(level: 60, plugged: true, helper: helper)
+        manager.setLidAwake(true)
+        #expect(await waitUntil { manager.isLidAwakeActive })
+        manager.setLidAwake(false)
+        #expect(await waitUntil { !manager.isLidAwakeActive })
+        #expect(helper.commands.last == .lidAwakeOff)
+    }
+
+    @Test func withoutHelperItCannotBeEnabled() {
+        defer { cleanUp() }
+        let helper = FakeHelperGateway()
+        let (manager, _) = makeManager(level: 60, plugged: true, helper: helper)
+        manager.isHelperInstalled = false
+        manager.setLidAwake(true)
+        #expect(!manager.isLidAwakeEnabled)
+    }
+}
