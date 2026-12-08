@@ -125,5 +125,46 @@ rebind_case "none 999" none 111 replace
 grep -q '\[ "\$LIMIT" = "none" \] && exit 0' "$HELPER" && ok || bad "a lid-only watchdog must not run charge-on when LeanMac is gone"
 grep -q 'on_battery_power && ! adapter_disabled' "$HELPER" && ok || bad "adapter-only mode must ignore LeanMac's own CHIE discharge"
 
+# --- smc tool (App/Bundle/Helper/smc.swift): allowlist and input validation, macOS only ---------------------
+# Uses only reads and the -n dry run, so it never writes the SMC, even when run as root.
+SMC_SRC="App/Bundle/Helper/smc.swift"
+[ -f "$SMC_SRC" ] && ok || bad "smc tool source missing"
+[ ! -e ThirdParty/smc ] && ok || bad "the vendored smcFanControl tool must stay removed"
+if command -v xcrun >/dev/null 2>&1; then
+    TOOL_DIR=$(mktemp -d)
+    trap 'rm -f "$SMC" "$WD_PIDFILE"; rm -rf "$TOOL_DIR"' EXIT
+    if Scripts/build-smc.sh "$TOOL_DIR/smc" >/dev/null 2>&1; then
+        ok
+        T="$TOOL_DIR/smc"
+        rejects() { "$T" "$@" >/dev/null 2>&1; [ $? -eq 2 ] && ok || bad "smc accepted: $*"; }
+        dry_ok() { "$T" -k "$1" -n "$2" >/dev/null 2>&1 && ok || bad "smc dry run rejected $1 $2"; }
+        # keys outside the charge allowlist, including fans and the Intel BCLM
+        for k in F0Md F0Tg FS!\  BCLM CH0D chie CHI "CHIE " "" "$(printf 'CH\nE')"; do rejects -k "$k" -r; done
+        rejects -k CHLT -n 50                      # read only
+        # malformed or disallowed values
+        for v in "" 0 0g 8 088 "08 " " 08" 01 FF 0800 '$(id)'; do rejects -k CHIE -n "$v"; done
+        for v in 01 01000001 02000000 00000001; do rejects -k CHTE -n "$v"; done
+        for v in 00000000 65000000 50000001 50; do rejects -k bfD0 -n "$v"; done
+        rejects -k CHIE -x 08; rejects -k CHIE; rejects; rejects -k CHIE -r extra
+        # every key/value the helper writes literally, and every limit it can compute, passes the allowlist
+        while read -r key val; do dry_ok "$key" "$val"; done < <(
+            grep -oE '"\$SMC" -k [A-Za-z0-9]{4} -w [0-9A-Fa-f]+' "$HELPER" | awk '{print $3, $5}' | sort -u)
+        for lim in 20 50 80 97 100; do
+            dry_ok bfD0 "$(printf '%02x000000' "$lim")"
+            lower=$((lim > 4 ? lim - 3 : lim)); dry_ok bfE0 "$(printf '%02x000000' "$lower")"
+        done
+        # every key the helper touches is readable
+        for k in $(grep -oE '(-k|check_key_exists) "?[A-Za-z0-9]{4}"?' "$HELPER" | grep -oE '[A-Za-z0-9]{4}"?$' | tr -d '"' | sort -u); do
+            out=$("$T" -k "$k" -r 2>&1); [ $? -ne 2 ] && ok || bad "smc refuses helper key $k: $out"
+        done
+        # a missing or unreadable key never prints its own name (check_key_exists relies on it)
+        out=$("$T" -k CH0C -r 2>&1) || { echo "$out" | grep -q CH0C && bad "error output names the key" || ok; }
+    else
+        bad "Scripts/build-smc.sh failed"
+    fi
+else
+    echo "skip: smc tool tests need macOS (xcrun)"
+fi
+
 echo "$checks checks, $fails failed"
 [ "$fails" -eq 0 ]

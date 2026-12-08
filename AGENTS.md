@@ -16,7 +16,9 @@ Human-oriented docs: [README.md](README.md), [.github/CONTRIBUTING.md](.github/C
 - `Sources/LeanPlatform`: adapters for IOKit, `Process`, AppKit.
 - `Sources/LeanFeatures`: view models and views per feature. New tabs are registered in `Shell/FeatureRegistry.swift`.
 - `App/Sources/LeanMac`: composition root (`AppContainer`). `App/Bundle`: Info.plist, icon, `Helper/`, `Localization/`.
-- `Tests/*` (`LeanTestSupport` holds the fakes), `Scripts/`, `ThirdParty/`.
+- `Tests/*` (`LeanTestSupport` holds the fakes), `Scripts/`.
+- `App/Bundle/Helper/smc.swift`: the root SMC tool. It only accepts the Apple Silicon charge keys and values the helper
+  writes; built by `Scripts/build-smc.sh`. Keep its allowlist in step with `leanmac-power` (`Scripts/test-helper.sh` checks).
 
 ## Setup and build
 ```bash

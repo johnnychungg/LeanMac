@@ -7,6 +7,8 @@ Please report vulnerabilities privately (GitHub private vulnerability reporting 
 LeanMac runs as the logged-in user. Its only network code is the update check (see below); there is no telemetry. The only elevated component is the privileged helper:
 
 - `/Library/PrivilegedHelperTools/com.local.leanmac.power` and `.smc`, invoked through a sudoers rule (`/etc/sudoers.d/leanmac_power`) limited to a single user.
+- The `smc` tool (`App/Bundle/Helper/smc.swift`) refuses every key and value outside a fixed allowlist of Apple Silicon
+  charge keys, so the installed root tool cannot be used to change fans or other SMC settings.
 - The helper writes SMC charge keys and, for the lid-closed awake mode, runs `pmset -a disablesleep 1|0`. That setting
   survives a crash and a reboot, so the helper records it in `/var/run/com.local.leanmac.lidawake` and undoes it from the
   watchdog (LeanMac gone, battery at or under 10%, or unplugged in adapter-only mode), at app launch and quit, and on uninstall.

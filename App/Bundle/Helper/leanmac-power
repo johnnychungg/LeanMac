@@ -1,9 +1,10 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-only
-# LeanMac Power & Battery SMC Management Helper (v2)
+# LeanMac Power & Battery SMC Management Helper (v4, Apple Silicon only)
 
 # Runs as root through sudo: it never trusts the caller's $PATH and only uses an smc that is a regular, root-owned file
 # next to the helper (installed by install-helper.sh). It never looks for smc in a user-writable folder.
+# smc is LeanMac's own tool (App/Bundle/Helper/smc.swift): it only reads and writes the charge keys used below.
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 SMC="/Library/PrivilegedHelperTools/com.local.leanmac.smc"
 
@@ -130,7 +131,7 @@ case "$1" in
             FOUND_KEY=1
             OUT=$("$SMC" -k CHTE -r 2>/dev/null || true)
             echo "$OUT"
-            if echo "$OUT" | grep -q "01 00 00 00" || echo "$OUT" | grep -q "16777216"; then
+            if echo "$OUT" | grep -q "bytes 01 00 00 00"; then
                 BYPASSED=1
             fi
         fi
@@ -139,7 +140,7 @@ case "$1" in
             FOUND_KEY=1
             OUT=$("$SMC" -k CH0B -r 2>/dev/null || true)
             echo "$OUT"
-            if echo "$OUT" | grep -q "02"; then
+            if echo "$OUT" | grep -q "bytes 02"; then
                 BYPASSED=1
             fi
         fi
@@ -148,16 +149,7 @@ case "$1" in
             FOUND_KEY=1
             OUT=$("$SMC" -k bfF0 -r 2>/dev/null || true)
             echo "$OUT"
-            if echo "$OUT" | grep -q "02" || echo "$OUT" | grep -q "\[ui8 \]  2" || echo "$OUT" | grep -q "\[ui8 \]  1"; then
-                BYPASSED=1
-            fi
-        fi
-
-        if check_key_exists "BCLM"; then
-            FOUND_KEY=1
-            OUT=$("$SMC" -k BCLM -r 2>/dev/null || true)
-            echo "$OUT"
-            if echo "$OUT" | grep -qv "100" && echo "$OUT" | grep -qv "(bytes 64)" && echo "$OUT" | grep -qv "(bytes 00)"; then
+            if echo "$OUT" | grep -Eq "bytes 0[12]\)"; then
                 BYPASSED=1
             fi
         fi
@@ -210,12 +202,6 @@ case "$1" in
             fi
         fi
 
-        # Method 4: Intel / Legacy BCLM (Battery Charge Limit Max)
-        if check_key_exists "BCLM"; then
-            HEX_LIMIT=$(printf "%02x" "$LIMIT" 2>/dev/null || echo "50")
-            "$SMC" -k BCLM -w "$HEX_LIMIT" >/dev/null 2>&1 && HANDLED=1
-        fi
-
         if [ "$HANDLED" -eq 1 ]; then
             start_watchdog "$LIMIT" "$CLIENT_PID" "$CLIENT_START"
             echo "CHARGE_OFF_OK"
@@ -257,12 +243,6 @@ case "$1" in
             if check_key_exists "CH0C"; then
                 "$SMC" -k CH0C -w 00 >/dev/null 2>&1 || true
             fi
-        fi
-
-        # Method 4: Intel / Legacy BCLM
-        if check_key_exists "BCLM"; then
-            HEX_LIMIT=$(printf "%02x" "$CEILING_LIMIT" 2>/dev/null || echo "64")
-            "$SMC" -k BCLM -w "$HEX_LIMIT" >/dev/null 2>&1 && HANDLED=1
         fi
 
         if [ "$HANDLED" -eq 1 ]; then
@@ -364,7 +344,7 @@ case "$1" in
         done
         ;;
     version)
-        echo "HELPER_VERSION:3"
+        echo "HELPER_VERSION:4"
         ;;
     *)
         echo "Usage: $0 {status|charge-off limit pid|charge-on [limit]|discharge-on pid|discharge-off|lid-awake-on ac|any pid|lid-awake-off|version}"
