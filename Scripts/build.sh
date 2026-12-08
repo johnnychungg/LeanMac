@@ -8,7 +8,6 @@
 #   Scripts/build.sh --dev        contributor mode: build, ad-hoc sign if there is no signing
 #                                 identity, and launch from build/ in read-only hardware mode
 #                                 (LEANMAC_DEV=1: no SMC writes, no privileged helper needed)
-#   Scripts/build.sh --universal  also build for Intel (arm64 + x86_64)
 #
 # Signing identity: $LEANMAC_SIGN_IDENTITY (default "JMac Self-Signed", created once by
 # Scripts/setup-signing-identity.sh). Ad-hoc signing changes the code hash on every build, so
@@ -28,12 +27,10 @@ BUNDLE_SRC="App/Bundle"
 
 NO_RUN=false
 DEV=false
-UNIVERSAL=false
 for arg in "$@"; do
     case "$arg" in
         --no-run) NO_RUN=true ;;
         --dev) DEV=true; NO_RUN=true ;;
-        --universal) UNIVERSAL=true ;;
         *) echo "Unknown option: $arg" >&2; exit 2 ;;
     esac
 done
@@ -50,20 +47,9 @@ if [ "$NO_RUN" = "false" ]; then
 fi
 
 # ── Step 1: compile ──
-if [ "$UNIVERSAL" = "true" ]; then
-    echo "Building ${APP_NAME} (release, universal: arm64 + x86_64)..."
-    mkdir -p .build/bin_arm64 .build/bin_x86_64 .build/release
-    swift build -c release --triple arm64-apple-macosx
-    cp "$(swift build -c release --triple arm64-apple-macosx --show-bin-path)/${APP_NAME}" .build/bin_arm64/
-    swift build -c release --triple x86_64-apple-macosx
-    cp "$(swift build -c release --triple x86_64-apple-macosx --show-bin-path)/${APP_NAME}" .build/bin_x86_64/
-    BINARY=".build/release/${APP_NAME}"
-    lipo -create .build/bin_arm64/${APP_NAME} .build/bin_x86_64/${APP_NAME} -output "$BINARY"
-else
-    echo "Building ${APP_NAME} (release, Apple Silicon)..."
-    swift build -c release
-    BINARY="$(swift build -c release --show-bin-path)/${APP_NAME}"
-fi
+echo "Building ${APP_NAME} (release, Apple Silicon)..."
+swift build -c release
+BINARY="$(swift build -c release --show-bin-path)/${APP_NAME}"
 
 if [ ! -f "$BINARY" ]; then
     echo "Build failed: binary not found." >&2

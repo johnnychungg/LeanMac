@@ -20,10 +20,8 @@ struct SMCChargeStateTests {
         #expect(SMCChargeState.isBypassed(FakeSMC(["bfF0": [0]])) == false)
     }
 
-    @Test func intelChargeLimit() {
-        #expect(SMCChargeState.isBypassed(FakeSMC(["BCLM": [80]])) == true)
-        #expect(SMCChargeState.isBypassed(FakeSMC(["BCLM": [100]])) == false)
-        #expect(SMCChargeState.isBypassed(FakeSMC(["BCLM": [0]])) == false)
+    @Test func intelKeyIsIgnored() {
+        #expect(SMCChargeState.isBypassed(FakeSMC(["BCLM": [80]])) == nil)
     }
 
     @Test func anyEngagedKeyWins() {
