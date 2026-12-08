@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.6.1 - 2026-12-08
+
+LeanMac 1.6.1 ships a smaller, locked-down charge helper and fixes overlapping info bubbles. The helper must be reinstalled once after updating.
+
+### Changed
+
+- **Charge helper with its own SMC tool.** The helper no longer bundles the general-purpose `smc` utility from smcFanControl. LeanMac now builds a small tool that can only read and write the Apple Silicon charge keys, with the exact values the helper uses, so it cannot change fans or any other SMC setting.
+- **Battery hints** (Hardware → Battery). Hold around a level now has an (i) button that explains it, and the note under Return to limit after full charge moved into its (i) button.
+
+### Fixed
+
+- **Info buttons.** Clicking an (i) button showed the system tooltip and the popover at the same time, so two bubbles overlapped. Only the popover appears now.
+
+### Compatibility and upgrade
+
+- Requires macOS 14 or later on Apple Silicon. Intel charge control (`BCLM`) is removed from the helper.
+- **Reinstall the helper.** This release ships helper version 4. After updating, Hardware → Battery shows **SMC Helper update required**; click Update and approve with your administrator password. Until then, LeanMac-managed charging, holding a lower level and the lid-closed mode are unavailable. The macOS charge limit keeps working without the helper.
+
 ## 1.6.0 - 2026-12-07
 
 LeanMac 1.6.0 brings a completely redesigned interface, an option to keep the Mac running with the lid closed and a safer charge helper. The helper must be reinstalled once after updating.
