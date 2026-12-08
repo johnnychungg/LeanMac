@@ -1223,7 +1223,7 @@ public class BatteryManager: ObservableObject {
             }
         }
 
-        // Layer 2: ALWAYS enforce SMC hardware cut-off switches (CHTE / CH0B / bfF0 / BCLM) via root helper
+        // Layer 2: ALWAYS enforce SMC hardware cut-off switches (CHTE / CH0B / bfF0) via root helper
         // when state/limit changes or in-process read detects bypass is missing / still charging (0 background spam when already locked!).
         if isHelperInstalled {
             let needsLockWrite = shouldWriteSMC || (!isBypassActive && cooldownElapsed) || ((isCharging || amperage > 120) && cooldownElapsed)

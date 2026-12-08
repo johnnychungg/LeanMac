@@ -15,7 +15,9 @@ public enum PrivilegedHelper {
     /// Version 2 binds the watchdog to the app process that requested the write.
     /// Version 3 adds a battery floor (at or under 10% the watchdog releases the adapter even if the app is frozen)
     /// and the lid-closed awake mode (`lid-awake-on` / `lid-awake-off`, undone by the watchdog).
-    public static let requiredVersion = 3
+    /// Version 4 replaces the vendored smcFanControl tool with LeanMac's own `smc`, which only accepts the Apple Silicon
+    /// charge keys, and drops the Intel `BCLM` path.
+    public static let requiredVersion = 4
 
     /// The ONLY place a `sudo` command line is assembled. It is built from a typed `HelperCommand`
     /// (verbs plus a validated `ChargeLimit`), never from free-form text, so no caller can inject
