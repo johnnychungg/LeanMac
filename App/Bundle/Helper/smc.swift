@@ -135,8 +135,20 @@ let conn = openSMC()   // closed by the kernel when the process exits
 let code = fourCC(key)
 guard let info = keyInfo(conn, code) else { fail("key not found", Exit.smc) }
 
+/// The current value of the key, or nil when the SMC refuses the read.
+func readValue(_ conn: io_connect_t, _ key: UInt32, size: Int) -> [UInt8]? {
+    guard size > 0, size <= 32 else { return nil }
+    var input = [UInt8](repeating: 0, count: structSize)
+    put(key, into: &input, at: 0)
+    put(UInt32(size), into: &input, at: 28)
+    input[42] = cmdReadBytes
+    return call(conn, input).map { Array($0[48..<(48 + size)]) }
+}
+
 if let bytes = writeBytes {
     guard bytes.count == info.size else { fail("value size does not match the key", Exit.usage) }
+    // Like the upstream smc tool: only write a key whose current value can be read.
+    guard readValue(conn, code, size: info.size) != nil else { fail("SMC read failed", Exit.smc) }
     var input = [UInt8](repeating: 0, count: structSize)
     put(code, into: &input, at: 0)
     put(UInt32(bytes.count), into: &input, at: 28)
@@ -151,12 +163,8 @@ guard info.size > 0, info.size <= 32 else {
     print(header + "no data")
     exit(Exit.smc)
 }
-var input = [UInt8](repeating: 0, count: structSize)
-put(code, into: &input, at: 0)
-put(UInt32(info.size), into: &input, at: 28)
-input[42] = cmdReadBytes
-guard let out = call(conn, input) else { fail("SMC read failed", Exit.smc) }
-let hex = out[48..<(48 + info.size)].map { b -> String in
+guard let value = readValue(conn, code, size: info.size) else { fail("SMC read failed", Exit.smc) }
+let hex = value.map { b -> String in
     let digits = Array("0123456789abcdef")
     return String([digits[Int(b >> 4)], digits[Int(b & 0x0f)]])
 }
