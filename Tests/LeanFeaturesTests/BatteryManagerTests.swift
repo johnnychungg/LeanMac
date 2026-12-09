@@ -283,6 +283,75 @@ extension BatteryManagerTests {
         #expect(helper.commands.isEmpty)
     }
 
+    private func resetReturnState() {
+        for key in ["battery_auto_return_after_gauge_charge", "battery_pending_gauge_return_limit",
+                    "battery_return_after_calibration", "battery_calibration_previous_system_limit"] {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+    }
+
+    /// A calibration ends at 100 %: with the helper and CHIE, LeanMac discharges once to the macOS limit,
+    /// even with "Return to limit after full charge" off.
+    private func calibratedManager(helper: FakeHelperGateway, smc: FakeSMC, reader: FakeBatteryReader) async throws -> BatteryManager? {
+        let ceiling = FakeChargeCeiling()
+        ceiling.isSupported = true
+        try #require(ceiling.setLimit(80))
+        let manager = BatteryManager(services: .fake(reader: reader, smc: smc, helper: helper, ceiling: { ceiling }))
+        guard await waitUntil(3, { manager.isHelperInstalled }) else { Issue.record("Fake helper did not become ready"); return nil }
+        manager.autoReturnAfterGaugeCharge = false
+        manager.refreshBatteryInfo()
+        manager.calibrationState = .resting
+        manager.completeCalibration()
+        #expect(manager.calibrationState == .completed)
+        #expect(manager.returnsAfterCalibration)
+        manager.calibrationState = .idle
+        return manager
+    }
+
+    @Test func finishedCalibrationDischargesToTheMacOSLimit() async throws {
+        guard BatteryManager.supportsSystemChargeLimit else { return }
+        resetReturnState()
+        defer { resetReturnState() }
+        var full = snapshot(level: 100)
+        full.isFullyCharged = true
+        let helper = FakeHelperGateway()
+        let smc = FakeSMC(["CHIE": [0]])
+        let reader = FakeBatteryReader(.snapshot(full))
+        guard let manager = try await calibratedManager(helper: helper, smc: smc, reader: reader) else { return }
+
+        manager.evaluatePowerManagement()
+        #expect(await waitUntil { helper.commands.contains(.dischargeOn) })
+        smc.set("CHIE", [8])
+        reader.result = .snapshot(snapshot(level: 80))
+        manager.refreshBatteryInfo()
+        manager.evaluatePowerManagement()
+        #expect(await waitUntil { helper.commands.contains(.dischargeOff) })
+        #expect(!manager.returnsAfterCalibration)
+        #expect(!manager.autoReturnAfterGaugeCharge)
+    }
+
+    @Test func unpluggingAfterCalibrationCancelsTheReturn() async throws {
+        guard BatteryManager.supportsSystemChargeLimit else { return }
+        resetReturnState()
+        defer { resetReturnState() }
+        var full = snapshot(level: 100)
+        full.isFullyCharged = true
+        let helper = FakeHelperGateway()
+        let reader = FakeBatteryReader(.snapshot(full))
+        guard let manager = try await calibratedManager(helper: helper, smc: FakeSMC(["CHIE": [0]]), reader: reader) else { return }
+
+        reader.result = .snapshot(snapshot(level: 99, plugged: false))
+        manager.refreshBatteryInfo()
+        manager.evaluatePowerManagement()
+        #expect(!manager.returnsAfterCalibration)
+        // A later full charge with the option off must not discharge.
+        reader.result = .snapshot(full)
+        manager.refreshBatteryInfo()
+        manager.evaluatePowerManagement()
+        try? await Task.sleep(nanoseconds: 200_000_000)
+        #expect(!helper.commands.contains(.dischargeOn))
+    }
+
     @Test func lowerLimitDischargesUntilTarget() async {
         await verifyLowerLimitDischarge(unplugged: false)
     }

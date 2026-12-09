@@ -47,7 +47,8 @@ public class BatteryManager: ObservableObject {
         didSet {
             UserDefaults.standard.set(autoReturnAfterGaugeCharge, forKey: "battery_auto_return_after_gauge_charge")
             if !autoReturnAfterGaugeCharge {
-                if !isReturningAfterGaugeCharge {
+                // A return armed by a finished calibration does not depend on this option.
+                if !isReturningAfterGaugeCharge && !returnsAfterCalibration {
                     UserDefaults.standard.removeObject(forKey: Self.pendingGaugeReturnLimitKey)
                 }
                 evaluatePowerManagement()
@@ -60,6 +61,18 @@ public class BatteryManager: ObservableObject {
         return Self.systemChargeLimits.contains(value) && value < 100 ? value : nil
     }
     private var isReturningAfterGaugeCharge = false
+    /// Set with `pendingGaugeReturnLimitKey` when a calibration ends at 100%: discharge once to the macOS limit,
+    /// even with "Return to limit after full charge" off. Invariant: this flag implies a pending return limit.
+    private static let returnsAfterCalibrationKey = "battery_return_after_calibration"
+    private(set) var returnsAfterCalibration: Bool {
+        get { UserDefaults.standard.bool(forKey: Self.returnsAfterCalibrationKey) }
+        set { UserDefaults.standard.set(newValue, forKey: Self.returnsAfterCalibrationKey) }
+    }
+    private var returnsToLimitAfterFullCharge: Bool { autoReturnAfterGaugeCharge || returnsAfterCalibration }
+    private func clearPendingGaugeReturn() {
+        UserDefaults.standard.removeObject(forKey: Self.pendingGaugeReturnLimitKey)
+        returnsAfterCalibration = false
+    }
     private static let lowChargeHoldKey = "battery_hold_around_70"
     private static let lowChargeTargetKey = "battery_low_charge_target"
     @Published private(set) var isLowChargeHoldEnabled = false
@@ -634,7 +647,7 @@ public class BatteryManager: ObservableObject {
             desiredInterval = 0
         } else if isPopoverVisible {
             desiredInterval = 3.5
-        } else if isCalibrating || isAutoCalibrationEnabled || (autoReturnAfterGaugeCharge && pendingGaugeReturnLimit != nil && isPluggedIn) ||
+        } else if isCalibrating || isAutoCalibrationEnabled || (returnsToLimitAfterFullCharge && pendingGaugeReturnLimit != nil && isPluggedIn) ||
                     (!followsSystemChargeLimit && isPluggedIn && (isProtectionEnabled || isTopUpActive)) {
             // With the popover closed and the charger plugged in, only check in-process every 20 s (no child process);
             // plug/unplug/percentage changes are already reported instantly by IOPSNotification.
@@ -906,9 +919,9 @@ public class BatteryManager: ObservableObject {
                      : !followsSystemChargeLimit && isProtectionEnabled && !isTopUpActive)
         let target = holding ? (isReturningAfterGaugeCharge ? (systemChargeLimit ?? lowChargeTarget) : lowChargeBand.lowerBound) : chargeLimit
         if isDrainingToChargeLimit {
-            if isReturningAfterGaugeCharge && (!autoReturnAfterGaugeCharge || systemChargeLimit != pendingGaugeReturnLimit) {
+            if isReturningAfterGaugeCharge && (!returnsToLimitAfterFullCharge || systemChargeLimit != pendingGaugeReturnLimit) {
                 isReturningAfterGaugeCharge = false
-                UserDefaults.standard.removeObject(forKey: Self.pendingGaugeReturnLimitKey)
+                clearPendingGaugeReturn()
                 isDrainingToChargeLimit = false
                 isRestoringChargeLimitAdapter = true
                 restoreChargeLimitAdapter()
@@ -926,7 +939,7 @@ public class BatteryManager: ObservableObject {
             isDrainingToChargeLimit = false
             if isReturningAfterGaugeCharge {
                 isReturningAfterGaugeCharge = false
-                UserDefaults.standard.removeObject(forKey: Self.pendingGaugeReturnLimitKey)
+                clearPendingGaugeReturn()
             }
             isRestoringChargeLimitAdapter = true
             restoreChargeLimitAdapter()
@@ -996,17 +1009,17 @@ public class BatteryManager: ObservableObject {
     public func evaluatePowerManagement() {
         syncLidAwake()
         if followsSystemChargeLimit && hasBattery { refreshSystemChargeLimit() }
-        if followsSystemChargeLimit && autoReturnAfterGaugeCharge && !isCalibrating && !isAdjustingChargeLimit {
+        if followsSystemChargeLimit && returnsToLimitAfterFullCharge && !isCalibrating && !isAdjustingChargeLimit {
             if let originalLimit = pendingGaugeReturnLimit {
                 guard measuredChargeLevel != nil else { return }
                 if isReturningAfterGaugeCharge && (!isPluggedIn || currentLevel <= originalLimit) {
-                    UserDefaults.standard.removeObject(forKey: Self.pendingGaugeReturnLimitKey)
+                    clearPendingGaugeReturn()
                     isReturningAfterGaugeCharge = false
                     updateAppNapProtection()
                 }
                 guard pendingGaugeReturnLimit != nil else { return }
                 if systemChargeLimit != originalLimit || !isPluggedIn || currentLevel < 100 {
-                    UserDefaults.standard.removeObject(forKey: Self.pendingGaugeReturnLimitKey)
+                    clearPendingGaugeReturn()
                     isReturningAfterGaugeCharge = false
                 } else if isFullyCharged && !isCharging && amperage <= 50 {
                     isReturningAfterGaugeCharge = true
@@ -1018,7 +1031,7 @@ public class BatteryManager: ObservableObject {
                     }
                     isReturningAfterGaugeCharge = false
                 }
-            } else if let limit = systemChargeLimit, limit < 100,
+            } else if autoReturnAfterGaugeCharge, let limit = systemChargeLimit, limit < 100,
                       isPluggedIn, currentLevel == 100, isFullyCharged, !isCharging, amperage <= 50 {
                 UserDefaults.standard.set(limit, forKey: Self.pendingGaugeReturnLimitKey)
                 syncPollingTimer()
@@ -1468,7 +1481,7 @@ public class BatteryManager: ObservableObject {
         }
     }
 
-    private func completeCalibration() {
+    func completeCalibration() {
         guard calibrationState == .resting else { return }
         if followsSystemChargeLimit {
             refreshBatteryInfo()
@@ -1488,8 +1501,15 @@ public class BatteryManager: ObservableObject {
         calibrationMessage = tr("🎉 Calibration complete! Next schedule in \(calibrationIntervalDays) days.")
         let notification: String
         if followsSystemChargeLimit {
-            restoreSystemLimitAfterCalibration()
-            notification = calibrationError ?? tr("Calibration complete.")
+            if restoreSystemLimitAfterCalibration(), isHelperInstalled, supportsLowChargeHold,
+               let limit = systemChargeLimit, limit < 100 {
+                // Finish the cycle at the user's limit: discharge from 100% on the adapter, as the return option does.
+                UserDefaults.standard.set(limit, forKey: Self.pendingGaugeReturnLimitKey)
+                returnsAfterCalibration = true
+                notification = tr("Calibration complete. LeanMac now discharges to your \(limit) % macOS charge limit.")
+            } else {
+                notification = calibrationError ?? tr("Calibration complete.")
+            }
         } else if isProtectionEnabled && !isTopUpActive {
             setChargingInhibited(true)
             notification = tr("The battery is calibrated. Charge locked again at \(chargeLimit)%.")
@@ -1605,6 +1625,7 @@ public class BatteryManager: ObservableObject {
                     // Features that need the helper cannot run any more: switch them off instead of leaving them paused.
                     self.setLowChargeHold(false)
                     self.autoReturnAfterGaugeCharge = false
+                    self.clearPendingGaugeReturn()
                     self.setLidAwake(false)
                     if !self.followsSystemChargeLimit { self.isProtectionEnabled = false }
                 }

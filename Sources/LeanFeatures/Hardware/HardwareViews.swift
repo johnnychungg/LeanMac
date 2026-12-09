@@ -460,6 +460,14 @@ struct CalibrationView: View {
             }
             .buttonStyle(JButtonStyle())
             .disabled(batteryManager.isAdjustingChargeLimit)
+            if batteryManager.followsSystemChargeLimit {
+                Text(batteryManager.isHelperInstalled && batteryManager.supportsLowChargeHold
+                     ? tr("LeanMac discharges to 20% while plugged in, charges to 100%, holds it for 15 min, then discharges to your macOS charge limit.")
+                     : tr("Without the SMC helper, unplug the charger and use the battery down to 20%. Install the helper to calibrate while plugged in."))
+                    .jFont(12).foregroundStyle(Pal.ink3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         } else {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {

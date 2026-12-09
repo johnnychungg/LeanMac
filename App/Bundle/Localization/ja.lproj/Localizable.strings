@@ -537,3 +537,6 @@
 "Small" = "小";
 "Default" = "標準";
 "Large" = "大";
+"Calibration complete. LeanMac now discharges to your %@ %% macOS charge limit." = "キャリブレーションが完了しました。LeanMacはmacOSの充電上限 %@ %%まで放電します。";
+"LeanMac discharges to 20%% while plugged in, charges to 100%%, holds it for 15 min, then discharges to your macOS charge limit." = "LeanMacは電源に接続したまま20%%まで放電し、100%%まで充電して15分間維持したあと、macOSの充電上限まで放電します。";
+"Without the SMC helper, unplug the charger and use the battery down to 20%%. Install the helper to calibrate while plugged in." = "SMCヘルパーがない場合は、充電器を外してバッテリーを20%%まで使ってください。ヘルパーをインストールすると、電源に接続したままキャリブレーションできます。";
