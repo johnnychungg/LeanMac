@@ -235,7 +235,10 @@
 "Q Quit App" = "Q 退出应用";
 "Quit" = "退出";
 "Quit LeanMac" = "退出 LeanMac";
-"Quit first: %@" = "请先退出：%@";
+"LeanMac cannot uninstall itself. Quit it and move it to the Trash." = "LeanMac 无法卸载自身。请退出后将其移到废纸篓。";
+"These apps are open and will be quit first: %@" = "以下应用正在运行，将先退出：%@";
+"Quitting %@…" = "正在退出 %@…";
+"Not uninstalled because they did not quit: %@. Save your work, quit them and try again." = "未卸载，因为它们没有退出：%@。请保存工作并退出后重试。";
 "RECOMMENDED" = "推荐";
 "REQUIRED" = "必需";
 "Ranked by macOS Power score (like Activity Monitor). Only regular apps can be quit; system processes are shown for reference." = "按 macOS 耗电评分排序（类似活动监视器）。只有普通应用可以退出；系统进程仅供参考。";

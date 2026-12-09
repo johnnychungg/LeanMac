@@ -12,6 +12,16 @@ struct CleanerAndMonitorTests {
         }
     }
 
+    @Test func uninstallQuitsOnlyOpenAppsAndNeverLeanMac() {
+        func app(_ id: String) -> InstalledAppItem {
+            InstalledAppItem(name: id, bundleID: id, appURL: URL(fileURLWithPath: "/Applications/\(id).app"), appSizeBytes: 0)
+        }
+        let apps = [app("com.example.Open"), app("com.example.closed"), app("com.local.jmac")]
+        let quit = SystemCleanerManager.appsToQuit(apps, running: ["com.example.open", "com.local.jmac"],
+                                                   ownBundleID: "com.local.jmac")
+        #expect(quit.map(\.bundleID) == ["com.example.Open"])
+    }
+
     @Test func uninstallScanIncludesRelatedFilesBeforeSelection() throws {
         let fm = FileManager.default
         let root = fm.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString, isDirectory: true)

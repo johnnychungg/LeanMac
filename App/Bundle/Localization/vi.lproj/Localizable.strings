@@ -238,7 +238,10 @@
 "Q Quit App" = "Q Thoát app";
 "Quit" = "Thoát";
 "Quit LeanMac" = "Thoát LeanMac";
-"Quit first: %@" = "Hãy thoát trước: %1$@";
+"LeanMac cannot uninstall itself. Quit it and move it to the Trash." = "LeanMac không thể tự gỡ chính nó. Hãy thoát LeanMac rồi kéo vào Thùng rác.";
+"These apps are open and will be quit first: %@" = "Các app này đang mở và sẽ được thoát trước: %1$@";
+"Quitting %@…" = "Đang thoát %1$@…";
+"Not uninstalled because they did not quit: %@. Save your work, quit them and try again." = "Chưa gỡ vì app chưa thoát: %1$@. Hãy lưu công việc, thoát app rồi thử lại.";
 "RECOMMENDED" = "KHUYÊN DÙNG";
 "REQUIRED" = "BẮT BUỘC";
 "Ranked by macOS Power score (like Activity Monitor). Only regular apps can be quit; system processes are shown for reference." = "Xếp theo chỉ số Power của macOS (giống Activity Monitor). Chỉ app có giao diện mới có nút Thoát; tiến trình hệ thống chỉ để theo dõi.";

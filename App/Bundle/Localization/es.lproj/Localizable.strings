@@ -235,7 +235,10 @@
 "Q Quit App" = "Q Salir de la app";
 "Quit" = "Salir";
 "Quit LeanMac" = "Salir de LeanMac";
-"Quit first: %@" = "Sal primero: %@";
+"LeanMac cannot uninstall itself. Quit it and move it to the Trash." = "LeanMac no puede desinstalarse a sí mismo. Ciérralo y muévelo a la Papelera.";
+"These apps are open and will be quit first: %@" = "Estas apps están abiertas y se cerrarán primero: %@";
+"Quitting %@…" = "Cerrando %@…";
+"Not uninstalled because they did not quit: %@. Save your work, quit them and try again." = "No se desinstalaron porque no se cerraron: %@. Guarda tu trabajo, ciérralas y vuelve a intentarlo.";
 "RECOMMENDED" = "RECOMENDADO";
 "REQUIRED" = "OBLIGATORIO";
 "Ranked by macOS Power score (like Activity Monitor). Only regular apps can be quit; system processes are shown for reference." = "Ordenado por la puntuación de energía de macOS (como el Monitor de Actividad). Solo se pueden cerrar las apps normales; los procesos del sistema se muestran como referencia.";

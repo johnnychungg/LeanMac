@@ -626,16 +626,21 @@ public class SystemCleanerManager: ObservableObject {
         try FileManager.default.trashItem(at: url, resultingItemURL: nil)
     }
 
+    /// The selected apps that are open and must quit before their files move. LeanMac itself is never quit from here.
+    nonisolated static func appsToQuit(_ apps: [InstalledAppItem], running: Set<String>,
+                                       ownBundleID: String?) -> [InstalledAppItem] {
+        let own = ownBundleID?.lowercased()
+        return apps.filter { running.contains($0.bundleID.lowercased()) && $0.bundleID.lowercased() != own }
+    }
+
     public func uninstallSelectedApps() {
         guard !isUninstalling else { return }
         let apps = selectedApps
         guard !apps.isEmpty else { return }
         uninstallFailedURLs = []
 
-        let running = Self.runningBundleIDs()
-        let runningApps = apps.filter { running.contains($0.bundleID.lowercased()) }
-        if !runningApps.isEmpty {
-            uninstallMessage = tr("Quit first: \(runningApps.map { $0.name }.joined(separator: ", "))")
+        if let own = Bundle.main.bundleIdentifier?.lowercased(), apps.contains(where: { $0.bundleID.lowercased() == own }) {
+            uninstallMessage = tr("LeanMac cannot uninstall itself. Quit it and move it to the Trash.")
             return
         }
         if isScanningApps {
@@ -643,19 +648,48 @@ public class SystemCleanerManager: ObservableObject {
             return
         }
 
+        let runningApps = Self.appsToQuit(apps, running: Self.runningBundleIDs(), ownBundleID: Bundle.main.bundleIdentifier)
         let leftoverCount = apps.reduce(0) { $0 + $1.leftovers.count }
         let names = apps.prefix(10).map { "• \(($0.appURL.path as NSString).abbreviatingWithTildeInPath) (\($0.totalSizeFormatted))" }.joined(separator: "\n")
         let more = apps.count > 10 ? "\n" + tr("… and \(apps.count - 10) more apps") : ""
-        guard confirm(
-            tr("Uninstall \(apps.count) app(s)?"),
-            tr("The apps and \(leftoverCount) related item(s) will be moved to the Trash (recoverable):\n\n\(names)\(more)")
-                + "\n\n" + tr("Protected app containers are left in place."),
-            button: tr("Move to Trash")
-        ) else { return }
+        var details = tr("The apps and \(leftoverCount) related item(s) will be moved to the Trash (recoverable):\n\n\(names)\(more)")
+            + "\n\n" + tr("Protected app containers are left in place.")
+        if !runningApps.isEmpty {
+            details += "\n\n" + tr("These apps are open and will be quit first: \(runningApps.map { $0.name }.joined(separator: ", "))")
+        }
+        guard confirm(tr("Uninstall \(apps.count) app(s)?"), details, button: tr("Move to Trash")) else { return }
 
         isUninstalling = true
-        uninstallMessage = nil
+        guard !runningApps.isEmpty else {
+            uninstallMessage = nil
+            moveAppsToTrash(apps, notQuit: [])
+            return
+        }
+        uninstallMessage = tr("Quitting \(runningApps.map { $0.name }.joined(separator: ", "))…")
+        let ids = Set(runningApps.map { $0.bundleID.lowercased() })
+        for app in NSWorkspace.shared.runningApplications where ids.contains(app.bundleIdentifier?.lowercased() ?? "") {
+            app.terminate()
+        }
+        waitForQuit(apps, quitting: runningApps, deadline: Date().addingTimeInterval(Self.quitTimeout))
+    }
 
+    /// An app with unsaved work can ask the user what to do, so the wait is generous; it is never force-quit.
+    static let quitTimeout: TimeInterval = 30
+
+    private func waitForQuit(_ apps: [InstalledAppItem], quitting: [InstalledAppItem], deadline: Date) {
+        let running = Self.runningBundleIDs()
+        let stillOpen = quitting.filter { running.contains($0.bundleID.lowercased()) }
+        guard stillOpen.isEmpty || Date() >= deadline else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.waitForQuit(apps, quitting: quitting, deadline: deadline)
+            }
+            return
+        }
+        let blocked = Set(stillOpen.map { $0.id })
+        moveAppsToTrash(apps.filter { !blocked.contains($0.id) }, notQuit: stillOpen)
+    }
+
+    private func moveAppsToTrash(_ apps: [InstalledAppItem], notQuit: [InstalledAppItem]) {
         DispatchQueue.global(qos: .userInitiated).async {
             var movedBytes: Int64 = 0
             var removedIDs: [String] = []
@@ -684,7 +718,7 @@ public class SystemCleanerManager: ObservableObject {
                     movedBytes += leftover.sizeBytes
                 }
             }
-            NSSound(named: "Trash")?.play()
+            if !removedIDs.isEmpty { NSSound(named: "Trash")?.play() }
 
             DispatchQueue.main.async {
                 self.isUninstalling = false
@@ -698,6 +732,9 @@ public class SystemCleanerManager: ObservableObject {
                 if !failed.isEmpty {
                     let paths = failed.map { ($0.path as NSString).abbreviatingWithTildeInPath }
                     messages.append(tr("Could not move to the Trash: \(paths.joined(separator: "\n"))"))
+                }
+                if !notQuit.isEmpty {
+                    messages.append(tr("Not uninstalled because they did not quit: \(notQuit.map { $0.name }.joined(separator: ", ")). Save your work, quit them and try again."))
                 }
                 self.uninstallMessage = messages.joined(separator: "\n\n")
                 appLog("✨ AppUninstaller: removed \(removedIDs.count), failed \(failed.count)")
