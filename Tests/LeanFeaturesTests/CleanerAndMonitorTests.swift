@@ -75,6 +75,39 @@ struct CleanerAndMonitorTests {
                                                       allowsAppName: true) == nil)
     }
 
+    @Test func uninstallFindsHelperCookieAndUpdaterFiles() {
+        let app = InstalledAppItem(name: "Discord", bundleID: "com.hnc.Discord",
+                                   appURL: URL(fileURLWithPath: "/Applications/Discord.app"), appSizeBytes: 0)
+        for name in ["com.hnc.Discord.binarycookies", "com.hnc.Discord.helper.Renderer.plist",
+                     "com.hnc.Discord.ShipIt", "com.hnc.Discord.1D63C139-CB2C-53FC-9BA4-48B47205F11E.plist"] {
+            #expect(SystemCleanerManager.relatedFileMatch(name, app: app, otherApps: [], allowsAppName: false) == true)
+        }
+        #expect(SystemCleanerManager.relatedFileMatch("com.hnc.DiscordCanary.plist", app: app, otherApps: [],
+                                                      allowsAppName: false) == nil)
+        let vendor = InstalledAppItem(name: "Vendor", bundleID: "com.hnc",
+                                      appURL: URL(fileURLWithPath: "/Applications/Vendor.app"), appSizeBytes: 0)
+        #expect(SystemCleanerManager.relatedFileMatch("com.hnc.Other.plist", app: vendor, otherApps: [],
+                                                      allowsAppName: false) == nil)
+        // The more specific installed app keeps its own files, while the shorter ID does not block a match.
+        let canary = InstalledAppItem(name: "Discord Helper", bundleID: "com.hnc.Discord.helper",
+                                      appURL: URL(fileURLWithPath: "/Applications/Helper.app"), appSizeBytes: 0)
+        #expect(SystemCleanerManager.relatedFileMatch("com.hnc.Discord.helper.Renderer.plist", app: app,
+                                                      otherApps: [canary], allowsAppName: false) == nil)
+        #expect(SystemCleanerManager.relatedFileMatch("com.hnc.Discord.helper.Renderer.plist", app: canary,
+                                                      otherApps: [app], allowsAppName: false) == true)
+    }
+
+    @Test func uninstalledAppsLeaveTheDock() {
+        let items: [[String: Any]] = [
+            ["tile-data": ["bundle-identifier": "com.hnc.Discord"]],
+            ["tile-data": ["bundle-identifier": "com.apple.Safari"]],
+            ["tile-type": "spacer-tile"],
+        ]
+        let kept = SystemCleanerManager.dockAppsKeeping(items, removing: ["com.hnc.discord"])
+        #expect(kept.count == 2)
+        #expect(!kept.contains { ($0["tile-data"] as? [String: Any])?["bundle-identifier"] as? String == "com.hnc.Discord" })
+    }
+
     @Test func finderTrashSummaryHandlesLargeTotalsAndUnknownSizes() throws {
         let large = try #require(SystemCleanerManager.parseFinderTrashSummary("53\n2,760136769E+9"))
         #expect(large.count == 53)
