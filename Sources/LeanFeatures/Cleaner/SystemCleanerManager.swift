@@ -617,6 +617,17 @@ public class SystemCleanerManager: ObservableObject {
         return bundleMatch
     }
 
+    /// "Wireshark_1D63C139-CB2C-53FC-9BA4-48B47205F11E.plist" -> "wireshark".
+    nonisolated static func crashReporterAppName(_ fileName: String) -> String? {
+        let name = fileName.lowercased()
+        guard name.hasSuffix(".plist") else { return nil }
+        let stem = name.dropLast(".plist".count)
+        guard let underscore = stem.lastIndex(of: "_") else { return nil }
+        let uuid = stem[stem.index(after: underscore)...]
+        guard UUID(uuidString: String(uuid)) != nil, underscore > stem.startIndex else { return nil }
+        return String(stem[..<underscore])
+    }
+
     nonisolated static func addingAppLeftovers(to apps: [InstalledAppItem], in library: URL) -> [InstalledAppItem] {
         guard !apps.isEmpty else { return apps }
         let fm = FileManager.default
@@ -667,6 +678,19 @@ public class SystemCleanerManager: ObservableObject {
                 }
             }
         } }
+        // Cross-platform apps keep their settings in ~/.config/<name> (a folder named exactly like the app).
+        let config = library.deletingLastPathComponent().appendingPathComponent(".config")
+        for url in (try? fm.contentsOfDirectory(at: config, includingPropertiesForKeys: [.isDirectoryKey])) ?? [] {
+            _ = assign(url, allowsAppName: true)
+        }
+        // Crash reporter state is named <AppName>_<hardware UUID>.plist; only claim it when one app has that name.
+        let crashReporter = library.appendingPathComponent("Application Support/CrashReporter")
+        for url in (try? fm.contentsOfDirectory(at: crashReporter, includingPropertiesForKeys: nil)) ?? [] {
+            guard let appName = crashReporterAppName(url.lastPathComponent),
+                  let indexes = appsByName[appName], indexes.count == 1, let index = indexes.first,
+                  url.standardizedFileURL.path == url.resolvingSymlinksInPath().standardizedFileURL.path else { continue }
+            result[index].leftovers.append(LeftoverFileItem(url: url, sizeBytes: calculateSize(at: url, logical: true)))
+        }
         return result
     }
 
