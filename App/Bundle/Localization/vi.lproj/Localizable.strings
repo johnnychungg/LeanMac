@@ -548,3 +548,7 @@
 "LeanMac discharges to 20%% while plugged in, charges to 100%%, holds it for 15 min, then discharges to your macOS charge limit." = "LeanMac xả pin về 20%% khi vẫn cắm sạc, sạc lên 100%%, giữ 15 phút, rồi xả về giới hạn sạc của macOS.";
 "Without the SMC helper, unplug the charger and use the battery down to 20%%. Install the helper to calibrate while plugged in." = "Khi chưa cài SMC helper, cần rút sạc và dùng pin tới 20%%. Cài helper để hiệu chuẩn mà vẫn cắm sạc.";
 "Dismiss" = "Đóng";
+"Delete %@ item(s) from the Trash?" = "Xoá %1$@ mục khỏi Thùng rác?";
+"Delete permanently" = "Xoá vĩnh viễn";
+"Deleted %@ item(s) from the Trash (%@)" = "Đã xoá %1$@ mục khỏi Thùng rác (%2$@)";
+"Could not delete %@ item(s) from the Trash" = "Không xoá được %1$@ mục khỏi Thùng rác";

@@ -545,3 +545,7 @@
 "LeanMac discharges to 20%% while plugged in, charges to 100%%, holds it for 15 min, then discharges to your macOS charge limit." = "LeanMac 在接通电源时放电至 20%%，充电至 100%% 并保持 15 分钟，然后放电至 macOS 充电上限。";
 "Without the SMC helper, unplug the charger and use the battery down to 20%%. Install the helper to calibrate while plugged in." = "未安装 SMC 助手时，请拔下充电器并将电池用到 20%%。安装助手后即可在接通电源时校准。";
 "Dismiss" = "关闭";
+"Delete %@ item(s) from the Trash?" = "要从废纸篓删除 %@ 个项目吗？";
+"Delete permanently" = "永久删除";
+"Deleted %@ item(s) from the Trash (%@)" = "已从废纸篓删除 %@ 个项目（%@）";
+"Could not delete %@ item(s) from the Trash" = "无法从废纸篓删除 %@ 个项目";

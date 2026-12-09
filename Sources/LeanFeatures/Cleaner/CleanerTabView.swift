@@ -133,6 +133,12 @@ private struct JunkView: View {
                 } else if let trash = manager.selectedEntireTrash, let count = trash.trashItemCount {
                     let size = trash.trashSizeUnavailable ? "" : " · \(trash.sizeFormatted)"
                     Text(tr("Empty Trash") + " · " + tr("\(count) items") + size)
+                } else if manager.junkAction == .emptyTrash {
+                    Text(tr("Empty Trash") + " · " + tr("\(manager.selectedJunkCount) items") +
+                         " · \(SystemCleanerManager.formatBytes(manager.selectedJunkBytes))")
+                } else if manager.junkAction == .deleteFromTrash {
+                    Text(tr("Delete permanently") +
+                         " · \(manager.selectedJunkCount) · \(SystemCleanerManager.formatBytes(manager.selectedJunkBytes))")
                 } else if manager.selectedJunkCount > 0 {
                     Text(tr("Move to Trash") +
                          " · \(manager.selectedJunkCount) · \(SystemCleanerManager.formatBytes(manager.selectedJunkBytes))")

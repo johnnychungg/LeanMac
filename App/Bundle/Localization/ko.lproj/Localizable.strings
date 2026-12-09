@@ -545,3 +545,7 @@
 "LeanMac discharges to 20%% while plugged in, charges to 100%%, holds it for 15 min, then discharges to your macOS charge limit." = "LeanMac은 전원이 연결된 상태로 20%%까지 방전하고 100%%까지 충전해 15분간 유지한 뒤 macOS 충전 한도까지 방전합니다.";
 "Without the SMC helper, unplug the charger and use the battery down to 20%%. Install the helper to calibrate while plugged in." = "SMC 도우미가 없으면 충전기를 분리하고 배터리를 20%%까지 사용하세요. 도우미를 설치하면 전원을 연결한 채 보정할 수 있습니다.";
 "Dismiss" = "닫기";
+"Delete %@ item(s) from the Trash?" = "휴지통에서 %@개 항목을 삭제할까요?";
+"Delete permanently" = "영구 삭제";
+"Deleted %@ item(s) from the Trash (%@)" = "휴지통에서 %@개 항목을 삭제했습니다 (%@)";
+"Could not delete %@ item(s) from the Trash" = "휴지통에서 %@개 항목을 삭제하지 못했습니다";
