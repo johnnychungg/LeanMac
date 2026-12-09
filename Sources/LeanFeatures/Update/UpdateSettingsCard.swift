@@ -3,7 +3,7 @@ import SwiftUI
 import LeanDesignSystem
 import LeanDomain
 
-/// The "Updates" block of the settings page: current version, automatic check, and the install button.
+/// The "Updates" block of the settings page: current version, automatic check and install, and the install button.
 struct UpdateSettingsCard: View {
     @ObservedObject var updates: UpdateManager
 
@@ -16,6 +16,7 @@ struct UpdateSettingsCard: View {
         case .needsNewerSystem(let m): return tr("Version \(m.version) needs a newer macOS.")
         case .downloading: return tr("Downloading…")
         case .installing: return tr("Installing and restarting…")
+        case .readyToRestart(let m): return tr("Version \(m.version) is ready. LeanMac restarts when you close this window.")
         case .failed(let message): return message
         }
     }
@@ -38,6 +39,12 @@ struct UpdateSettingsCard: View {
                     JDivider()
                     JToggleRow(icon: "clock.arrow.circlepath", title: tr("Check for updates automatically"),
                                isOn: Binding(get: { updates.autoCheckEnabled }, set: { updates.autoCheckEnabled = $0 }))
+                    if updates.autoCheckEnabled {
+                        JDivider()
+                        JToggleRow(icon: "arrow.triangle.2.circlepath", title: tr("Install updates automatically"),
+                                   subtitle: tr("LeanMac restarts by itself while its window is closed."),
+                                   isOn: Binding(get: { updates.autoInstallEnabled }, set: { updates.autoInstallEnabled = $0 }))
+                    }
                 }
             }
             .padding(.vertical, 8)
@@ -62,6 +69,8 @@ struct UpdateSettingsCard: View {
             JChip(text: tr("Skip"), selected: false) { updates.skipAvailableVersion() }
         case .needsNewerSystem:
             JChip(text: tr("Open release page"), selected: false) { updates.openReleasePage() }
+        case .readyToRestart:
+            JChip(text: tr("Restart now"), selected: true) { updates.restartNow() }
         case .checking, .downloading, .installing:
             ProgressView().controlSize(.small)
         case .failed:

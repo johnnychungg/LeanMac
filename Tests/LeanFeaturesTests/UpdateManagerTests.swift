@@ -11,6 +11,7 @@ struct UpdateManagerTests {
     private final class FakeFetcher: UpdateFetching, @unchecked Sendable {
         var manifest = Data(), signature = Data(), archive = Data("zip-bytes".utf8)
         var fetchCount = 0
+        var downloadDelayNanos: UInt64 = 0
         func fetchData(_ url: URL, maxBytes: Int) async throws -> Data {
             fetchCount += 1
             if url == UpdateConfig.manifestURL {
@@ -22,6 +23,7 @@ struct UpdateManagerTests {
             return signature
         }
         func download(_ url: URL, into directory: URL, maxBytes: Int) async throws -> URL {
+            if downloadDelayNanos > 0 { try? await Task.sleep(nanoseconds: downloadDelayNanos) }
             let file = directory.appendingPathComponent("a.zip")
             try archive.write(to: file)
             return file
@@ -41,8 +43,11 @@ struct UpdateManagerTests {
         func installAndRelaunch(newApp: URL, workDirectory: URL) throws { launched = true }
     }
 
+    @MainActor private final class QuitCounter { var count = 0 }
+
     private struct Rig {
         let manager: UpdateManager
+        let quits: QuitCounter
         let fetcher: FakeFetcher
         let installer: FakeInstaller
         let defaults: UserDefaults
@@ -61,12 +66,13 @@ struct UpdateManagerTests {
         let installer = FakeInstaller()
         let defaults = UserDefaults(suiteName: "LeanMac.UpdateTests." + UUID().uuidString)!
         let services = UpdateServices(fetcher: fetcher, installer: installer, currentVersion: SemanticVersion(1, 0, 0), isEnabled: enabled)
+        let quits = QuitCounter()
         let manager = UpdateManager(defaults: defaults, services: { services },
                                     publicKey: key.publicKey.rawRepresentation.base64EncodedString(),
                                     systemVersion: OperatingSystemVersion(majorVersion: 14, minorVersion: 5, patchVersion: 0),
-                                    quit: {},
+                                    quit: { quits.count += 1 },
                                     workRoot: FileManager.default.temporaryDirectory.appendingPathComponent("leanmac-upd-\(UUID().uuidString)"))
-        return Rig(manager: manager, fetcher: fetcher, installer: installer, defaults: defaults)
+        return Rig(manager: manager, quits: quits, fetcher: fetcher, installer: installer, defaults: defaults)
     }
 
     private func wait(_ manager: UpdateManager, until condition: (UpdateManager.State) -> Bool) async {
@@ -128,7 +134,7 @@ struct UpdateManagerTests {
         #expect(quiet.manager.state == .idle)
     }
 
-    @Test func backgroundChecksAreThrottledToOncePerDay() async {
+    @Test func backgroundChecksAreThrottledToOncePerHour() async {
         let r = rig(version: "1.0.0")
         r.manager.checkIfDue()
         await wait(r.manager) { $0 == .upToDate }
@@ -198,5 +204,115 @@ struct UpdateManagerTests {
         r.manager.checkIfDue(now: Date().addingTimeInterval(UpdateConfig.checkIntervalSeconds + 1))
         await wait(r.manager) { $0 == .upToDate }
         #expect(r.manager.state == .upToDate)
+    }
+
+    // MARK: - Automatic install (ADR 0005)
+
+    private func isAvailable(_ state: UpdateManager.State) -> Bool {
+        if case .available = state { return true } else { return false }
+    }
+
+    @Test func launchCheckRunsEvenRightAfterAnotherCheck() async {
+        let r = rig(version: "1.0.0")
+        r.manager.checkIfDue()
+        await wait(r.manager) { $0 == .upToDate }
+        let first = r.fetcher.fetchCount
+        r.manager.checkOnLaunch()
+        await wait(r.manager) { _ in r.fetcher.fetchCount > first }
+        #expect(r.fetcher.fetchCount > first)
+    }
+
+    @Test func backgroundCheckInstallsAndRestartsWhilePopoverIsClosed() async {
+        let r = rig()
+        r.manager.checkOnLaunch()
+        await wait(r.manager) { _ in r.quits.count > 0 }
+        #expect(r.installer.prepared && r.installer.launched)
+        #expect(r.quits.count == 1)
+        #expect(r.defaults.string(forKey: "update_installing_version") == "1.2.0")
+    }
+
+    @Test func openPopoverDefersTheInstallUntilItCloses() async {
+        let r = rig()
+        r.manager.setPopoverVisible(true)
+        r.manager.checkIfDue()
+        await wait(r.manager) { isAvailable($0) }
+        try? await Task.sleep(nanoseconds: 50_000_000)
+        #expect(!r.installer.prepared && r.quits.count == 0)
+        r.manager.setPopoverVisible(false)
+        await wait(r.manager) { _ in r.quits.count > 0 }
+        #expect(r.installer.launched && r.quits.count == 1)
+    }
+
+    @Test func popoverOpenedDuringDownloadWaitsBeforeRestart() async {
+        let r = rig()
+        r.fetcher.downloadDelayNanos = 100_000_000
+        r.manager.checkOnLaunch()
+        await wait(r.manager) { $0 == .downloading }
+        r.manager.setPopoverVisible(true)
+        await wait(r.manager) { if case .readyToRestart = $0 { return true } else { return false } }
+        guard case .readyToRestart = r.manager.state else { Issue.record("state: \(r.manager.state)"); return }
+        #expect(r.installer.prepared && !r.installer.launched && r.quits.count == 0)
+        r.manager.setPopoverVisible(false)
+        await wait(r.manager) { _ in r.quits.count > 0 }
+        #expect(r.installer.launched && r.quits.count == 1)
+    }
+
+    @Test func restartNowInstallsAPreparedUpdate() async {
+        let r = rig()
+        r.fetcher.downloadDelayNanos = 100_000_000
+        r.manager.checkOnLaunch()
+        await wait(r.manager) { $0 == .downloading }
+        r.manager.setPopoverVisible(true)
+        await wait(r.manager) { if case .readyToRestart = $0 { return true } else { return false } }
+        r.manager.restartNow()
+        await wait(r.manager) { _ in r.quits.count > 0 }
+        #expect(r.installer.launched && r.quits.count == 1)
+    }
+
+    @Test func autoInstallOffOnlyNotifies() async {
+        let r = rig()
+        r.manager.autoInstallEnabled = false
+        r.manager.checkOnLaunch()
+        await wait(r.manager) { isAvailable($0) }
+        try? await Task.sleep(nanoseconds: 50_000_000)
+        #expect(!r.installer.prepared && r.quits.count == 0)
+        #expect(r.defaults.string(forKey: "update_notified_version") == "1.2.0")
+        #expect(r.defaults.object(forKey: "update_auto_install") as? Bool == false)
+    }
+
+    @Test func blockedAutoInstallFallsBackToNotification() async {
+        let r = rig()
+        r.installer.blocker = "not writable"
+        r.manager.checkOnLaunch()
+        await wait(r.manager) { isAvailable($0) }
+        try? await Task.sleep(nanoseconds: 50_000_000)
+        #expect(isAvailable(r.manager.state))
+        #expect(!r.installer.prepared && r.quits.count == 0)
+        #expect(r.defaults.string(forKey: "update_notified_version") == "1.2.0")
+    }
+
+    @Test func failedAutoInstallIsNotRetriedForTheSameVersion() async {
+        let r = rig()
+        r.installer.prepareError = .invalidBundle("different identity")
+        r.manager.checkOnLaunch()
+        await wait(r.manager) { _ in r.defaults.string(forKey: "update_auto_install_failed_version") != nil }
+        #expect(r.defaults.string(forKey: "update_auto_install_failed_version") == "1.2.0")
+        #expect(isAvailable(r.manager.state))      // the Install button stays available
+        r.installer.prepareError = nil
+        r.manager.checkOnLaunch()
+        await wait(r.manager) { isAvailable($0) }
+        try? await Task.sleep(nanoseconds: 50_000_000)
+        #expect(!r.installer.prepared && r.quits.count == 0)
+    }
+
+    @Test func completedUpdateIsAnnouncedOnce() {
+        let r = rig()
+        r.defaults.set("1.0.0", forKey: "update_installing_version")
+        r.manager.announceCompletedUpdate()
+        #expect(r.defaults.string(forKey: "update_installing_version") == nil)
+        let failed = rig()
+        failed.defaults.set("1.2.0", forKey: "update_installing_version")    // still running 1.0.0: the swap rolled back
+        failed.manager.announceCompletedUpdate()
+        #expect(failed.defaults.string(forKey: "update_installing_version") == nil)
     }
 }
