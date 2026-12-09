@@ -442,7 +442,6 @@
 "No matching sensors" = "未找到匹配的传感器";
 "Previous page" = "上一页";
 "Next page" = "下一页";
-"Select the Trash separately to empty it." = "请单独选择废纸篓以将其清空。";
 "Start 30 min" = "启动 30 分钟";
 "Temperature sensors" = "温度传感器";
 "View all sensors" = "查看所有传感器";
@@ -549,3 +548,6 @@
 "Delete permanently" = "永久删除";
 "Deleted %@ item(s) from the Trash (%@)" = "已从废纸篓删除 %@ 个项目（%@）";
 "Could not delete %@ item(s) from the Trash" = "无法从废纸篓删除 %@ 个项目";
+"Delete %@ item(s) permanently?" = "要永久删除 %@ 个项目吗？";
+"Could not delete %@ item(s)" = "无法删除 %@ 个项目";
+"Deleted %@ item(s) permanently (%@)" = "已永久删除 %@ 个项目（%@）";

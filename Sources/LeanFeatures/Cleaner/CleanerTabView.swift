@@ -136,7 +136,7 @@ private struct JunkView: View {
                 } else if manager.junkAction == .emptyTrash {
                     Text(tr("Empty Trash") + " · " + tr("\(manager.selectedJunkCount) items") +
                          " · \(SystemCleanerManager.formatBytes(manager.selectedJunkBytes))")
-                } else if manager.junkAction == .deleteFromTrash {
+                } else if manager.junkAction == .deleteFromTrash || manager.junkAction == .deletePermanently {
                     Text(tr("Delete permanently") +
                          " · \(manager.selectedJunkCount) · \(SystemCleanerManager.formatBytes(manager.selectedJunkBytes))")
                 } else if manager.selectedJunkCount > 0 {

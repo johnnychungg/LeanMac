@@ -442,7 +442,6 @@
 "No matching sensors" = "No se encontraron sensores";
 "Previous page" = "Anterior";
 "Next page" = "Siguiente";
-"Select the Trash separately to empty it." = "Selecciona solo la Papelera para vaciarla.";
 "Start 30 min" = "Iniciar 30 min";
 "Temperature sensors" = "Sensores de temperatura";
 "View all sensors" = "Ver todos los sensores";
@@ -549,3 +548,6 @@
 "Delete permanently" = "Eliminar definitivamente";
 "Deleted %@ item(s) from the Trash (%@)" = "Se eliminaron %@ elemento(s) de la Papelera (%@)";
 "Could not delete %@ item(s) from the Trash" = "No se pudieron eliminar %@ elemento(s) de la Papelera";
+"Delete %@ item(s) permanently?" = "¿Eliminar definitivamente %@ elemento(s)?";
+"Could not delete %@ item(s)" = "No se pudieron eliminar %@ elemento(s)";
+"Deleted %@ item(s) permanently (%@)" = "Se eliminaron definitivamente %@ elemento(s) (%@)";

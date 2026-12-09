@@ -445,7 +445,6 @@
 "No matching sensors" = "Không tìm thấy cảm biến";
 "Previous page" = "Trước";
 "Next page" = "Sau";
-"Select the Trash separately to empty it." = "Chọn riêng Thùng rác để dọn sạch.";
 "Start 30 min" = "Bật 30 phút";
 "Temperature sensors" = "Cảm biến nhiệt độ";
 "View all sensors" = "Xem tất cả cảm biến";
@@ -552,3 +551,6 @@
 "Delete permanently" = "Xoá vĩnh viễn";
 "Deleted %@ item(s) from the Trash (%@)" = "Đã xoá %1$@ mục khỏi Thùng rác (%2$@)";
 "Could not delete %@ item(s) from the Trash" = "Không xoá được %1$@ mục khỏi Thùng rác";
+"Delete %@ item(s) permanently?" = "Xoá vĩnh viễn %1$@ mục?";
+"Could not delete %@ item(s)" = "Không xoá được %1$@ mục";
+"Deleted %@ item(s) permanently (%@)" = "Đã xoá vĩnh viễn %1$@ mục (%2$@)";

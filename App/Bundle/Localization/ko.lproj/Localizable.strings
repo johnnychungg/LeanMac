@@ -442,7 +442,6 @@
 "No matching sensors" = "일치하는 센서 없음";
 "Previous page" = "이전";
 "Next page" = "다음";
-"Select the Trash separately to empty it." = "휴지통을 비우려면 휴지통만 선택하세요.";
 "Start 30 min" = "30분 시작";
 "Temperature sensors" = "온도 센서";
 "View all sensors" = "모든 센서 보기";
@@ -549,3 +548,6 @@
 "Delete permanently" = "영구 삭제";
 "Deleted %@ item(s) from the Trash (%@)" = "휴지통에서 %@개 항목을 삭제했습니다 (%@)";
 "Could not delete %@ item(s) from the Trash" = "휴지통에서 %@개 항목을 삭제하지 못했습니다";
+"Delete %@ item(s) permanently?" = "%@개 항목을 영구 삭제할까요?";
+"Could not delete %@ item(s)" = "%@개 항목을 삭제하지 못했습니다";
+"Deleted %@ item(s) permanently (%@)" = "%@개 항목을 영구 삭제했습니다 (%@)";

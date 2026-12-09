@@ -128,13 +128,14 @@ struct CleanerAndMonitorTests {
         let inTrash = trash.appendingPathComponent("old.zip"), outside = root.appendingPathComponent("keep.txt")
         try Data(count: 5).write(to: inTrash)
         try Data(count: 5).write(to: outside)
-        let folder = trash.standardizedFileURL.path + "/"
-        #expect(SystemCleanerManager.deleteFromTrash(inTrash, trashFolder: folder))
+        let folder: Set<String> = [trash.standardizedFileURL.path + "/"]
+        #expect(SystemCleanerManager.deleteDirectChild(inTrash, ofAnyOf: folder))
         #expect(!fm.fileExists(atPath: inTrash.path))
-        #expect(!SystemCleanerManager.deleteFromTrash(outside, trashFolder: folder))
-        #expect(!SystemCleanerManager.deleteFromTrash(trash.appendingPathComponent("Folder/../../keep.txt"), trashFolder: folder))
+        #expect(!SystemCleanerManager.deleteDirectChild(outside, ofAnyOf: folder))
+        #expect(!SystemCleanerManager.deleteDirectChild(trash.appendingPathComponent("Folder/../../keep.txt"), ofAnyOf: folder))
         #expect(fm.fileExists(atPath: outside.path))
-        #expect(SystemCleanerManager.deleteFromTrash(trash.appendingPathComponent("Folder"), trashFolder: folder))
+        #expect(!SystemCleanerManager.deleteDirectChild(trash, ofAnyOf: folder))
+        #expect(SystemCleanerManager.deleteDirectChild(trash.appendingPathComponent("Folder"), ofAnyOf: folder))
     }
 
     @Test func uninstalledAppsLeaveTheDock() {

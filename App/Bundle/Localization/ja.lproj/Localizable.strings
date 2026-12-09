@@ -442,7 +442,6 @@
 "No matching sensors" = "一致するセンサーはありません";
 "Previous page" = "前へ";
 "Next page" = "次へ";
-"Select the Trash separately to empty it." = "空にするにはゴミ箱だけを選択してください。";
 "Start 30 min" = "30分開始";
 "Temperature sensors" = "温度センサー";
 "View all sensors" = "すべてのセンサーを表示";
@@ -549,3 +548,6 @@
 "Delete permanently" = "完全に削除";
 "Deleted %@ item(s) from the Trash (%@)" = "ゴミ箱から %@ 項目を削除しました (%@)";
 "Could not delete %@ item(s) from the Trash" = "ゴミ箱から %@ 項目を削除できませんでした";
+"Delete %@ item(s) permanently?" = "%@ 項目を完全に削除しますか?";
+"Could not delete %@ item(s)" = "%@ 項目を削除できませんでした";
+"Deleted %@ item(s) permanently (%@)" = "%@ 項目を完全に削除しました (%@)";
