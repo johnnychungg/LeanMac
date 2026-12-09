@@ -21,7 +21,8 @@ versions: the notification is shown once per version and nothing in the popover 
   "Restart now" button) and is retried every minute and when the popover closes. Turning automatic install off while it
   waits cancels the automatic restart; "Restart now" still works.
 - **What the user sees:** after the restart, one notification names the new version. If the new copy did not start (the
-  swap rolled back), the log records it and nothing is announced.
+  swap rolled back), the log records it, nothing is announced, and that version is not installed automatically again
+  (otherwise every launch would quit and roll back in a loop).
 - **Fallback to ADR 0004 behaviour (notify, install from Settings):** automatic install switched off, an install blocker
   (not writable, translocated, a build from source), or an automatic install of this version that already failed once.
   A network error is retried by the next check; any other failure (checksum, bundle identity, swap) is not retried
