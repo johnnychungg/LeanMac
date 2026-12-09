@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.6.2 - 2026-12-09
+
+LeanMac 1.6.2 lets battery calibration run without unplugging the charger and makes the app uninstaller quit apps and clean up the Dock. No helper reinstall is needed.
+
+### Changed
+
+- **Battery calibration while plugged in** (Hardware → Battery → Calibration). On Macs that follow the macOS charge limit, with the SMC helper installed, calibration no longer asks you to unplug: LeanMac discharges to 20% on the adapter, charges to 100%, holds it for 15 minutes, restores your macOS charge limit and then discharges back to it. Unplugging the charger or changing the limit after the cycle cancels the final discharge. Without the helper, the card explains that you still need to unplug and use the battery down to 20%.
+- **App uninstaller** (Cleaner → Uninstall). Apps that are open are now quit before they are moved to the Trash, instead of asking you to quit them first. Apps are quit normally, never forced: an app that does not quit within 30 seconds, for example because it asks to save a document, is left installed and named in the result.
+
+### Fixed
+
+- **Uninstalled apps stayed in the Dock.** A pinned app moved to the Trash kept its Dock icon and could not be opened. The uninstaller now removes it from the Dock (the Dock restarts briefly).
+- **Uninstall leftovers.** Files named after the app's bundle ID with an extra suffix, such as helper preferences, cookies, updater caches and per-host preferences, are now included with the app's related files.
+- **Calibration message at 100%.** After a brief unplug while macOS finished charging, the card kept showing "Plug in the charger to continue calibration." It now shows that the charge is finishing at 100%.
+- **Removing the helper** while Stay awake with the lid closed was on logged a failed command to the already-removed helper. Nothing is sent to the helper after it is removed.
+
+### Compatibility and upgrade
+
+- Requires macOS 14 or later on Apple Silicon. Helper version 4 is unchanged; no reinstall is needed after updating from 1.6.1.
+
+### Known issues
+
+- A full calibration takes several hours. While macOS tops off the last percent at 100% it can take 20–60 minutes before the 15-minute hold starts.
+
 ## 1.6.1 - 2026-12-08
 
 LeanMac 1.6.1 ships a smaller, locked-down charge helper and fixes overlapping info bubbles. The helper must be reinstalled once after updating.

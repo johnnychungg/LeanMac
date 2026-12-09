@@ -42,7 +42,7 @@ It is written in Swift, free and open source, with no account, ads, subscription
 - **Hold around a level.** Choose 50–70% in five-point steps on compatible Macs with the helper. LeanMac may discharge the battery while plugged in to reach the range. macOS takes over when the Mac sleeps or LeanMac quits.
 - **Return to limit after a full charge.** When macOS finishes a 100% gauge refresh, LeanMac runs on battery until the limit is reached again. Requires the helper.
 - **Temporary 100% top-up.** Charge to full once, for a trip, then go back to the limit (LeanMac-managed limiter).
-- **Calibration.** Run it now or automatically every 30, 45 or 60 days: drain to 20%, charge to 100%, rest 15 minutes, then lock again. With the helper LeanMac can discharge while plugged in; otherwise it tells you when to unplug and reconnect.
+- **Calibration.** Run it now or automatically every 30, 45 or 60 days: drain to 20%, charge to 100%, rest 15 minutes, then return to your charge limit. With the helper LeanMac runs the whole cycle while plugged in; otherwise it tells you when to unplug and reconnect.
 - **Stay awake with the lid closed.** Keep the Mac running with the lid shut, for an external display or a long download. It also blocks idle sleep. It turns itself off at 10% battery, when LeanMac quits or crashes, and on unplug if you limit it to adapter power. Requires the helper. Do not carry a closed Mac in a bag while it is on.
 - **Sleep Guard.** Turn off Bluetooth when the lid closes to prevent Dark Wake and background heat, restore it on wake, and get a report of how much the battery drained during sleep.
 - **Details and history.** Health, cycle count, temperature, adapter wattage, time remaining and a paginated charging history you can clear.
@@ -77,7 +77,7 @@ It is written in Swift, free and open source, with no account, ads, subscription
 ### 🧹 Cleaner
 
 - **Junk.** App caches, logs and crash reports, Trash and Xcode DerivedData when present. A **≥** before the Trash size means Finder could measure only some items. Emptying Trash asks for a separate confirmation and deletes permanently.
-- **Uninstall.** Search your apps; each row shows the size of the app plus its matched files. LeanMac moves both to the Trash. macOS-protected containers and ambiguous matches stay in place, and items that cannot be moved can be revealed in Finder.
+- **Uninstall.** Search your apps; each row shows the size of the app plus its matched files. LeanMac quits the app if it is open, moves both to the Trash and removes the app from the Dock. macOS-protected containers and ambiguous matches stay in place, and items that cannot be moved can be revealed in Finder.
 - **Large files.** Find files above a size you choose in your personal folders and move the ones you pick to the Trash.
 
 Everything except emptying Trash goes to the Trash, so it can be recovered.
