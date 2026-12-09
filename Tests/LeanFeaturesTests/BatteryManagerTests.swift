@@ -261,6 +261,16 @@ extension BatteryManagerTests {
         manager.refreshBatteryInfo()
         manager.evaluatePowerManagement()
         #expect(manager.calibrationState == .charging)
+        // A one-second unplug while macOS tops off must not leave the "plug in" message behind.
+        reader.result = .snapshot(snapshot(level: 100, plugged: false))
+        manager.refreshBatteryInfo()
+        manager.evaluatePowerManagement()
+        #expect(manager.calibrationMessage == "Plug in the charger to continue calibration.")
+        reader.result = .snapshot(snapshot(level: 100, charging: true))
+        manager.refreshBatteryInfo()
+        manager.evaluatePowerManagement()
+        #expect(manager.calibrationState == .charging)
+        #expect(manager.calibrationMessage == "Step 2/3: Finishing the charge at 100%...")
         var full = snapshot(level: 100)
         full.isFullyCharged = true
         reader.result = .snapshot(full)

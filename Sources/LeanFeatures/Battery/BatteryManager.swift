@@ -1065,7 +1065,11 @@ public class BatteryManager: ObservableObject {
                     }
                     return
                 }
-                if calibrationState == .charging && currentLevel == 100 && !isCalibrationChargeFull { return }
+                if calibrationState == .charging && currentLevel == 100 && !isCalibrationChargeFull {
+                    // macOS tops off at 100 % before it reports a full charge; replace a stale "plug in" message.
+                    setIfChanged(&calibrationMessage, tr("Step 2/3: Finishing the charge at 100%..."))
+                    return
+                }
             }
             let step = CalibrationMachine.step(CalibrationInput(
                 phase: CalibrationPhase(rawValue: calibrationState.rawValue) ?? .idle,

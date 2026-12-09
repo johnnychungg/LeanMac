@@ -299,6 +299,7 @@
 "Step 1/3: Discharging battery to 20%% (Currently: %@%%)" = "第 1/3 步：正在将电池放电至 20%%（当前：%@%%）";
 "Step 1/3: Unplug and discharge to 20%% (Currently: %@%%)" = "第 1/3 步：拔下电源并放电至 20%%（当前：%@%%）";
 "Step 2/3: Charging to 100%% (Currently: %@%%)" = "第 2/3 步：正在充电至 100%%（当前：%@%%）";
+"Step 2/3: Finishing the charge at 100%%..." = "第 2/3 步：正在 100%% 完成充电...";
 "Step 3/3: Holding 100%% for 15 min to stabilize chemistry..." = "第 3/3 步：保持 100%% 15 分钟以稳定电化学状态...";
 "Still scanning related files, try again in a moment." = "仍在扫描相关文件，请稍后再试。";
 "Storage" = "储存空间";

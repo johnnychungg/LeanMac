@@ -299,6 +299,7 @@
 "Step 1/3: Discharging battery to 20%% (Currently: %@%%)" = "Paso 1/3: descargando la batería hasta el 20%% (ahora: %@%%)";
 "Step 1/3: Unplug and discharge to 20%% (Currently: %@%%)" = "Paso 1/3: desconecta y descarga hasta el 20%% (ahora: %@%%)";
 "Step 2/3: Charging to 100%% (Currently: %@%%)" = "Paso 2/3: cargando hasta el 100%% (ahora: %@%%)";
+"Step 2/3: Finishing the charge at 100%%..." = "Paso 2/3: terminando la carga al 100%%...";
 "Step 3/3: Holding 100%% for 15 min to stabilize chemistry..." = "Paso 3/3: manteniendo el 100%% durante 15 min para estabilizar la química...";
 "Still scanning related files, try again in a moment." = "Aún se están escaneando los archivos relacionados; inténtalo de nuevo en un momento.";
 "Storage" = "Almacenamiento";
