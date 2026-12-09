@@ -383,6 +383,12 @@
 "Could not reach GitHub. Try again later." = "GitHub に接続できませんでした。後でもう一度お試しください。";
 "Downloading…" = "ダウンロード中…";
 "Installing and restarting…" = "インストールして再起動中…";
+"Install updates automatically" = "アップデートを自動でインストール";
+"LeanMac restarts by itself while its window is closed." = "ウインドウが閉じている間に LeanMac が自動で再起動します。";
+"Restart now" = "今すぐ再起動";
+"LeanMac updated" = "LeanMac をアップデートしました";
+"LeanMac is now on version %@." = "LeanMac はバージョン %@ になりました。";
+"Version %@ is ready. LeanMac restarts when you close this window." = "バージョン %@ の準備ができました。このウインドウを閉じると LeanMac が再起動します。";
 "LeanMac update available" = "LeanMac のアップデートがあります";
 "Open release page" = "リリースページを開く";
 "Skip" = "スキップ";

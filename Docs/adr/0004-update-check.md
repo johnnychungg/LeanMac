@@ -1,6 +1,6 @@
 # ADR 0004: Update check with user-confirmed install
 
-Status: accepted (supersedes the "no network" part of ADR 0002)
+Status: accepted (supersedes the "no network" part of ADR 0002); the check schedule and the install trigger are superseded by ADR 0005
 
 ## Decision
 LeanMac may contact GitHub for one purpose: to learn whether a newer release exists, and, after the user presses

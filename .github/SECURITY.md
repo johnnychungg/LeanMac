@@ -23,7 +23,8 @@ Out of scope: an attacker who already has code execution as the same user, or ro
 - Validate every new helper argument and add a test in `PrivilegedHelperTests`.
 
 ## Updates
-- The app downloads an update only after you press Install. The release manifest (`update.json`) must carry a valid Ed25519
+- The app installs updates automatically while its window is closed, unless you turn that off in Settings → Updates
+  (see `Docs/adr/0005-automatic-update-install.md`); the checks below apply either way. The release manifest (`update.json`) must carry a valid Ed25519
   signature (`update.json.sig`) made with the maintainer's key, whose public half is compiled into the app. A downloaded
   zip must match the SHA-256 in that manifest, and the unpacked app must satisfy the designated requirement of the running
   app (same signing identity), so a tampered or foreign build is refused. Older versions are never offered.

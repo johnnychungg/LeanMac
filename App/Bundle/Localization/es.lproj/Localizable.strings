@@ -383,6 +383,12 @@
 "Could not reach GitHub. Try again later." = "No se pudo conectar con GitHub. Inténtalo más tarde.";
 "Downloading…" = "Descargando…";
 "Installing and restarting…" = "Instalando y reiniciando…";
+"Install updates automatically" = "Instalar actualizaciones automáticamente";
+"LeanMac restarts by itself while its window is closed." = "LeanMac se reinicia solo mientras su ventana está cerrada.";
+"Restart now" = "Reiniciar ahora";
+"LeanMac updated" = "LeanMac se ha actualizado";
+"LeanMac is now on version %@." = "LeanMac ya está en la versión %@.";
+"Version %@ is ready. LeanMac restarts when you close this window." = "La versión %@ está lista. LeanMac se reiniciará cuando cierres esta ventana.";
 "LeanMac update available" = "Hay una actualización de LeanMac";
 "Open release page" = "Abrir la página de la versión";
 "Skip" = "Omitir";

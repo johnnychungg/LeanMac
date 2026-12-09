@@ -383,6 +383,12 @@
 "Could not reach GitHub. Try again later." = "无法连接 GitHub。请稍后重试。";
 "Downloading…" = "正在下载…";
 "Installing and restarting…" = "正在安装并重新启动…";
+"Install updates automatically" = "自动安装更新";
+"LeanMac restarts by itself while its window is closed." = "窗口关闭时 LeanMac 会自行重新启动。";
+"Restart now" = "立即重新启动";
+"LeanMac updated" = "LeanMac 已更新";
+"LeanMac is now on version %@." = "LeanMac 现在是 %@ 版本。";
+"Version %@ is ready. LeanMac restarts when you close this window." = "%@ 版本已准备就绪。关闭此窗口后 LeanMac 将重新启动。";
 "LeanMac update available" = "LeanMac 有可用更新";
 "Open release page" = "打开发布页面";
 "Skip" = "跳过";

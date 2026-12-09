@@ -85,8 +85,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
         refreshMenuBarStatusItem()
 
-        // One update check shortly after launch (at most once a day); there is no repeating timer.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 45) { UpdateManager.shared.checkIfDue() }
+        // Update check shortly after every launch, then hourly; installs automatically unless turned off (ADR 0005).
+        DispatchQueue.main.asyncAfter(deadline: .now() + 45) { UpdateManager.shared.start() }
 
         // Recover the Accessibility permission automatically if an update just invalidated it
         AccessibilityRecovery.handleLaunch()
@@ -165,6 +165,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         ThermalManager.shared.setPopoverVisible(true)
         SystemMonitorManager.shared.setPopoverVisible(true)
         DisplayManager.shared.checkAccessibility()
+        UpdateManager.shared.setPopoverVisible(true)
         UpdateManager.shared.checkIfDue()
     }
 
@@ -173,6 +174,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         PermissionsManager.shared.setPopoverVisible(false)
         ThermalManager.shared.setPopoverVisible(false)
         SystemMonitorManager.shared.setPopoverVisible(false)
+        UpdateManager.shared.setPopoverVisible(false)     // a waiting automatic update may restart now
         popover.contentViewController = nil
         malloc_zone_pressure_relief(nil, 0)
 

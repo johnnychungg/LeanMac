@@ -4,10 +4,13 @@ import AppKit
 import Combine
 import LeanDomain
 
-/// Checks for a newer release, tells the user, and installs it only after the user confirms.
+/// Checks for a newer release and installs it.
 ///
-/// No repeating timer: one check shortly after launch and one when the popover opens, at most once a day.
-/// Nothing is installed without the signature and code-signature checks in `UpdateVerifier` / `UpdateInstalling`.
+/// Checks run at launch, then at most once an hour (a low-priority timer and opening the popover).
+/// With "Install updates automatically" on (the default), a release found by a background check is downloaded,
+/// verified and installed while the popover is closed; the app restarts and reports the new version (ADR 0005).
+/// Otherwise the user is notified and installs from Settings. Nothing is installed without the signature and
+/// code-signature checks in `UpdateVerifier` / `UpdateInstalling`.
 @MainActor
 public final class UpdateManager: ObservableObject {
     public static let shared = UpdateManager()
@@ -20,6 +23,8 @@ public final class UpdateManager: ObservableObject {
         case needsNewerSystem(UpdateManifest)
         case downloading
         case installing
+        /// Downloaded and verified by an automatic install; it restarts when the popover closes.
+        case readyToRestart(UpdateManifest)
         case failed(String)
     }
 
@@ -27,14 +32,27 @@ public final class UpdateManager: ObservableObject {
     @Published public var autoCheckEnabled: Bool {
         didSet { defaults.set(autoCheckEnabled, forKey: Keys.autoCheck) }
     }
+    @Published public var autoInstallEnabled: Bool {
+        didSet { defaults.set(autoInstallEnabled, forKey: Keys.autoInstall) }
+    }
 
     private enum Keys {
         static let autoCheck = "update_auto_check"
+        static let autoInstall = "update_auto_install"
         static let lastCheck = "update_last_check"
         static let skipped = "update_skipped_version"
         static let notified = "update_notified_version"
         static let lastFailure = "update_last_failure"
         static let highestVerifiedVersion = "update_highest_verified_version"
+        static let autoInstallFailed = "update_auto_install_failed_version"
+        static let installing = "update_installing_version"
+    }
+
+    private struct Prepared {
+        let manifest: UpdateManifest
+        let newApp: URL
+        let work: URL
+        let automatic: Bool
     }
 
     private let defaults: UserDefaults
@@ -43,21 +61,31 @@ public final class UpdateManager: ObservableObject {
     private let systemVersion: SemanticVersion
     private let workRoot: URL
     private let quit: @MainActor () -> Void
+    private let isIdle: @MainActor () -> Bool
+    private var idleRetry: DispatchWorkItem?
     private var task: Task<Void, Never>?
+    private var timer: Timer?
+    private var popoverVisible = false
+    /// A background check found a release that should install automatically once the popover is closed.
+    private var pendingAutoInstall = false
+    private var prepared: Prepared?
 
     public init(defaults: UserDefaults = .standard,
                 services: @escaping () -> UpdateServices = { UpdateServices.current },
                 publicKey: String = UpdateConfig.publicKeyBase64,
                 systemVersion: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion,
                 quit: @escaping @MainActor () -> Void = { NSApp.terminate(nil) },
+                isIdle: @escaping @MainActor () -> Bool = { UpdateManager.appIsIdle() },
                 workRoot: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Caches/LeanMac/Updates", isDirectory: true)) {
         self.quit = quit
+        self.isIdle = isIdle
         self.workRoot = workRoot
         self.defaults = defaults
         self.services = services
         self.publicKey = publicKey
         self.systemVersion = SemanticVersion(systemVersion.majorVersion, systemVersion.minorVersion, systemVersion.patchVersion)
         autoCheckEnabled = (defaults.object(forKey: Keys.autoCheck) as? Bool) ?? true
+        autoInstallEnabled = (defaults.object(forKey: Keys.autoInstall) as? Bool) ?? true
     }
 
     public var isAvailableInThisBuild: Bool { services().isEnabled && !publicKey.isEmpty }
@@ -65,16 +93,47 @@ public final class UpdateManager: ObservableObject {
     public var currentBuild: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?" }
     public var installBlocker: String? { services().installer.installBlocker() }
 
+    // MARK: - Scheduling
+
+    /// Called once at launch (after a short delay): reports a finished update, checks now, then starts the hourly timer.
+    public func start() {
+        announceCompletedUpdate()
+        checkOnLaunch()
+        guard timer == nil, isAvailableInThisBuild else { return }
+        let timer = Timer(timeInterval: UpdateConfig.checkIntervalSeconds, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                self?.continueAutoInstall()
+                self?.checkIfDue()
+            }
+        }
+        timer.tolerance = 600     // let macOS coalesce the wake-up with other work
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    /// The popover is the user's working surface: an automatic install never quits the app while it is open.
+    public func setPopoverVisible(_ visible: Bool) {
+        popoverVisible = visible
+        if !visible { continueAutoInstall() }
+    }
+
     // MARK: - Checking
 
-    /// Called at launch (after a short delay) and when the popover opens. Does nothing unless a day has passed.
+    /// Every launch checks, whatever the time of the last check.
+    public func checkOnLaunch() {
+        guard isAvailableInThisBuild, autoCheckEnabled, !isBusy else { return }
+        check(userInitiated: false)
+    }
+
+    /// Called by the timer and when the popover opens. Does nothing unless an hour has passed.
     public func checkIfDue(now: Date = Date()) {
         guard isAvailableInThisBuild, autoCheckEnabled, !isBusy else { return }
         let last = defaults.object(forKey: Keys.lastCheck) as? Date ?? .distantPast
-        guard now.timeIntervalSince(last) >= UpdateConfig.checkIntervalSeconds else { return }
+        // A little slack so the hourly timer (which may fire slightly early) is not skipped for a whole hour.
+        guard now.timeIntervalSince(last) >= UpdateConfig.checkIntervalSeconds - 300 else { return }
         // An offline Mac must not retry on every popover open.
         let lastFailure = defaults.object(forKey: Keys.lastFailure) as? Date ?? .distantPast
-        guard now.timeIntervalSince(lastFailure) >= 3600 else { return }
+        guard now.timeIntervalSince(lastFailure) >= UpdateConfig.failureBackoffSeconds else { return }
         check(userInitiated: false)
     }
 
@@ -85,7 +144,7 @@ public final class UpdateManager: ObservableObject {
 
     private var isBusy: Bool {
         switch state {
-        case .checking, .downloading, .installing: return true
+        case .checking, .downloading, .installing, .readyToRestart: return true
         default: return false
         }
     }
@@ -126,12 +185,28 @@ public final class UpdateManager: ObservableObject {
         case .available(let manifest):
             defaults.set(manifest.version, forKey: Keys.highestVerifiedVersion)
             state = .available(manifest)
-            if !userInitiated, defaults.string(forKey: Keys.notified) != manifest.version {
-                defaults.set(manifest.version, forKey: Keys.notified)
-                Notifier.send(title: tr("LeanMac update available"),
-                              body: tr("Version \(manifest.version) is ready. Open LeanMac settings to install it."), sound: false)
+            // "Check now" leaves the choice to the user; the Install button is right there.
+            guard !userInitiated else { return }
+            if canInstallAutomatically(manifest) {
+                pendingAutoInstall = true
+                continueAutoInstall()
+            } else {
+                notifyAvailable(manifest)
             }
         }
+    }
+
+    private func canInstallAutomatically(_ manifest: UpdateManifest) -> Bool {
+        autoInstallEnabled
+            && services().installer.installBlocker() == nil
+            && defaults.string(forKey: Keys.autoInstallFailed) != manifest.version
+    }
+
+    private func notifyAvailable(_ manifest: UpdateManifest) {
+        guard defaults.string(forKey: Keys.notified) != manifest.version else { return }
+        defaults.set(manifest.version, forKey: Keys.notified)
+        Notifier.send(title: tr("LeanMac update available"),
+                      body: tr("Version \(manifest.version) is ready. Open LeanMac settings to install it."), sound: false)
     }
 
     private func failCheck(_ error: Error, userInitiated: Bool) {
@@ -143,13 +218,37 @@ public final class UpdateManager: ObservableObject {
 
     // MARK: - Installing
 
+    /// Advances a pending automatic install: download and verify while the popover is closed, then restart
+    /// once LeanMac is idle (no other window open, no Cleaner work running).
+    private func continueAutoInstall() {
+        guard !popoverVisible, autoInstallEnabled else { return }
+        if case .readyToRestart = state, let prepared {
+            guard isIdle() else { retryWhenIdle(); return }
+            restart(into: prepared)
+            return
+        }
+        guard pendingAutoInstall, case .available = state else { return }
+        pendingAutoInstall = false
+        install(automatic: true)
+    }
+
     /// Starts the download and install after the user pressed the button.
     public func installAvailable() {
+        install(automatic: false)
+    }
+
+    /// Restarts into an update that is already downloaded and verified ("Restart now" button).
+    public func restartNow() {
+        guard case .readyToRestart = state, let prepared else { return }
+        restart(into: prepared)
+    }
+
+    private func install(automatic: Bool) {
         guard case .available(let manifest) = state, let version = manifest.semanticVersion else { return }
         let services = services()
         let root = workRoot
         if let reason = services.installer.installBlocker() {
-            state = .failed(reason)
+            if automatic { notifyAvailable(manifest) } else { state = .failed(reason) }
             return
         }
         state = .downloading
@@ -161,30 +260,105 @@ public final class UpdateManager: ObservableObject {
                 // Hashing up to 100 MB, unpacking and the code-signature check are heavy: never on the main thread
                 // (the keyboard event tap lives on its run loop).
                 let expected = manifest.sha256.lowercased()
-                try await Task.detached(priority: .userInitiated) {
+                let newApp = try await Task.detached(priority: automatic ? .utility : .userInitiated) {
                     let bytes = try Data(contentsOf: zip, options: .mappedIfSafe)
                     guard UpdateVerifier.sha256Hex(bytes) == expected else { throw UpdateError.checksumMismatch }
-                    let newApp = try services.installer.prepare(archive: zip, expectedVersion: version, expectedBuild: manifest.build, workDirectory: work)
-                    try services.installer.installAndRelaunch(newApp: newApp, workDirectory: work)
+                    return try services.installer.prepare(archive: zip, expectedVersion: version, expectedBuild: manifest.build, workDirectory: work)
                 }.value
-                self?.quit()
+                self?.finishPreparing(Prepared(manifest: manifest, newApp: newApp, work: work, automatic: automatic), automatic: automatic)
             } catch {
-                appLog("Update install failed: \(error)")
-                self?.state = .failed(Self.message(for: error))
+                self?.failInstall(error, manifest: manifest, automatic: automatic)
             }
         }
+    }
+
+    private func finishPreparing(_ ready: Prepared, automatic: Bool) {
+        // The popover may have opened during the download: wait until it closes, never quit under the user.
+        if automatic, popoverVisible || !isIdle() || !autoInstallEnabled {
+            prepared = ready
+            state = .readyToRestart(ready.manifest)
+            if !popoverVisible { retryWhenIdle() }
+            return
+        }
+        restart(into: ready)
+    }
+
+    /// Something else is in use (a window, a Cleaner job): look again in a minute.
+    private func retryWhenIdle() {
+        guard idleRetry == nil else { return }
+        let work = DispatchWorkItem { [weak self] in
+            Task { @MainActor in
+                self?.idleRetry = nil
+                self?.continueAutoInstall()
+            }
+        }
+        idleRetry = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 60, execute: work)
+    }
+
+    /// True when quitting would not interrupt the user: only the status item is on screen and no Cleaner job runs.
+    public static func appIsIdle() -> Bool {
+        let cleaner = SystemCleanerManager.shared
+        if cleaner.isCleaningJunk || cleaner.isUninstalling || !cleaner.trashingFileIDs.isEmpty { return false }
+        if EffectsManager.shared.isWorking { return false }
+        return !NSApp.windows.contains { $0.isVisible && !String(describing: type(of: $0)).contains("StatusBarWindow") }
+    }
+
+    private func restart(into ready: Prepared) {
+        prepared = nil
+        state = .installing
+        let installer = services().installer
+        idleRetry?.cancel()
+        idleRetry = nil
+        task = Task { [weak self] in
+            do {
+                try await Task.detached(priority: .userInitiated) {
+                    try installer.installAndRelaunch(newApp: ready.newApp, workDirectory: ready.work)
+                }.value
+                self?.defaults.set(ready.manifest.version, forKey: Keys.installing)
+                self?.quit()
+            } catch {
+                self?.failInstall(error, manifest: ready.manifest, automatic: ready.automatic)
+            }
+        }
+    }
+
+    private func failInstall(_ error: Error, manifest: UpdateManifest, automatic: Bool) {
+        appLog("Update install failed: \(error)")
+        guard automatic else {
+            state = .failed(Self.message(for: error))
+            return
+        }
+        // A network drop is retried by the next check. Anything else would fail again: do not re-download this
+        // version on every check; the user can still press Install.
+        if !Self.isTransient(error) { defaults.set(manifest.version, forKey: Keys.autoInstallFailed) }
+        state = .available(manifest)
+        notifyAvailable(manifest)
+    }
+
+    /// After a restart into a new version, tell the user once what happened.
+    public func announceCompletedUpdate() {
+        guard let version = defaults.string(forKey: Keys.installing) else { return }
+        defaults.removeObject(forKey: Keys.installing)
+        guard version == currentVersion else {
+            appLog("Update to \(version) did not start; running \(currentVersion)")
+            return
+        }
+        Notifier.send(title: tr("LeanMac updated"), body: tr("LeanMac is now on version \(version)."), sound: false)
     }
 
     public func skipAvailableVersion() {
         guard case .available(let manifest) = state else { return }
         defaults.set(manifest.version, forKey: Keys.skipped)
+        pendingAutoInstall = false
         state = .idle
     }
 
     public func openReleasePage() {
         let url: URL?
         switch state {
-        case .available(let m), .needsNewerSystem(let m): url = m.notesURL ?? URL(string: "https://github.com/\(UpdateConfig.owner)/\(UpdateConfig.repository)/releases")
+        case .available(let m), .needsNewerSystem(let m), .readyToRestart(let m):
+            url = m.notesURL ?? URL(string: "https://github.com/\(UpdateConfig.owner)/\(UpdateConfig.repository)/releases")
         default: url = URL(string: "https://github.com/\(UpdateConfig.owner)/\(UpdateConfig.repository)/releases")
         }
         if let url, UpdateVerifier.isAllowed(url) { NSWorkspace.shared.open(url) }
@@ -198,6 +372,14 @@ public final class UpdateManager: ObservableObject {
         let dir = root.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         return dir
+    }
+
+    static func isTransient(_ error: Error) -> Bool {
+        switch error as? UpdateError {
+        case .network: return true
+        case nil: return error is URLError
+        default: return false
+        }
     }
 
     static func message(for error: Error) -> String {

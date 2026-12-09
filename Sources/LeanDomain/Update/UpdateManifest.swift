@@ -2,7 +2,7 @@
 import Foundation
 import CryptoKit
 
-/// Fixed facts about where updates come from. Changing any of them is a security decision (see ADR 0004).
+/// Fixed facts about where updates come from. Changing any of them is a security decision (see ADR 0004 and 0005).
 public enum UpdateConfig {
     public static let owner = "johnnychungg"
     public static let repository = "LeanMac"
@@ -18,7 +18,10 @@ public enum UpdateConfig {
     public static let maxManifestBytes = 64 * 1024
     public static let maxSignatureBytes = 1024
     public static let maxArchiveBytes = 100 * 1024 * 1024
-    public static let checkIntervalSeconds: TimeInterval = 24 * 3600
+    /// Minimum gap between background checks (launch always checks; a timer and opening the popover use this gap).
+    public static let checkIntervalSeconds: TimeInterval = 3600
+    /// After a failed background check (offline Mac), wait this long before the next one.
+    public static let failureBackoffSeconds: TimeInterval = 3600
 }
 
 /// The signed description of one release (`update.json`).
