@@ -6,10 +6,10 @@ import LeanDomain
 
 /// Checks for a newer release and installs it.
 ///
-/// Checks run at launch, then at most once an hour (a low-priority timer and opening the popover).
+/// Checks always run: at launch, then at most once an hour (a low-priority timer and opening the popover).
 /// With "Install updates automatically" on (the default), a release found by a background check is downloaded,
 /// verified and installed while the popover is closed; the app restarts and reports the new version (ADR 0005).
-/// Otherwise the user is notified and installs from Settings. Nothing is installed without the signature and
+/// Otherwise the user is notified and an "Update" button appears in the popover header. Nothing is installed without the signature and
 /// code-signature checks in `UpdateVerifier` / `UpdateInstalling`.
 @MainActor
 public final class UpdateManager: ObservableObject {
@@ -29,15 +29,11 @@ public final class UpdateManager: ObservableObject {
     }
 
     @Published public private(set) var state: State = .idle
-    @Published public var autoCheckEnabled: Bool {
-        didSet { defaults.set(autoCheckEnabled, forKey: Keys.autoCheck) }
-    }
     @Published public var autoInstallEnabled: Bool {
         didSet { defaults.set(autoInstallEnabled, forKey: Keys.autoInstall) }
     }
 
     private enum Keys {
-        static let autoCheck = "update_auto_check"
         static let autoInstall = "update_auto_install"
         static let lastCheck = "update_last_check"
         static let skipped = "update_skipped_version"
@@ -84,7 +80,6 @@ public final class UpdateManager: ObservableObject {
         self.services = services
         self.publicKey = publicKey
         self.systemVersion = SemanticVersion(systemVersion.majorVersion, systemVersion.minorVersion, systemVersion.patchVersion)
-        autoCheckEnabled = (defaults.object(forKey: Keys.autoCheck) as? Bool) ?? true
         autoInstallEnabled = (defaults.object(forKey: Keys.autoInstall) as? Bool) ?? true
     }
 
@@ -121,13 +116,13 @@ public final class UpdateManager: ObservableObject {
 
     /// Every launch checks, whatever the time of the last check.
     public func checkOnLaunch() {
-        guard isAvailableInThisBuild, autoCheckEnabled, !isBusy else { return }
+        guard isAvailableInThisBuild, !isBusy else { return }
         check(userInitiated: false)
     }
 
     /// Called by the timer and when the popover opens. Does nothing unless an hour has passed.
     public func checkIfDue(now: Date = Date()) {
-        guard isAvailableInThisBuild, autoCheckEnabled, !isBusy else { return }
+        guard isAvailableInThisBuild, !isBusy else { return }
         let last = defaults.object(forKey: Keys.lastCheck) as? Date ?? .distantPast
         // A little slack so the hourly timer (which may fire slightly early) is not skipped for a whole hour.
         guard now.timeIntervalSince(last) >= UpdateConfig.checkIntervalSeconds - 300 else { return }

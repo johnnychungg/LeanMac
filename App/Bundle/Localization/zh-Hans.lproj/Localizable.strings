@@ -377,12 +377,13 @@
 "file" = "文件";
 "Checking..." = "正在检查...";
 "Built-in Retina Display" = "内置视网膜显示器";
-"Check for updates automatically" = "自动检查更新";
 "Check now" = "立即检查";
 "Checking for updates…" = "正在检查更新…";
 "Could not reach GitHub. Try again later." = "无法连接 GitHub。请稍后重试。";
 "Downloading…" = "正在下载…";
 "Installing and restarting…" = "正在安装并重新启动…";
+"Install version %@" = "安装 %@ 版本";
+"Updating…" = "正在更新…";
 "Install updates automatically" = "自动安装更新";
 "LeanMac restarts by itself while its window is closed." = "窗口关闭时 LeanMac 会自行重新启动。";
 "Restart now" = "立即重新启动";

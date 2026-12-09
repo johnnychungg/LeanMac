@@ -377,12 +377,13 @@
 "file" = "archivo";
 "Checking..." = "Comprobando...";
 "Built-in Retina Display" = "Pantalla Retina integrada";
-"Check for updates automatically" = "Buscar actualizaciones automáticamente";
 "Check now" = "Comprobar ahora";
 "Checking for updates…" = "Buscando actualizaciones…";
 "Could not reach GitHub. Try again later." = "No se pudo conectar con GitHub. Inténtalo más tarde.";
 "Downloading…" = "Descargando…";
 "Installing and restarting…" = "Instalando y reiniciando…";
+"Install version %@" = "Instalar la versión %@";
+"Updating…" = "Actualizando…";
 "Install updates automatically" = "Instalar actualizaciones automáticamente";
 "LeanMac restarts by itself while its window is closed." = "LeanMac se reinicia solo mientras su ventana está cerrada.";
 "Restart now" = "Reiniciar ahora";

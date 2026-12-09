@@ -10,8 +10,10 @@ versions: the notification is shown once per version and nothing in the popover 
 - **Check schedule:** one check shortly after every launch (no time gate), then at most once an hour: a repeating timer
   (one hour, ten minutes of tolerance so macOS can coalesce it) and opening the popover. After a failed background check
   the next one waits an hour. Each check is still two small HTTPS requests for the signed release assets, without an API
-  token. Turning off "Check for updates automatically" stops all of them.
-- **Install trigger:** with "Install updates automatically" on (the default, shown only while automatic checks are on),
+  token. Checks cannot be switched off (the setting was removed in 1.6.5): every copy must learn about new releases.
+  When a newer version is available and not installing by itself, an "Update" button appears next to the LeanMac name in
+  the popover header and installs it with one click.
+- **Install trigger:** with "Install updates automatically" on (the default),
   a release found by a background check is downloaded, verified and installed without a click. The checks, the swap
   script and the rollback are exactly those of ADR 0004; the install still runs at user level, never as root and never
   through the privileged helper.
