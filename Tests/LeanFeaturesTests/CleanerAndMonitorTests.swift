@@ -97,6 +97,47 @@ struct CleanerAndMonitorTests {
                                                       otherApps: [app], allowsAppName: false) == true)
     }
 
+    @Test func uninstallFindsConfigFolderAndCrashReporterState() throws {
+        let fm = FileManager.default
+        let home = fm.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? fm.removeItem(at: home) }
+        let library = home.appendingPathComponent("Library")
+        let crash = library.appendingPathComponent("Application Support/CrashReporter")
+        try fm.createDirectory(at: crash, withIntermediateDirectories: true)
+        try fm.createDirectory(at: home.appendingPathComponent(".config/wireshark"), withIntermediateDirectories: true)
+        try Data(count: 10).write(to: home.appendingPathComponent(".config/wireshark-notes"))
+        for name in ["Wireshark_1D63C139-CB2C-53FC-9BA4-48B47205F11E.plist", "Wireshark_notauuid.plist",
+                     "Other_1D63C139-CB2C-53FC-9BA4-48B47205F11E.plist"] {
+            try Data(count: 10).write(to: crash.appendingPathComponent(name))
+        }
+        let app = InstalledAppItem(name: "Wireshark", bundleID: "org.wireshark.Wireshark",
+                                   appURL: URL(fileURLWithPath: "/Applications/Wireshark.app"), appSizeBytes: 0)
+        let scanned = try #require(SystemCleanerManager.addingAppLeftovers(to: [app], in: library).first)
+        #expect(Set(scanned.leftovers.map { $0.url.lastPathComponent })
+                == ["wireshark", "Wireshark_1D63C139-CB2C-53FC-9BA4-48B47205F11E.plist"])
+        #expect(SystemCleanerManager.crashReporterAppName("Discord_1D63C139-CB2C-53FC-9BA4-48B47205F11E.plist") == "discord")
+        #expect(SystemCleanerManager.crashReporterAppName("_1D63C139-CB2C-53FC-9BA4-48B47205F11E.plist") == nil)
+    }
+
+    @Test func trashItemsAreDeletedOnlyFromTheTrashFolder() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? fm.removeItem(at: root) }
+        let trash = root.appendingPathComponent(".Trash")
+        try fm.createDirectory(at: trash.appendingPathComponent("Folder"), withIntermediateDirectories: true)
+        let inTrash = trash.appendingPathComponent("old.zip"), outside = root.appendingPathComponent("keep.txt")
+        try Data(count: 5).write(to: inTrash)
+        try Data(count: 5).write(to: outside)
+        let folder: Set<String> = [trash.standardizedFileURL.path + "/"]
+        #expect(SystemCleanerManager.deleteDirectChild(inTrash, ofAnyOf: folder))
+        #expect(!fm.fileExists(atPath: inTrash.path))
+        #expect(!SystemCleanerManager.deleteDirectChild(outside, ofAnyOf: folder))
+        #expect(!SystemCleanerManager.deleteDirectChild(trash.appendingPathComponent("Folder/../../keep.txt"), ofAnyOf: folder))
+        #expect(fm.fileExists(atPath: outside.path))
+        #expect(!SystemCleanerManager.deleteDirectChild(trash, ofAnyOf: folder))
+        #expect(SystemCleanerManager.deleteDirectChild(trash.appendingPathComponent("Folder"), ofAnyOf: folder))
+    }
+
     @Test func uninstalledAppsLeaveTheDock() {
         let items: [[String: Any]] = [
             ["tile-data": ["bundle-identifier": "com.hnc.Discord"]],

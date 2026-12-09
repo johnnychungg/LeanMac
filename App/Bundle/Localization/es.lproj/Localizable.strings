@@ -442,7 +442,6 @@
 "No matching sensors" = "No se encontraron sensores";
 "Previous page" = "Anterior";
 "Next page" = "Siguiente";
-"Select the Trash separately to empty it." = "Selecciona solo la Papelera para vaciarla.";
 "Start 30 min" = "Iniciar 30 min";
 "Temperature sensors" = "Sensores de temperatura";
 "View all sensors" = "Ver todos los sensores";
@@ -544,3 +543,11 @@
 "Calibration complete. LeanMac now discharges to your %@ %% macOS charge limit." = "Calibración completada. LeanMac descarga ahora hasta tu límite de carga de macOS del %@ %%.";
 "LeanMac discharges to 20%% while plugged in, charges to 100%%, holds it for 15 min, then discharges to your macOS charge limit." = "LeanMac descarga hasta el 20%% sin desenchufar, carga hasta el 100%%, lo mantiene 15 min y luego descarga hasta tu límite de carga de macOS.";
 "Without the SMC helper, unplug the charger and use the battery down to 20%%. Install the helper to calibrate while plugged in." = "Sin el asistente SMC, desenchufa el cargador y usa la batería hasta el 20%%. Instala el asistente para calibrar sin desenchufar.";
+"Dismiss" = "Cerrar";
+"Delete %@ item(s) from the Trash?" = "¿Eliminar %@ elemento(s) de la Papelera?";
+"Delete permanently" = "Eliminar definitivamente";
+"Deleted %@ item(s) from the Trash (%@)" = "Se eliminaron %@ elemento(s) de la Papelera (%@)";
+"Could not delete %@ item(s) from the Trash" = "No se pudieron eliminar %@ elemento(s) de la Papelera";
+"Delete %@ item(s) permanently?" = "¿Eliminar definitivamente %@ elemento(s)?";
+"Could not delete %@ item(s)" = "No se pudieron eliminar %@ elemento(s)";
+"Deleted %@ item(s) permanently (%@)" = "Se eliminaron definitivamente %@ elemento(s) (%@)";

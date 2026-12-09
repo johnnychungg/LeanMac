@@ -133,6 +133,12 @@ private struct JunkView: View {
                 } else if let trash = manager.selectedEntireTrash, let count = trash.trashItemCount {
                     let size = trash.trashSizeUnavailable ? "" : " · \(trash.sizeFormatted)"
                     Text(tr("Empty Trash") + " · " + tr("\(count) items") + size)
+                } else if manager.junkAction == .emptyTrash {
+                    Text(tr("Empty Trash") + " · " + tr("\(manager.selectedJunkCount) items") +
+                         " · \(SystemCleanerManager.formatBytes(manager.selectedJunkBytes))")
+                } else if manager.junkAction == .deleteFromTrash || manager.junkAction == .deletePermanently {
+                    Text(tr("Delete permanently") +
+                         " · \(manager.selectedJunkCount) · \(SystemCleanerManager.formatBytes(manager.selectedJunkBytes))")
                 } else if manager.selectedJunkCount > 0 {
                     Text(tr("Move to Trash") +
                          " · \(manager.selectedJunkCount) · \(SystemCleanerManager.formatBytes(manager.selectedJunkBytes))")
@@ -260,6 +266,11 @@ private struct AppUninstallView: View {
                                 NSWorkspace.shared.activateFileViewerSelecting(manager.uninstallFailedURLs)
                             }
                         }
+                    }
+                    if !manager.isUninstalling {
+                        Button { manager.dismissUninstallMessage() } label: { LeanIcon("xmark", size: 12) }
+                            .buttonStyle(.plain)
+                            .help(tr("Dismiss"))
                     }
                 }
                 .foregroundStyle(Pal.accent)

@@ -153,6 +153,20 @@ public class SystemCleanerManager: ObservableObject {
 
     public var selectedJunkCount: Int { junkCategories.reduce(0) { $0 + $1.selectedCount } }
 
+    public enum JunkAction: Equatable { case none, moveToTrash, emptyTrash, deleteFromTrash, deletePermanently }
+
+    /// Items already in the Trash cannot be "moved to the Trash": all of them empties it, some of them deletes those.
+    public var junkAction: JunkAction {
+        let selectedByCategory = junkCategories.map { ($0.id, $0.selectedCount, $0.selectableCount) }
+        let trash = selectedByCategory.first { $0.0 == "trash" }
+        let trashSelected = trash?.1 ?? 0
+        let othersSelected = selectedByCategory.filter { $0.0 != "trash" }.reduce(0) { $0 + $1.1 }
+        if trashSelected == 0 { return othersSelected > 0 ? .moveToTrash : .none }
+        // With the Trash in the selection the whole clean is permanent: nothing is moved to the Trash to stay there.
+        if othersSelected > 0 { return .deletePermanently }
+        return selectedEntireTrash != nil || trashSelected == trash?.2 ? .emptyTrash : .deleteFromTrash
+    }
+
     public var filteredApps: [InstalledAppItem] {
         let q = appSearchQuery.trimmingCharacters(in: .whitespaces).lowercased()
         var list = q.isEmpty ? installedApps : installedApps.filter { $0.name.lowercased().contains(q) || $0.bundleID.lowercased().contains(q) }
@@ -339,6 +353,20 @@ public class SystemCleanerManager: ObservableObject {
         return parseFinderTrashSummary(result.output)
     }
 
+    /// Permanently deletes one item, only if it sits directly in one of the given folders (paths ending in "/").
+    nonisolated static func deleteDirectChild(_ url: URL, ofAnyOf folders: Set<String>) -> Bool {
+        let path = url.standardizedFileURL.path
+        guard folders.contains(where: { path.hasPrefix($0) && !path.dropFirst($0.count).isEmpty
+                && !path.dropFirst($0.count).contains("/") }) else { return false }
+        do {
+            try FileManager.default.removeItem(at: url)
+            return true
+        } catch {
+            appLog("SystemCleaner: could not delete an item from the Trash (\((error as NSError).code))")
+            return false
+        }
+    }
+
     nonisolated private static func emptyTrashViaFinder() -> Bool {
         Shell.runner.execute("/usr/bin/osascript", arguments: ["-e", "tell application \"Finder\" to empty trash"], timeout: 120).exitCode == 0
     }
@@ -384,6 +412,13 @@ public class SystemCleanerManager: ObservableObject {
         return items
     }
 
+    nonisolated static func junkFolders(home: URL) -> [(String, URL)] {
+        [("caches", home.appendingPathComponent("Library/Caches")),
+         ("logs", home.appendingPathComponent("Library/Logs")),
+         ("trash", home.appendingPathComponent(".Trash")),
+         ("developer", home.appendingPathComponent("Library/Developer/Xcode/DerivedData"))]
+    }
+
     public func scanJunk() {
         guard !isScanningJunk else { return }
         isScanningJunk = true
@@ -395,12 +430,7 @@ public class SystemCleanerManager: ObservableObject {
         DispatchQueue.global(qos: .userInitiated).async {
             let fm = FileManager.default
             let home = fm.homeDirectoryForCurrentUser
-            let dirs: [(String, URL)] = [
-                ("caches", home.appendingPathComponent("Library/Caches")),
-                ("logs", home.appendingPathComponent("Library/Logs")),
-                ("trash", home.appendingPathComponent(".Trash")),
-                ("developer", home.appendingPathComponent("Library/Developer/Xcode/DerivedData"))
-            ]
+            let dirs = Self.junkFolders(home: home)
             var result: [JunkCategoryItem] = []
             for (id, dir) in dirs {
                 let children = Self.scanChildren(of: dir, categoryID: id, running: running, previous: previous)
@@ -453,16 +483,25 @@ public class SystemCleanerManager: ObservableObject {
             return "• \(entry.item.name) (\(entry.item.sizeFormatted))"
         }.joined(separator: "\n")
         let more = selected.count > 10 ? "\n" + tr("… and \(selected.count - 10) more items") : ""
-        let emptyingTrash = trash != nil
-        if emptyingTrash && selected.count > 1 {
-            notify(tr("Empty Trash"), tr("Select the Trash separately to empty it."))
-            return
+        let action = junkAction
+        let permanent = action != .moveToTrash
+        let title: String
+        switch action {
+        case .emptyTrash: title = tr("Empty Trash")
+        case .deleteFromTrash: title = tr("Delete \(selected.count) item(s) from the Trash?")
+        case .deletePermanently: title = tr("Delete \(selected.count) item(s) permanently?")
+        default: title = tr("Move \(selected.count) file(s) to the Trash?")
         }
-        let title = emptyingTrash ? tr("Empty Trash") : tr("Move \(selected.count) file(s) to the Trash?")
-        let message = emptyingTrash
+        let message = permanent
             ? tr("These files are deleted permanently, not moved to the Trash:\n\n\(preview)\(more)")
             : tr("Total \(Self.formatBytes(total)), recoverable from the Trash:\n\n\(preview)\(more)")
-        guard confirm(title, message, button: emptyingTrash ? tr("Delete") : tr("Move to Trash")) else { return }
+        guard confirm(title, message, button: permanent ? tr("Delete") : tr("Move to Trash")) else { return }
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let trashFolder = home.appendingPathComponent(".Trash").standardizedFileURL.path + "/"
+        // Permanent deletes only touch direct children of the folders the junk scan lists.
+        let junkFolders = Set(Self.junkFolders(home: home).map { $0.1.standardizedFileURL.path + "/" })
+        let wholeTrash = selectedEntireTrash != nil
+            || junkCategories.first { $0.id == "trash" }.map { $0.selectedCount == $0.selectableCount } == true
 
         isCleaningJunk = true
         cleanedMessage = nil
@@ -470,28 +509,52 @@ public class SystemCleanerManager: ObservableObject {
         DispatchQueue.global(qos: .userInitiated).async {
             var completed = 0
             var bytes: Int64 = 0
-            for entry in selected {
-                let success = emptyingTrash ? Self.emptyTrashViaFinder() : Self.trash(entry.item.url)
+            let trashEntries = selected.filter { $0.cat == "trash" }
+            let otherEntries = selected.filter { $0.cat != "trash" }
+            for entry in otherEntries {
+                let success = permanent
+                    ? Self.deleteDirectChild(entry.item.url, ofAnyOf: junkFolders)
+                    : Self.trash(entry.item.url)
                 if success {
+                    completed += 1
+                    bytes += entry.item.sizeBytes
+                }
+            }
+            // Emptying the whole Trash goes through Finder once (it also covers other volumes' Trash folders).
+            if !trashEntries.isEmpty && wholeTrash {
+                if Self.emptyTrashViaFinder() {
+                    completed += trashEntries.count
+                    bytes += trashEntries.reduce(0) { $0 + $1.item.sizeBytes }
+                }
+            } else {
+                for entry in trashEntries where Self.deleteDirectChild(entry.item.url, ofAnyOf: [trashFolder]) {
                     completed += 1
                     bytes += entry.item.sizeBytes
                 }
             }
             let completedCount = completed
             let completedBytes = bytes
-            NSSound(named: "Glass")?.play()
+            if completedCount > 0 { NSSound(named: "Glass")?.play() }
             DispatchQueue.main.async {
                 self.isCleaningJunk = false
                 self.lastCleanedTimestamp = Date()
                 let size = Self.formatBytes(completedBytes)
-                if let trash {
+                let failed = selected.count - completedCount
+                switch action {
+                case .emptyTrash:
                     self.cleanedMessage = completedCount == 0 ? tr("Could not empty Trash")
-                        : (trash.trashSizeUnavailable ? tr("Trash emptied") : tr("Cleaned \(trash.sizeFormatted)"))
-                } else if completedCount < selected.count {
-                    self.cleanedMessage = tr("Could not move \(selected.count - completedCount) file(s)")
-                } else {
-                    self.cleanedMessage = tr("Moved \(completedCount) file(s) to the Trash (\(size))")
+                        : (trash?.trashSizeUnavailable == true ? tr("Trash emptied") : tr("Cleaned \(size)"))
+                case .deleteFromTrash:
+                    self.cleanedMessage = failed > 0 ? tr("Could not delete \(failed) item(s) from the Trash")
+                        : tr("Deleted \(completedCount) item(s) from the Trash (\(size))")
+                case .deletePermanently:
+                    self.cleanedMessage = failed > 0 ? tr("Could not delete \(failed) item(s)")
+                        : tr("Deleted \(completedCount) item(s) permanently (\(size))")
+                default:
+                    self.cleanedMessage = failed > 0 ? tr("Could not move \(failed) file(s)")
+                        : tr("Moved \(completedCount) file(s) to the Trash (\(size))")
                 }
+                if failed == 0 { self.clearLater(\.cleanedMessage) }
                 self.scanJunk()
             }
         }
@@ -544,9 +607,24 @@ public class SystemCleanerManager: ObservableObject {
         }
     }
 
+    /// Clears a result message after a few seconds unless something replaced it in the meantime.
+    func clearLater(_ keyPath: ReferenceWritableKeyPath<SystemCleanerManager, String?>, after seconds: TimeInterval = 8) {
+        guard let shown = self[keyPath: keyPath] else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+            guard let self, self[keyPath: keyPath] == shown else { return }
+            self[keyPath: keyPath] = nil
+        }
+    }
+
+    public func dismissUninstallMessage() {
+        uninstallMessage = nil
+        uninstallFailedURLs = []
+    }
+
     public func toggleApp(_ app: InstalledAppItem) {
         guard !isScanningApps, !isUninstalling,
               let app = installedApps.first(where: { $0.id == app.id }) else { return }
+        if !isUninstalling { dismissUninstallMessage() }
         if selectedAppIDs.contains(app.id) {
             selectedAppIDs.remove(app.id)
         } else {
@@ -601,6 +679,17 @@ public class SystemCleanerManager: ObservableObject {
         return bundleMatch
     }
 
+    /// "Wireshark_1D63C139-CB2C-53FC-9BA4-48B47205F11E.plist" -> "wireshark".
+    nonisolated static func crashReporterAppName(_ fileName: String) -> String? {
+        let name = fileName.lowercased()
+        guard name.hasSuffix(".plist") else { return nil }
+        let stem = name.dropLast(".plist".count)
+        guard let underscore = stem.lastIndex(of: "_") else { return nil }
+        let uuid = stem[stem.index(after: underscore)...]
+        guard UUID(uuidString: String(uuid)) != nil, underscore > stem.startIndex else { return nil }
+        return String(stem[..<underscore])
+    }
+
     nonisolated static func addingAppLeftovers(to apps: [InstalledAppItem], in library: URL) -> [InstalledAppItem] {
         guard !apps.isEmpty else { return apps }
         let fm = FileManager.default
@@ -651,6 +740,19 @@ public class SystemCleanerManager: ObservableObject {
                 }
             }
         } }
+        // Cross-platform apps keep their settings in ~/.config/<name> (a folder named exactly like the app).
+        let config = library.deletingLastPathComponent().appendingPathComponent(".config")
+        for url in (try? fm.contentsOfDirectory(at: config, includingPropertiesForKeys: [.isDirectoryKey])) ?? [] {
+            _ = assign(url, allowsAppName: true)
+        }
+        // Crash reporter state is named <AppName>_<hardware UUID>.plist; only claim it when one app has that name.
+        let crashReporter = library.appendingPathComponent("Application Support/CrashReporter")
+        for url in (try? fm.contentsOfDirectory(at: crashReporter, includingPropertiesForKeys: nil)) ?? [] {
+            guard let appName = crashReporterAppName(url.lastPathComponent),
+                  let indexes = appsByName[appName], indexes.count == 1, let index = indexes.first,
+                  url.standardizedFileURL.path == url.resolvingSymlinksInPath().standardizedFileURL.path else { continue }
+            result[index].leftovers.append(LeftoverFileItem(url: url, sizeBytes: calculateSize(at: url, logical: true)))
+        }
         return result
     }
 
@@ -672,7 +774,9 @@ public class SystemCleanerManager: ObservableObject {
         guard !apps.isEmpty else { return }
         uninstallFailedURLs = []
 
-        if let own = Bundle.main.bundleIdentifier?.lowercased(), apps.contains(where: { $0.bundleID.lowercased() == own }) {
+        // Only the running copy is refused: older LeanMac copies share its bundle ID and can be removed.
+        let ownPath = Bundle.main.bundleURL.standardizedFileURL.path
+        if apps.contains(where: { $0.appURL.standardizedFileURL.path == ownPath }) {
             uninstallMessage = tr("LeanMac cannot uninstall itself. Quit it and move it to the Trash.")
             return
         }
@@ -775,6 +879,7 @@ public class SystemCleanerManager: ObservableObject {
                     messages.append(tr("Not uninstalled because they did not quit: \(notQuit.map { $0.name }.joined(separator: ", ")). Save your work, quit them and try again."))
                 }
                 self.uninstallMessage = messages.joined(separator: "\n\n")
+                if failed.isEmpty && notQuit.isEmpty { self.clearLater(\.uninstallMessage) }
                 appLog("✨ AppUninstaller: removed \(removedIDs.count), failed \(failed.count)")
             }
         }
@@ -870,6 +975,7 @@ public class SystemCleanerManager: ObservableObject {
                 self.selectedLargeFileIDs.subtract(done)
                 let freedStr = Self.formatBytes(freed)
                 self.largeFileMessage = tr("Moved \(done.count) file(s) to the Trash (\(freedStr))")
+                self.clearLater(\.largeFileMessage)
                 if !failed.isEmpty {
                     self.notify(
                         tr("Could not move \(failed.count) file(s)"),

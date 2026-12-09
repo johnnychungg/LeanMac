@@ -442,7 +442,6 @@
 "No matching sensors" = "一致するセンサーはありません";
 "Previous page" = "前へ";
 "Next page" = "次へ";
-"Select the Trash separately to empty it." = "空にするにはゴミ箱だけを選択してください。";
 "Start 30 min" = "30分開始";
 "Temperature sensors" = "温度センサー";
 "View all sensors" = "すべてのセンサーを表示";
@@ -544,3 +543,11 @@
 "Calibration complete. LeanMac now discharges to your %@ %% macOS charge limit." = "キャリブレーションが完了しました。LeanMacはmacOSの充電上限 %@ %%まで放電します。";
 "LeanMac discharges to 20%% while plugged in, charges to 100%%, holds it for 15 min, then discharges to your macOS charge limit." = "LeanMacは電源に接続したまま20%%まで放電し、100%%まで充電して15分間維持したあと、macOSの充電上限まで放電します。";
 "Without the SMC helper, unplug the charger and use the battery down to 20%%. Install the helper to calibrate while plugged in." = "SMCヘルパーがない場合は、充電器を外してバッテリーを20%%まで使ってください。ヘルパーをインストールすると、電源に接続したままキャリブレーションできます。";
+"Dismiss" = "閉じる";
+"Delete %@ item(s) from the Trash?" = "ゴミ箱から %@ 項目を削除しますか?";
+"Delete permanently" = "完全に削除";
+"Deleted %@ item(s) from the Trash (%@)" = "ゴミ箱から %@ 項目を削除しました (%@)";
+"Could not delete %@ item(s) from the Trash" = "ゴミ箱から %@ 項目を削除できませんでした";
+"Delete %@ item(s) permanently?" = "%@ 項目を完全に削除しますか?";
+"Could not delete %@ item(s)" = "%@ 項目を削除できませんでした";
+"Deleted %@ item(s) permanently (%@)" = "%@ 項目を完全に削除しました (%@)";
