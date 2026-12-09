@@ -52,6 +52,7 @@ public final class UpdateManager: ObservableObject {
         let manifest: UpdateManifest
         let newApp: URL
         let work: URL
+        let automatic: Bool
     }
 
     private let defaults: UserDefaults
@@ -60,6 +61,8 @@ public final class UpdateManager: ObservableObject {
     private let systemVersion: SemanticVersion
     private let workRoot: URL
     private let quit: @MainActor () -> Void
+    private let isIdle: @MainActor () -> Bool
+    private var idleRetry: DispatchWorkItem?
     private var task: Task<Void, Never>?
     private var timer: Timer?
     private var popoverVisible = false
@@ -72,8 +75,10 @@ public final class UpdateManager: ObservableObject {
                 publicKey: String = UpdateConfig.publicKeyBase64,
                 systemVersion: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion,
                 quit: @escaping @MainActor () -> Void = { NSApp.terminate(nil) },
+                isIdle: @escaping @MainActor () -> Bool = { UpdateManager.appIsIdle() },
                 workRoot: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Caches/LeanMac/Updates", isDirectory: true)) {
         self.quit = quit
+        self.isIdle = isIdle
         self.workRoot = workRoot
         self.defaults = defaults
         self.services = services
@@ -96,7 +101,10 @@ public final class UpdateManager: ObservableObject {
         checkOnLaunch()
         guard timer == nil, isAvailableInThisBuild else { return }
         let timer = Timer(timeInterval: UpdateConfig.checkIntervalSeconds, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.checkIfDue() }
+            Task { @MainActor in
+                self?.continueAutoInstall()
+                self?.checkIfDue()
+            }
         }
         timer.tolerance = 600     // let macOS coalesce the wake-up with other work
         RunLoop.main.add(timer, forMode: .common)
@@ -210,10 +218,12 @@ public final class UpdateManager: ObservableObject {
 
     // MARK: - Installing
 
-    /// Advances a pending automatic install: download and verify while the popover is closed, then restart.
+    /// Advances a pending automatic install: download and verify while the popover is closed, then restart
+    /// once LeanMac is idle (no other window open, no Cleaner work running).
     private func continueAutoInstall() {
-        guard !popoverVisible else { return }
+        guard !popoverVisible, autoInstallEnabled else { return }
         if case .readyToRestart = state, let prepared {
+            guard isIdle() else { retryWhenIdle(); return }
             restart(into: prepared)
             return
         }
@@ -255,7 +265,7 @@ public final class UpdateManager: ObservableObject {
                     guard UpdateVerifier.sha256Hex(bytes) == expected else { throw UpdateError.checksumMismatch }
                     return try services.installer.prepare(archive: zip, expectedVersion: version, expectedBuild: manifest.build, workDirectory: work)
                 }.value
-                self?.finishPreparing(Prepared(manifest: manifest, newApp: newApp, work: work), automatic: automatic)
+                self?.finishPreparing(Prepared(manifest: manifest, newApp: newApp, work: work, automatic: automatic), automatic: automatic)
             } catch {
                 self?.failInstall(error, manifest: manifest, automatic: automatic)
             }
@@ -264,18 +274,42 @@ public final class UpdateManager: ObservableObject {
 
     private func finishPreparing(_ ready: Prepared, automatic: Bool) {
         // The popover may have opened during the download: wait until it closes, never quit under the user.
-        if automatic, popoverVisible {
+        if automatic, popoverVisible || !isIdle() || !autoInstallEnabled {
             prepared = ready
             state = .readyToRestart(ready.manifest)
+            if !popoverVisible { retryWhenIdle() }
             return
         }
         restart(into: ready)
+    }
+
+    /// Something else is in use (a window, a Cleaner job): look again in a minute.
+    private func retryWhenIdle() {
+        guard idleRetry == nil else { return }
+        let work = DispatchWorkItem { [weak self] in
+            Task { @MainActor in
+                self?.idleRetry = nil
+                self?.continueAutoInstall()
+            }
+        }
+        idleRetry = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 60, execute: work)
+    }
+
+    /// True when quitting would not interrupt the user: only the status item is on screen and no Cleaner job runs.
+    public static func appIsIdle() -> Bool {
+        let cleaner = SystemCleanerManager.shared
+        if cleaner.isCleaningJunk || cleaner.isUninstalling || !cleaner.trashingFileIDs.isEmpty { return false }
+        if EffectsManager.shared.isWorking { return false }
+        return !NSApp.windows.contains { $0.isVisible && !String(describing: type(of: $0)).contains("StatusBarWindow") }
     }
 
     private func restart(into ready: Prepared) {
         prepared = nil
         state = .installing
         let installer = services().installer
+        idleRetry?.cancel()
+        idleRetry = nil
         task = Task { [weak self] in
             do {
                 try await Task.detached(priority: .userInitiated) {
@@ -284,7 +318,7 @@ public final class UpdateManager: ObservableObject {
                 self?.defaults.set(ready.manifest.version, forKey: Keys.installing)
                 self?.quit()
             } catch {
-                self?.failInstall(error, manifest: ready.manifest, automatic: false)
+                self?.failInstall(error, manifest: ready.manifest, automatic: ready.automatic)
             }
         }
     }
@@ -295,8 +329,9 @@ public final class UpdateManager: ObservableObject {
             state = .failed(Self.message(for: error))
             return
         }
-        // Do not retry this version on every check; the user can still press Install.
-        defaults.set(manifest.version, forKey: Keys.autoInstallFailed)
+        // A network drop is retried by the next check. Anything else would fail again: do not re-download this
+        // version on every check; the user can still press Install.
+        if !Self.isTransient(error) { defaults.set(manifest.version, forKey: Keys.autoInstallFailed) }
         state = .available(manifest)
         notifyAvailable(manifest)
     }
@@ -337,6 +372,14 @@ public final class UpdateManager: ObservableObject {
         let dir = root.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         return dir
+    }
+
+    static func isTransient(_ error: Error) -> Bool {
+        switch error as? UpdateError {
+        case .network: return true
+        case nil: return error is URLError
+        default: return false
+        }
     }
 
     static func message(for error: Error) -> String {

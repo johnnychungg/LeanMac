@@ -15,13 +15,17 @@ versions: the notification is shown once per version and nothing in the popover 
   a release found by a background check is downloaded, verified and installed without a click. The checks, the swap
   script and the rollback are exactly those of ADR 0004; the install still runs at user level, never as root and never
   through the privileged helper.
-- **When it restarts:** never while the popover is open. A release found while the popover is open waits until it closes;
-  a download that finishes while it is open waits in a "ready to restart" state (with a "Restart now" button) until it closes.
+- **When it restarts:** only when LeanMac is idle: the popover is closed, no other LeanMac window is visible (screenshot
+  editor, shortcut settings, toasts) and no Cleaner or reduced-effects job runs. A release found while the popover is open
+  waits until it closes; an update that is ready while LeanMac is busy waits in a "ready to restart" state (with a
+  "Restart now" button) and is retried every minute and when the popover closes. Turning automatic install off while it
+  waits cancels the automatic restart; "Restart now" still works.
 - **What the user sees:** after the restart, one notification names the new version. If the new copy did not start (the
   swap rolled back), the log records it and nothing is announced.
 - **Fallback to ADR 0004 behaviour (notify, install from Settings):** automatic install switched off, an install blocker
   (not writable, translocated, a build from source), or an automatic install of this version that already failed once.
-  A failed version is not retried automatically; the Install button still works.
+  A network error is retried by the next check; any other failure (checksum, bundle identity, swap) is not retried
+  automatically for that version, and the Install button still works.
 - "Check now" never installs by itself; the user presses Install. A skipped version is never installed automatically.
 
 ## Consequences

@@ -12,6 +12,7 @@ struct UpdateManagerTests {
         var manifest = Data(), signature = Data(), archive = Data("zip-bytes".utf8)
         var fetchCount = 0
         var downloadDelayNanos: UInt64 = 0
+        var downloadError: UpdateError?
         func fetchData(_ url: URL, maxBytes: Int) async throws -> Data {
             fetchCount += 1
             if url == UpdateConfig.manifestURL {
@@ -24,6 +25,7 @@ struct UpdateManagerTests {
         }
         func download(_ url: URL, into directory: URL, maxBytes: Int) async throws -> URL {
             if downloadDelayNanos > 0 { try? await Task.sleep(nanoseconds: downloadDelayNanos) }
+            if let downloadError { throw downloadError }
             let file = directory.appendingPathComponent("a.zip")
             try archive.write(to: file)
             return file
@@ -43,7 +45,7 @@ struct UpdateManagerTests {
         func installAndRelaunch(newApp: URL, workDirectory: URL) throws { launched = true }
     }
 
-    @MainActor private final class QuitCounter { var count = 0 }
+    @MainActor private final class QuitCounter { var count = 0; var idle = true }
 
     private struct Rig {
         let manager: UpdateManager
@@ -71,6 +73,7 @@ struct UpdateManagerTests {
                                     publicKey: key.publicKey.rawRepresentation.base64EncodedString(),
                                     systemVersion: OperatingSystemVersion(majorVersion: 14, minorVersion: 5, patchVersion: 0),
                                     quit: { quits.count += 1 },
+                                    isIdle: { quits.idle },
                                     workRoot: FileManager.default.temporaryDirectory.appendingPathComponent("leanmac-upd-\(UUID().uuidString)"))
         return Rig(manager: manager, quits: quits, fetcher: fetcher, installer: installer, defaults: defaults)
     }
@@ -314,5 +317,45 @@ struct UpdateManagerTests {
         failed.defaults.set("1.2.0", forKey: "update_installing_version")    // still running 1.0.0: the swap rolled back
         failed.manager.announceCompletedUpdate()
         #expect(failed.defaults.string(forKey: "update_installing_version") == nil)
+    }
+
+    @Test func busyAppDefersTheRestart() async {
+        let r = rig()
+        r.quits.idle = false
+        r.manager.checkOnLaunch()
+        await wait(r.manager) { if case .readyToRestart = $0 { return true } else { return false } }
+        #expect(r.installer.prepared && !r.installer.launched && r.quits.count == 0)
+        r.quits.idle = true
+        r.manager.setPopoverVisible(false)
+        await wait(r.manager) { _ in r.quits.count > 0 }
+        #expect(r.installer.launched && r.quits.count == 1)
+    }
+
+    @Test func turningAutoInstallOffStopsAWaitingRestart() async {
+        let r = rig()
+        r.fetcher.downloadDelayNanos = 100_000_000
+        r.manager.checkOnLaunch()
+        await wait(r.manager) { $0 == .downloading }
+        r.manager.setPopoverVisible(true)
+        await wait(r.manager) { if case .readyToRestart = $0 { return true } else { return false } }
+        r.manager.autoInstallEnabled = false
+        r.manager.setPopoverVisible(false)
+        try? await Task.sleep(nanoseconds: 50_000_000)
+        #expect(!r.installer.launched && r.quits.count == 0)
+        r.manager.restartNow()       // the button still works
+        await wait(r.manager) { _ in r.quits.count > 0 }
+        #expect(r.quits.count == 1)
+    }
+
+    @Test func networkFailureIsRetriedButABadBundleIsNot() async {
+        let r = rig()
+        r.fetcher.downloadError = .network("offline")
+        r.manager.checkOnLaunch()
+        await wait(r.manager) { _ in r.defaults.string(forKey: "update_notified_version") != nil }
+        #expect(r.defaults.string(forKey: "update_auto_install_failed_version") == nil)
+        r.fetcher.downloadError = nil
+        r.manager.checkOnLaunch()
+        await wait(r.manager) { _ in r.quits.count > 0 }
+        #expect(r.installer.launched && r.quits.count == 1)
     }
 }
