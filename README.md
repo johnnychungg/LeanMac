@@ -76,11 +76,11 @@ It is written in Swift, free and open source, with no account, ads, subscription
 
 ### 🧹 Cleaner
 
-- **Junk.** App caches, logs and crash reports, Trash and Xcode DerivedData when present. A **≥** before the Trash size means Finder could measure only some items. Emptying Trash asks for a separate confirmation and deletes permanently.
+- **Junk.** App caches, logs and crash reports, Trash and Xcode DerivedData when present. A **≥** before the Trash size means Finder could measure only some items. When the Trash is selected the clean is permanent: the whole Trash is emptied, or only the Trash items you pick are deleted, and caches or logs selected with it are deleted too.
 - **Uninstall.** Search your apps; each row shows the size of the app plus its matched files. LeanMac quits the app if it is open, moves both to the Trash and removes the app from the Dock. macOS-protected containers and ambiguous matches stay in place, and items that cannot be moved can be revealed in Finder.
 - **Large files.** Find files above a size you choose in your personal folders and move the ones you pick to the Trash.
 
-Everything except emptying Trash goes to the Trash, so it can be recovered.
+Everything else goes to the Trash, so it can be recovered.
 
 ### 🎨 Look and feel
 

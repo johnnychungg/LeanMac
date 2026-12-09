@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.6.3 - 2026-12-09
+
+LeanMac 1.6.3 fixes how the Cleaner handles the Trash, finds more files when uninstalling apps and clears its result messages. No helper reinstall is needed.
+
+### Changed
+
+- **Cleaning with the Trash selected** (Cleaner → Junk). When the Trash is part of the selection, the clean is permanent: the button reads **Empty Trash** when only the whole Trash is selected and **Delete permanently** otherwise, and selected caches and logs are deleted instead of being moved to the Trash. Without the Trash selected, items still move to the Trash and can be recovered. The confirmation lists what is deleted.
+- **Result messages** (Cleaner). Success messages disappear after 8 seconds. Messages about failures stay until you dismiss them with ✕ or select another app.
+
+### Fixed
+
+- **Trash items were moved to the Trash.** When LeanMac could read the Trash, cleaning it moved its items to the Trash again instead of deleting them.
+- **Uninstall leftovers** (Cleaner → Uninstall). Settings folders in `~/.config` named after the app and the app's crash reporter state are now removed with it.
+- **Older LeanMac copies** could not be uninstalled. Only the running copy is refused now; removing an older copy keeps the running app's settings.
+
+### Compatibility and upgrade
+
+- Requires macOS 14 or later on Apple Silicon. Helper version 4 is unchanged; no reinstall is needed.
+
 ## 1.6.2 - 2026-12-09
 
 LeanMac 1.6.2 lets battery calibration run without unplugging the charger and makes the app uninstaller quit apps and clean up the Dock. No helper reinstall is needed.
