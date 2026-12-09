@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.6.4 - 2026-12-09
+
+LeanMac 1.6.4 installs updates by itself. It checks at launch and then hourly, and restarts into a new version only while you are not using it. No helper reinstall is needed.
+
+### Changed
+
+- **Automatic updates** (Settings → Updates). When a new version is found, LeanMac downloads and verifies it, then restarts into it while its window is closed, no other LeanMac window is open and no Cleaner job is running. A notification names the new version after the restart. If LeanMac is busy, the update waits and **Restart now** appears in Settings → Updates. Turn off **Install updates automatically** to go back to a notification and the **Install** button. **Check now** and skipped versions never install by themselves.
+- **Update checks** run at every launch and then at most once an hour, instead of once a day. Turn them off with **Check for updates automatically**.
+- The checks on every update are unchanged: the signed metadata, the download checksum and the app's signing identity must all match, and a failed restart returns to the previous version, which then does not try that release again by itself. If an automatic install fails for any reason other than a network error, LeanMac does not retry that version by itself; **Install** still works.
+
+### Compatibility and upgrade
+
+- Requires macOS 14 or later on Apple Silicon. Helper version 4 is unchanged; no reinstall is needed.
+- LeanMac 1.6.3 and earlier only notify you about this release. Install it once from Settings → Updates (or the DMG); later versions install automatically.
+
+### Known issues
+
+- During the automatic restart the charge limit is briefly released and keyboard shortcuts stop for a few seconds, as with a manual update.
+
 ## 1.6.3 - 2026-12-09
 
 LeanMac 1.6.3 fixes how the Cleaner handles the Trash, finds more files when uninstalling apps and clears its result messages. No helper reinstall is needed.
