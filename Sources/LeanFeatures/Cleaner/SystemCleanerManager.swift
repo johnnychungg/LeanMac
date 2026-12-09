@@ -492,6 +492,7 @@ public class SystemCleanerManager: ObservableObject {
                 } else {
                     self.cleanedMessage = tr("Moved \(completedCount) file(s) to the Trash (\(size))")
                 }
+                if completedCount == selected.count || (trash != nil && completedCount > 0) { self.clearLater(\.cleanedMessage) }
                 self.scanJunk()
             }
         }
@@ -544,9 +545,24 @@ public class SystemCleanerManager: ObservableObject {
         }
     }
 
+    /// Clears a result message after a few seconds unless something replaced it in the meantime.
+    func clearLater(_ keyPath: ReferenceWritableKeyPath<SystemCleanerManager, String?>, after seconds: TimeInterval = 8) {
+        guard let shown = self[keyPath: keyPath] else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+            guard let self, self[keyPath: keyPath] == shown else { return }
+            self[keyPath: keyPath] = nil
+        }
+    }
+
+    public func dismissUninstallMessage() {
+        uninstallMessage = nil
+        uninstallFailedURLs = []
+    }
+
     public func toggleApp(_ app: InstalledAppItem) {
         guard !isScanningApps, !isUninstalling,
               let app = installedApps.first(where: { $0.id == app.id }) else { return }
+        if !isUninstalling { dismissUninstallMessage() }
         if selectedAppIDs.contains(app.id) {
             selectedAppIDs.remove(app.id)
         } else {
@@ -672,7 +688,9 @@ public class SystemCleanerManager: ObservableObject {
         guard !apps.isEmpty else { return }
         uninstallFailedURLs = []
 
-        if let own = Bundle.main.bundleIdentifier?.lowercased(), apps.contains(where: { $0.bundleID.lowercased() == own }) {
+        // Only the running copy is refused: older LeanMac copies share its bundle ID and can be removed.
+        let ownPath = Bundle.main.bundleURL.standardizedFileURL.path
+        if apps.contains(where: { $0.appURL.standardizedFileURL.path == ownPath }) {
             uninstallMessage = tr("LeanMac cannot uninstall itself. Quit it and move it to the Trash.")
             return
         }
@@ -775,6 +793,7 @@ public class SystemCleanerManager: ObservableObject {
                     messages.append(tr("Not uninstalled because they did not quit: \(notQuit.map { $0.name }.joined(separator: ", ")). Save your work, quit them and try again."))
                 }
                 self.uninstallMessage = messages.joined(separator: "\n\n")
+                if failed.isEmpty && notQuit.isEmpty { self.clearLater(\.uninstallMessage) }
                 appLog("✨ AppUninstaller: removed \(removedIDs.count), failed \(failed.count)")
             }
         }
@@ -870,6 +889,7 @@ public class SystemCleanerManager: ObservableObject {
                 self.selectedLargeFileIDs.subtract(done)
                 let freedStr = Self.formatBytes(freed)
                 self.largeFileMessage = tr("Moved \(done.count) file(s) to the Trash (\(freedStr))")
+                self.clearLater(\.largeFileMessage)
                 if !failed.isEmpty {
                     self.notify(
                         tr("Could not move \(failed.count) file(s)"),

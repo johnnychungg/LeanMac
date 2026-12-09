@@ -544,3 +544,4 @@
 "Calibration complete. LeanMac now discharges to your %@ %% macOS charge limit." = "Calibración completada. LeanMac descarga ahora hasta tu límite de carga de macOS del %@ %%.";
 "LeanMac discharges to 20%% while plugged in, charges to 100%%, holds it for 15 min, then discharges to your macOS charge limit." = "LeanMac descarga hasta el 20%% sin desenchufar, carga hasta el 100%%, lo mantiene 15 min y luego descarga hasta tu límite de carga de macOS.";
 "Without the SMC helper, unplug the charger and use the battery down to 20%%. Install the helper to calibrate while plugged in." = "Sin el asistente SMC, desenchufa el cargador y usa la batería hasta el 20%%. Instala el asistente para calibrar sin desenchufar.";
+"Dismiss" = "Cerrar";

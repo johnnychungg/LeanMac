@@ -261,6 +261,11 @@ private struct AppUninstallView: View {
                             }
                         }
                     }
+                    if !manager.isUninstalling {
+                        Button { manager.dismissUninstallMessage() } label: { LeanIcon("xmark", size: 12) }
+                            .buttonStyle(.plain)
+                            .help(tr("Dismiss"))
+                    }
                 }
                 .foregroundStyle(Pal.accent)
                 .padding(.horizontal, 10).padding(.vertical, 8)
