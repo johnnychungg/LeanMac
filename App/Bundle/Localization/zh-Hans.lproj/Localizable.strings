@@ -235,7 +235,10 @@
 "Q Quit App" = "Q 退出应用";
 "Quit" = "退出";
 "Quit LeanMac" = "退出 LeanMac";
-"Quit first: %@" = "请先退出：%@";
+"LeanMac cannot uninstall itself. Quit it and move it to the Trash." = "LeanMac 无法卸载自身。请退出后将其移到废纸篓。";
+"These apps are open and will be quit first: %@" = "以下应用正在运行，将先退出：%@";
+"Quitting %@…" = "正在退出 %@…";
+"Not uninstalled because they did not quit: %@. Save your work, quit them and try again." = "未卸载，因为它们没有退出：%@。请保存工作并退出后重试。";
 "RECOMMENDED" = "推荐";
 "REQUIRED" = "必需";
 "Ranked by macOS Power score (like Activity Monitor). Only regular apps can be quit; system processes are shown for reference." = "按 macOS 耗电评分排序（类似活动监视器）。只有普通应用可以退出；系统进程仅供参考。";
@@ -299,6 +302,7 @@
 "Step 1/3: Discharging battery to 20%% (Currently: %@%%)" = "第 1/3 步：正在将电池放电至 20%%（当前：%@%%）";
 "Step 1/3: Unplug and discharge to 20%% (Currently: %@%%)" = "第 1/3 步：拔下电源并放电至 20%%（当前：%@%%）";
 "Step 2/3: Charging to 100%% (Currently: %@%%)" = "第 2/3 步：正在充电至 100%%（当前：%@%%）";
+"Step 2/3: Finishing the charge at 100%%..." = "第 2/3 步：正在 100%% 完成充电...";
 "Step 3/3: Holding 100%% for 15 min to stabilize chemistry..." = "第 3/3 步：保持 100%% 15 分钟以稳定电化学状态...";
 "Still scanning related files, try again in a moment." = "仍在扫描相关文件，请稍后再试。";
 "Storage" = "储存空间";
@@ -537,3 +541,6 @@
 "Small" = "小";
 "Default" = "默认";
 "Large" = "大";
+"Calibration complete. LeanMac now discharges to your %@ %% macOS charge limit." = "校准完成。LeanMac 正在放电至 macOS 充电上限 %@ %%。";
+"LeanMac discharges to 20%% while plugged in, charges to 100%%, holds it for 15 min, then discharges to your macOS charge limit." = "LeanMac 在接通电源时放电至 20%%，充电至 100%% 并保持 15 分钟，然后放电至 macOS 充电上限。";
+"Without the SMC helper, unplug the charger and use the battery down to 20%%. Install the helper to calibrate while plugged in." = "未安装 SMC 助手时，请拔下充电器并将电池用到 20%%。安装助手后即可在接通电源时校准。";

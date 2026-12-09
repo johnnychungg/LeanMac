@@ -113,6 +113,29 @@ struct LidAwakeTests {
         #expect(helper.commands.last == .lidAwakeOff)
     }
 
+    /// The uninstall turns the lid mode off and deletes the sudoers rule itself; afterwards the app must not call the
+    /// removed helper again (that call needs a password and only logs a failure).
+    @Test func removingTheHelperSendsNothingAfterUninstall() async {
+        defer { cleanUp() }
+        let helper = FakeHelperGateway()
+        UserDefaults.standard.removeObject(forKey: "lid_awake_enabled")
+        UserDefaults.standard.removeObject(forKey: "lid_awake_ac_only")
+        let reader = FakeBatteryReader(.snapshot(snapshot(level: 60, plugged: true)))
+        let manager = BatteryManager(services: .fake(reader: reader, helper: helper,
+                                                     installer: FakeHelperInstaller(uninstallSucceeds: true)))
+        manager.refreshBatteryInfo()
+        manager.isHelperInstalled = true
+        manager.setLidAwake(true)
+        #expect(await waitUntil { manager.isLidAwakeActive })
+        let before = helper.commands.count
+        manager.removeHelper()
+        #expect(await waitUntil { !manager.isHelperInstalled })
+        try? await Task.sleep(nanoseconds: 200_000_000)
+        #expect(Array(helper.commands.dropFirst(before)).isEmpty)
+        #expect(!manager.isLidAwakeEnabled)
+        #expect(!manager.isLidAwakeActive)
+    }
+
     @Test func withoutHelperItCannotBeEnabled() {
         defer { cleanUp() }
         let helper = FakeHelperGateway()

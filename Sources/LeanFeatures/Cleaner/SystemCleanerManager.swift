@@ -558,7 +558,32 @@ public class SystemCleanerManager: ObservableObject {
         let id = bundleID.lowercased()
         guard !id.hasPrefix("unknown."), id.contains(".") else { return false }
         let name = name.lowercased()
-        return name == id || name == id + ".plist" || name == id + ".savedstate"
+        // `id.` also covers helper preferences, cookies, ByHost files and updater caches (com.vendor.app.ShipIt).
+        // Only for IDs with a vendor and a product part, so com.vendor never claims every com.vendor.* file.
+        let isSpecific = id.split(separator: ".").count >= 3
+        return name == id || (isSpecific && name.hasPrefix(id + "."))
+    }
+
+    /// Dock items left after removing these apps: a pinned app moved to the Trash would stay in the Dock and fail to open.
+    nonisolated static func dockAppsKeeping(_ items: [[String: Any]], removing bundleIDs: Set<String>) -> [[String: Any]] {
+        items.filter { item in
+            guard let tile = item["tile-data"] as? [String: Any],
+                  let id = tile["bundle-identifier"] as? String else { return true }
+            return !bundleIDs.contains(id.lowercased())
+        }
+    }
+
+    /// Unpins the apps from the Dock and restarts it so the change shows. Returns whether anything was removed.
+    nonisolated static func removeFromDock(bundleIDs: Set<String>) -> Bool {
+        let domain = "com.apple.dock" as CFString, key = "persistent-apps" as CFString
+        guard !bundleIDs.isEmpty,
+              let items = CFPreferencesCopyAppValue(key, domain) as? [[String: Any]] else { return false }
+        let kept = dockAppsKeeping(items, removing: bundleIDs)
+        guard kept.count < items.count else { return false }
+        CFPreferencesSetAppValue(key, kept as CFArray, domain)
+        guard CFPreferencesAppSynchronize(domain) else { return false }
+        _ = Shell.runner.execute("/usr/bin/killall", arguments: ["Dock"], timeout: 10)
+        return true
     }
 
     nonisolated static func relatedFileMatch(_ name: String, app: InstalledAppItem, otherApps: [InstalledAppItem],
@@ -567,9 +592,11 @@ public class SystemCleanerManager: ObservableObject {
         let appName = app.name.lowercased()
         let bundleMatch = matchesBundleID(name, bundleID: app.bundleID)
         guard bundleMatch || (allowsAppName && appName.count > 3 && name == appName) else { return nil }
+        // A file belongs to the installed app with the most specific bundle ID (com.vendor.app.beta beats com.vendor.app).
         guard !otherApps.contains(where: {
             $0.bundleID.caseInsensitiveCompare(app.bundleID) == .orderedSame ||
-                $0.name.lowercased() == name || matchesBundleID(name, bundleID: $0.bundleID)
+                $0.name.lowercased() == name ||
+                ($0.bundleID.count > app.bundleID.count && matchesBundleID(name, bundleID: $0.bundleID))
         }) else { return nil }
         return bundleMatch
     }
@@ -578,18 +605,24 @@ public class SystemCleanerManager: ObservableObject {
         guard !apps.isEmpty else { return apps }
         let fm = FileManager.default
         var result = apps
-        var appsByFilename: [String: Set<Int>] = [:]
+        var appsByName: [String: Set<Int>] = [:]
+        var appsByBundleID: [String: Set<Int>] = [:]
         for (index, app) in apps.enumerated() {
-            let bundle = app.bundleID.lowercased()
-            for name in [app.name.lowercased(), bundle, bundle + ".plist", bundle + ".savedstate"] {
-                appsByFilename[name, default: []].insert(index)
-            }
+            appsByName[app.name.lowercased(), default: []].insert(index)
+            appsByBundleID[app.bundleID.lowercased(), default: []].insert(index)
         }
 
         func assign(_ url: URL, allowsAppName: Bool) -> Bool {
             let name = url.lastPathComponent.lowercased()
-            guard let indexes = appsByFilename[name] else { return false }
-            for index in indexes {
+            // Candidates: an app with this exact name, or whose bundle ID is the name or one of its dotted prefixes.
+            var indexes = appsByName[name] ?? []
+            var prefix = ""
+            for part in name.split(separator: ".", omittingEmptySubsequences: false) {
+                prefix += prefix.isEmpty ? String(part) : "." + part
+                indexes.formUnion(appsByBundleID[prefix] ?? [])
+            }
+            guard !indexes.isEmpty else { return false }
+            for index in indexes.sorted() {
                 let otherApps = apps.indices.filter { $0 != index }.map { apps[$0] }
                 guard let bundleMatch = relatedFileMatch(name, app: apps[index], otherApps: otherApps,
                                                          allowsAppName: allowsAppName),
@@ -602,7 +635,7 @@ public class SystemCleanerManager: ObservableObject {
         }
 
         // macOS controls access to other apps' containers separately from ordinary Library files.
-        let searchDirs = ["Application Support", "Caches", "Preferences", "Saved Application State",
+        let searchDirs = ["Application Support", "Caches", "Preferences", "Preferences/ByHost", "Saved Application State",
                           "Logs", "WebKit", "HTTPStorages"]
         for target in searchDirs { autoreleasepool {
             let directory = library.appendingPathComponent(target)
@@ -626,16 +659,21 @@ public class SystemCleanerManager: ObservableObject {
         try FileManager.default.trashItem(at: url, resultingItemURL: nil)
     }
 
+    /// The selected apps that are open and must quit before their files move. LeanMac itself is never quit from here.
+    nonisolated static func appsToQuit(_ apps: [InstalledAppItem], running: Set<String>,
+                                       ownBundleID: String?) -> [InstalledAppItem] {
+        let own = ownBundleID?.lowercased()
+        return apps.filter { running.contains($0.bundleID.lowercased()) && $0.bundleID.lowercased() != own }
+    }
+
     public func uninstallSelectedApps() {
         guard !isUninstalling else { return }
         let apps = selectedApps
         guard !apps.isEmpty else { return }
         uninstallFailedURLs = []
 
-        let running = Self.runningBundleIDs()
-        let runningApps = apps.filter { running.contains($0.bundleID.lowercased()) }
-        if !runningApps.isEmpty {
-            uninstallMessage = tr("Quit first: \(runningApps.map { $0.name }.joined(separator: ", "))")
+        if let own = Bundle.main.bundleIdentifier?.lowercased(), apps.contains(where: { $0.bundleID.lowercased() == own }) {
+            uninstallMessage = tr("LeanMac cannot uninstall itself. Quit it and move it to the Trash.")
             return
         }
         if isScanningApps {
@@ -643,19 +681,48 @@ public class SystemCleanerManager: ObservableObject {
             return
         }
 
+        let runningApps = Self.appsToQuit(apps, running: Self.runningBundleIDs(), ownBundleID: Bundle.main.bundleIdentifier)
         let leftoverCount = apps.reduce(0) { $0 + $1.leftovers.count }
         let names = apps.prefix(10).map { "• \(($0.appURL.path as NSString).abbreviatingWithTildeInPath) (\($0.totalSizeFormatted))" }.joined(separator: "\n")
         let more = apps.count > 10 ? "\n" + tr("… and \(apps.count - 10) more apps") : ""
-        guard confirm(
-            tr("Uninstall \(apps.count) app(s)?"),
-            tr("The apps and \(leftoverCount) related item(s) will be moved to the Trash (recoverable):\n\n\(names)\(more)")
-                + "\n\n" + tr("Protected app containers are left in place."),
-            button: tr("Move to Trash")
-        ) else { return }
+        var details = tr("The apps and \(leftoverCount) related item(s) will be moved to the Trash (recoverable):\n\n\(names)\(more)")
+            + "\n\n" + tr("Protected app containers are left in place.")
+        if !runningApps.isEmpty {
+            details += "\n\n" + tr("These apps are open and will be quit first: \(runningApps.map { $0.name }.joined(separator: ", "))")
+        }
+        guard confirm(tr("Uninstall \(apps.count) app(s)?"), details, button: tr("Move to Trash")) else { return }
 
         isUninstalling = true
-        uninstallMessage = nil
+        guard !runningApps.isEmpty else {
+            uninstallMessage = nil
+            moveAppsToTrash(apps, notQuit: [])
+            return
+        }
+        uninstallMessage = tr("Quitting \(runningApps.map { $0.name }.joined(separator: ", "))…")
+        let ids = Set(runningApps.map { $0.bundleID.lowercased() })
+        for app in NSWorkspace.shared.runningApplications where ids.contains(app.bundleIdentifier?.lowercased() ?? "") {
+            app.terminate()
+        }
+        waitForQuit(apps, quitting: runningApps, deadline: Date().addingTimeInterval(Self.quitTimeout))
+    }
 
+    /// An app with unsaved work can ask the user what to do, so the wait is generous; it is never force-quit.
+    static let quitTimeout: TimeInterval = 30
+
+    private func waitForQuit(_ apps: [InstalledAppItem], quitting: [InstalledAppItem], deadline: Date) {
+        let running = Self.runningBundleIDs()
+        let stillOpen = quitting.filter { running.contains($0.bundleID.lowercased()) }
+        guard stillOpen.isEmpty || Date() >= deadline else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.waitForQuit(apps, quitting: quitting, deadline: deadline)
+            }
+            return
+        }
+        let blocked = Set(stillOpen.map { $0.id })
+        moveAppsToTrash(apps.filter { !blocked.contains($0.id) }, notQuit: stillOpen)
+    }
+
+    private func moveAppsToTrash(_ apps: [InstalledAppItem], notQuit: [InstalledAppItem]) {
         DispatchQueue.global(qos: .userInitiated).async {
             var movedBytes: Int64 = 0
             var removedIDs: [String] = []
@@ -676,15 +743,20 @@ public class SystemCleanerManager: ObservableObject {
                 }
             }
 
+            var removedBundleIDs: Set<String> = []
             for app in apps {
                 guard move(app.appURL) else { continue }
                 movedBytes += app.appSizeBytes
                 removedIDs.append(app.id)
+                if !app.bundleID.hasPrefix("unknown.") { removedBundleIDs.insert(app.bundleID.lowercased()) }
                 for leftover in app.leftovers where move(leftover.url) {
                     movedBytes += leftover.sizeBytes
                 }
             }
-            NSSound(named: "Trash")?.play()
+            if !removedIDs.isEmpty { NSSound(named: "Trash")?.play() }
+            if Self.removeFromDock(bundleIDs: removedBundleIDs) {
+                appLog("AppUninstaller: removed \(removedBundleIDs.count) app(s) from the Dock")
+            }
 
             DispatchQueue.main.async {
                 self.isUninstalling = false
@@ -698,6 +770,9 @@ public class SystemCleanerManager: ObservableObject {
                 if !failed.isEmpty {
                     let paths = failed.map { ($0.path as NSString).abbreviatingWithTildeInPath }
                     messages.append(tr("Could not move to the Trash: \(paths.joined(separator: "\n"))"))
+                }
+                if !notQuit.isEmpty {
+                    messages.append(tr("Not uninstalled because they did not quit: \(notQuit.map { $0.name }.joined(separator: ", ")). Save your work, quit them and try again."))
                 }
                 self.uninstallMessage = messages.joined(separator: "\n\n")
                 appLog("✨ AppUninstaller: removed \(removedIDs.count), failed \(failed.count)")

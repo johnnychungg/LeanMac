@@ -235,7 +235,10 @@
 "Q Quit App" = "Q アプリを終了";
 "Quit" = "終了";
 "Quit LeanMac" = "LeanMac を終了";
-"Quit first: %@" = "先に終了してください: %@";
+"LeanMac cannot uninstall itself. Quit it and move it to the Trash." = "LeanMac は自分自身をアンインストールできません。終了してからゴミ箱に移動してください。";
+"These apps are open and will be quit first: %@" = "次のアプリは開いているため、先に終了します: %@";
+"Quitting %@…" = "%@ を終了しています…";
+"Not uninstalled because they did not quit: %@. Save your work, quit them and try again." = "終了しなかったためアンインストールしていません: %@。作業を保存して終了してから、もう一度お試しください。";
 "RECOMMENDED" = "推奨";
 "REQUIRED" = "必須";
 "Ranked by macOS Power score (like Activity Monitor). Only regular apps can be quit; system processes are shown for reference." = "macOS の電力スコア順（アクティビティモニタと同様）。終了できるのは通常のアプリのみで、システムプロセスは参考表示です。";
@@ -299,6 +302,7 @@
 "Step 1/3: Discharging battery to 20%% (Currently: %@%%)" = "手順 1/3: バッテリーを 20%% まで放電中（現在: %@%%）";
 "Step 1/3: Unplug and discharge to 20%% (Currently: %@%%)" = "手順 1/3: 充電器を外して 20%% まで放電（現在: %@%%）";
 "Step 2/3: Charging to 100%% (Currently: %@%%)" = "手順 2/3: 100%% まで充電中（現在: %@%%）";
+"Step 2/3: Finishing the charge at 100%%..." = "手順 2/3: 100%% で充電を仕上げ中...";
 "Step 3/3: Holding 100%% for 15 min to stabilize chemistry..." = "手順 3/3: 100%% を 15 分保持して化学状態を安定化中...";
 "Still scanning related files, try again in a moment." = "関連ファイルをまだスキャン中です。しばらくしてからもう一度お試しください。";
 "Storage" = "ストレージ";
@@ -537,3 +541,6 @@
 "Small" = "小";
 "Default" = "標準";
 "Large" = "大";
+"Calibration complete. LeanMac now discharges to your %@ %% macOS charge limit." = "キャリブレーションが完了しました。LeanMacはmacOSの充電上限 %@ %%まで放電します。";
+"LeanMac discharges to 20%% while plugged in, charges to 100%%, holds it for 15 min, then discharges to your macOS charge limit." = "LeanMacは電源に接続したまま20%%まで放電し、100%%まで充電して15分間維持したあと、macOSの充電上限まで放電します。";
+"Without the SMC helper, unplug the charger and use the battery down to 20%%. Install the helper to calibrate while plugged in." = "SMCヘルパーがない場合は、充電器を外してバッテリーを20%%まで使ってください。ヘルパーをインストールすると、電源に接続したままキャリブレーションできます。";
