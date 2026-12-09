@@ -1597,13 +1597,15 @@ public class BatteryManager: ObservableObject {
                 self.isRemovingHelper = false
                 self.helperRemovalFailed = !removed
                 if removed {
+                    // The uninstall already restored sleep and removed the sudoers rule: mark the helper gone first,
+                    // so switching the features off below sends nothing to a helper that no longer exists.
+                    self.isLidAwakeActive = false
+                    self.isHelperInstalled = false
+                    self.helperVersion = 0
                     // Features that need the helper cannot run any more: switch them off instead of leaving them paused.
                     self.setLowChargeHold(false)
                     self.autoReturnAfterGaugeCharge = false
                     self.setLidAwake(false)
-                    self.isLidAwakeActive = false
-                    self.isHelperInstalled = false
-                    self.helperVersion = 0
                     if !self.followsSystemChargeLimit { self.isProtectionEnabled = false }
                 }
             }

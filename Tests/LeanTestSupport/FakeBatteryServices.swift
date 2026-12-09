@@ -47,8 +47,13 @@ public final class FakeHelperGateway: HelperGateway, @unchecked Sendable {
 
 public struct FakeHelperInstaller: HelperInstalling {
     public let version: Int
-    public init(version: Int = PrivilegedHelper.requiredVersion) { self.version = version }
+    public let uninstallSucceeds: Bool
+    public init(version: Int = PrivilegedHelper.requiredVersion, uninstallSucceeds: Bool = false) {
+        self.version = version
+        self.uninstallSucceeds = uninstallSucceeds
+    }
     public func install(using gateway: HelperGateway) -> Int { version }
+    public func uninstall() -> Bool { uninstallSucceeds }
 }
 
 public final class FakeBluetooth: BluetoothControlling, @unchecked Sendable {
