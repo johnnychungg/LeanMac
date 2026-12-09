@@ -319,6 +319,18 @@ struct UpdateManagerTests {
         #expect(failed.defaults.string(forKey: "update_installing_version") == nil)
     }
 
+    @Test func rolledBackUpdateIsNotInstalledAgainAutomatically() async {
+        let r = rig(version: "1.2.0")
+        r.defaults.set("1.2.0", forKey: "update_installing_version")    // still running 1.0.0: the swap rolled back
+        r.manager.announceCompletedUpdate()
+        #expect(r.defaults.string(forKey: "update_auto_install_failed_version") == "1.2.0")
+        r.manager.checkOnLaunch()
+        await wait(r.manager) { isAvailable($0) }
+        try? await Task.sleep(nanoseconds: 50_000_000)
+        #expect(!r.installer.prepared && r.quits.count == 0)
+        #expect(isAvailable(r.manager.state))      // the Install button stays available
+    }
+
     @Test func busyAppDefersTheRestart() async {
         let r = rig()
         r.quits.idle = false

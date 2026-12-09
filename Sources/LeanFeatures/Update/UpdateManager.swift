@@ -341,7 +341,10 @@ public final class UpdateManager: ObservableObject {
         guard let version = defaults.string(forKey: Keys.installing) else { return }
         defaults.removeObject(forKey: Keys.installing)
         guard version == currentVersion else {
+            // The swap or the new copy's startup failed and the old copy was restored. Installing the same version
+            // again would quit and roll back in a loop, so it is not retried automatically; Install still works.
             appLog("Update to \(version) did not start; running \(currentVersion)")
+            defaults.set(version, forKey: Keys.autoInstallFailed)
             return
         }
         Notifier.send(title: tr("LeanMac updated"), body: tr("LeanMac is now on version \(version)."), sound: false)
