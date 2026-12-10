@@ -190,7 +190,9 @@ public class ThermalManager: ObservableObject {
     }
 
     /// Fan speeds, or nil when unavailable. Read only while the popover is open.
-    @Published public private(set) var fans: [FanInfo]?
+    @Published public private(set) var fans: FanReading?
+    /// Recent speeds, for a steady display on Macs that do not report a target speed.
+    @Published public private(set) var fanHistory = FanSpeedHistory()
     /// Distinguishes waiting for the first reading from a failed reading.
     @Published public private(set) var fansRead = false
 
@@ -200,6 +202,11 @@ public class ThermalManager: ObservableObject {
         let smc = ThermalSamplingServices.current.smcTemperatures()
         if isPopoverVisible {
             let newFans = FanReader.read(from: BatteryServices.current.smc)
+            if let newFans {
+                var history = fanHistory
+                history.record(newFans)
+                if history != fanHistory { fanHistory = history }
+            }
             if newFans != fans { fans = newFans }
             if !fansRead { fansRead = true }
         }

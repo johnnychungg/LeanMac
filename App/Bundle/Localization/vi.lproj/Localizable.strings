@@ -411,7 +411,6 @@
 "Version %@" = "Phiên bản %@";
 "Fan" = "Quạt";
 "No fan" = "Không có quạt";
-"Fan %@: %@–%@ rpm" = "Quạt %1$@: %2$@–%3$@ vòng/phút";
 "Installed" = "Đã cài";
 "Update needed" = "Cần cập nhật";
 "LeanMac helper needs an update" = "Helper của LeanMac cần cập nhật";
@@ -596,3 +595,8 @@
 "Wear" = "Đã chai";
 "Health is estimated from the battery's nominal capacity until macOS reports its own figure." = "Sức khỏe đang được ước tính từ dung lượng danh định của pin cho đến khi macOS báo con số của nó.";
 "Health is the capacity now compared with the design capacity, as shown in System Settings → Battery." = "Sức khỏe là dung lượng hiện tại so với dung lượng thiết kế, giống con số trong Cài đặt hệ thống → Pin.";
+"Fan %@" = "Quạt %@";
+"target %@ rpm" = "mục tiêu %@ vòng/phút";
+"measured %@ rpm" = "đo được %@ vòng/phút";
+"%@ fans" = "%@ quạt";
+"showing %@ of %@ fans" = "hiện %1$@ trên %2$@ quạt";

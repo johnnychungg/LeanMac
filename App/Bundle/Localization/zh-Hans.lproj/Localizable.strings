@@ -408,7 +408,6 @@
 "Version %@" = "版本 %@";
 "Fan" = "风扇";
 "No fan" = "无风扇";
-"Fan %@: %@–%@ rpm" = "风扇 %@：%@–%@ 转/分";
 "Installed" = "已安装";
 "Update needed" = "需要更新";
 "LeanMac helper needs an update" = "LeanMac 辅助工具需要更新";
@@ -593,3 +592,8 @@
 "Wear" = "损耗";
 "Health is estimated from the battery's nominal capacity until macOS reports its own figure." = "在 macOS 报告其自身数值之前，健康度根据电池的标称容量估算。";
 "Health is the capacity now compared with the design capacity, as shown in System Settings → Battery." = "健康度是当前容量与设计容量之比，与“系统设置”→“电池”中显示的一致。";
+"Fan %@" = "风扇 %@";
+"target %@ rpm" = "目标 %@ rpm";
+"measured %@ rpm" = "实测 %@ rpm";
+"%@ fans" = "%@ 个风扇";
+"showing %@ of %@ fans" = "显示 %2$@ 个风扇中的 %1$@ 个";

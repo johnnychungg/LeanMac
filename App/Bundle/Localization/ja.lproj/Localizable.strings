@@ -408,7 +408,6 @@
 "Version %@" = "バージョン %@";
 "Fan" = "ファン";
 "No fan" = "ファンなし";
-"Fan %@: %@–%@ rpm" = "ファン %@: %@–%@ rpm";
 "Installed" = "インストール済み";
 "Update needed" = "更新が必要";
 "LeanMac helper needs an update" = "LeanMac ヘルパーの更新が必要です";
@@ -593,3 +592,8 @@
 "Wear" = "劣化";
 "Health is estimated from the battery's nominal capacity until macOS reports its own figure." = "macOS が独自の値を報告するまで、状態はバッテリーの公称容量から推定されます。";
 "Health is the capacity now compared with the design capacity, as shown in System Settings → Battery." = "状態は設計容量に対する現在の容量で、システム設定 →「バッテリー」に表示される値と同じです。";
+"Fan %@" = "ファン %@";
+"target %@ rpm" = "目標 %@ rpm";
+"measured %@ rpm" = "実測 %@ rpm";
+"%@ fans" = "ファン %@ 基";
+"showing %@ of %@ fans" = "%2$@ 基中 %1$@ 基を表示";
