@@ -13,6 +13,8 @@ A native, open-source app for Apple Silicon Macs. Keep charging under control, s
 [![Apple Silicon · macOS 14+](https://img.shields.io/badge/macOS-Apple%20Silicon%20·%2014%2B-black?style=flat-square&logo=apple)](#install)
 [![GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue?style=flat-square)](LICENSE)
 
+**English** · [Tiếng Việt](README.vi.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [简体中文](README.zh-Hans.md) · [Español](README.es.md)
+
 <br>
 
 <img src="Docs/images/overview.png" alt="Overview: battery, CPU, RAM, temperature and display tiles" width="260">&nbsp;

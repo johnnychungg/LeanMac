@@ -44,6 +44,7 @@ Scripts/test-helper.sh
 ```
 
 ## Code style
+- `README.md` is English and authoritative; `README.<code>.md` translate it for each app language. Change them together.
 - New UI text, logs, identifiers and comments are in English. Visible strings go through `tr("English text")`; translations live
   in `App/Bundle/Localization/<code>.lproj`.
 - Follow the Swift API Design Guidelines: UpperCamelCase types and files, lowerCamelCase members.
