@@ -428,6 +428,6 @@ describe("GitHub issue", () => {
       ctx(),
     );
     expect(res.status).toBe(400);
-    expect(fetchMock.mock.calls.some(([input]) => String(input).includes("api.github.com"))).toBe(false);
+    expect(fetchMock.mock.calls.some(([input]) => new URL(String(input)).hostname === "api.github.com")).toBe(false);
   });
 });

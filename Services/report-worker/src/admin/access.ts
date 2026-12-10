@@ -43,7 +43,8 @@ function decodeJson(segment: string): Record<string, unknown> {
 
 /** Accepts "team.cloudflareaccess.com" or "https://team.cloudflareaccess.com". */
 export function teamOrigin(domain: string): string {
-  const host = domain.trim().replace(/^https:\/\//i, "").replace(/\/+$/, "").toLowerCase();
+  let host = domain.trim().replace(/^https:\/\//i, "").toLowerCase();
+  while (host.endsWith("/")) host = host.slice(0, -1);
   if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host)) throw new AccessError("ACCESS_TEAM_DOMAIN is invalid");
   return `https://${host}`;
 }

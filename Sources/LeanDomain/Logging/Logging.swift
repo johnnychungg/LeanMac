@@ -14,16 +14,13 @@ public final class FileLogSink: LogSink, @unchecked Sendable {
     private let lock = NSLock()
 
     public static var defaultPath: String {
-        // Test runs must not write into the user's real log: it is attached to error reports.
-        if isTestProcess { return NSTemporaryDirectory() + "LeanMac-tests/leanmac.log" }
+        // Only the real app bundle writes the user's log, which is attached to error reports.
+        // Tests and other hosts (CI runners, `swift run`) use a temporary file instead.
+        guard isAppBundle else { return NSTemporaryDirectory() + "LeanMac-tests/leanmac.log" }
         return NSHomeDirectory() + "/Library/Logs/LeanMac/leanmac.log"
     }
 
-    static var isTestProcess: Bool {
-        let id = Bundle.main.bundleIdentifier ?? ""
-        return id.hasPrefix("swiftpm-testing-helper") || ProcessInfo.processInfo.processName == "xctest"
-            || NSClassFromString("XCTestCase") != nil
-    }
+    static var isAppBundle: Bool { Bundle.main.bundleIdentifier == "com.local.jmac" }
 
     public init(path: String = FileLogSink.defaultPath) { self.path = path }
 
