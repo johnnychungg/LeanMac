@@ -587,3 +587,9 @@
 "This file could not be read." = "このファイルを読み込めませんでした。";
 "View log" = "ログを表示";
 "What happened?" = "何が起きましたか？";
+"Battery capacity" = "バッテリー容量";
+"Design capacity" = "設計容量";
+"Full charge now" = "現在の満充電容量";
+"Wear" = "劣化";
+"Health is estimated from the battery's nominal capacity until macOS reports its own figure." = "macOS が独自の値を報告するまで、状態はバッテリーの公称容量から推定されます。";
+"Health is the capacity now compared with the design capacity, as shown in System Settings → Battery." = "状態は設計容量に対する現在の容量で、システム設定 →「バッテリー」に表示される値と同じです。";

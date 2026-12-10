@@ -51,7 +51,8 @@ final class AppContainer {
                 installer: ReadOnlyHelperInstaller(),
                 bluetoothFactory: { ReadOnlyBluetooth() },
                 ceilingFactory: { ReadOnlyChargeCeiling() },
-                powerSourceObserverFactory: { IOPSObserver() }
+                powerSourceObserverFactory: { IOPSObserver() },
+                healthReader: SystemProfilerBatteryHealthReader(shell: shell)
             )
         } else {
             BatteryServices.current = BatteryServices(
@@ -61,7 +62,8 @@ final class AppContainer {
                 installer: HelperInstaller(),
                 bluetoothFactory: { BluetoothManager() },
                 ceilingFactory: { PowerUICeilingClient() },
-                powerSourceObserverFactory: { IOPSObserver() }
+                powerSourceObserverFactory: { IOPSObserver() },
+                healthReader: SystemProfilerBatteryHealthReader(shell: shell)
             )
         }
     }

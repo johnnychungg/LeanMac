@@ -10,7 +10,11 @@ public struct BatterySnapshot: Equatable, Sendable {
     public var maxCapacity: Int?
     public var nominalChargeCapacity: Int?
     public var designCapacity: Int?
+    /// What the battery holds when full right now, in mAh.
+    public var fullChargeCapacity: Int?
     public var cycleCount: Int?
+    /// Cycle count the battery is designed for.
+    public var designCycleCount: Int?
     public var isCharging = false
     public var isExternalConnected = false
     public var isAdapterPhysicallyConnected: Bool? = nil
@@ -97,12 +101,15 @@ public struct BatteryServices: Sendable {
     public var bluetoothFactory: @Sendable () -> BluetoothControlling
     public var ceilingFactory: @MainActor @Sendable () -> ChargeCeilingControlling
     public var powerSourceObserverFactory: @Sendable () -> PowerSourceObserving
+    public var healthReader: BatteryHealthReading
 
     public init(reader: BatteryReading, smc: SMCReading, helper: HelperGateway, installer: HelperInstalling,
                 bluetoothFactory: @escaping @Sendable () -> BluetoothControlling,
                 ceilingFactory: @escaping @MainActor @Sendable () -> ChargeCeilingControlling,
-                powerSourceObserverFactory: @escaping @Sendable () -> PowerSourceObserving) {
+                powerSourceObserverFactory: @escaping @Sendable () -> PowerSourceObserving,
+                healthReader: BatteryHealthReading = InertBatteryHealthReader()) {
         self.reader = reader
+        self.healthReader = healthReader
         self.smc = smc
         self.helper = helper
         self.installer = installer
@@ -144,6 +151,10 @@ extension BatteryServices {
 }
 
 struct InertBatteryReader: BatteryReading { func read() -> BatteryReadResult { .unavailable } }
+public struct InertBatteryHealthReader: BatteryHealthReading {
+    public init() {}
+    public func maximumCapacityPercent() -> Int? { nil }
+}
 struct InertSMC: SMCReading { func readKeyBytes(_ key: String) -> [UInt8]? { nil } }
 struct InertHelperGateway: HelperGateway {
     var isBinaryPresent: Bool { false }

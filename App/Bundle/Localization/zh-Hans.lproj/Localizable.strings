@@ -587,3 +587,9 @@
 "This file could not be read." = "无法读取此文件。";
 "View log" = "查看日志";
 "What happened?" = "发生了什么？";
+"Battery capacity" = "电池容量";
+"Design capacity" = "设计容量";
+"Full charge now" = "当前满充容量";
+"Wear" = "损耗";
+"Health is estimated from the battery's nominal capacity until macOS reports its own figure." = "在 macOS 报告其自身数值之前，健康度根据电池的标称容量估算。";
+"Health is the capacity now compared with the design capacity, as shown in System Settings → Battery." = "健康度是当前容量与设计容量之比，与“系统设置”→“电池”中显示的一致。";

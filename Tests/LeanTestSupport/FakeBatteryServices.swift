@@ -96,12 +96,20 @@ extension BatteryServices {
                             installer: HelperInstalling = FakeHelperInstaller(),
                             bluetooth: BluetoothControlling = FakeBluetooth(),
                             ceiling: @escaping @MainActor @Sendable () -> ChargeCeilingControlling = { FakeChargeCeiling() },
-                            observer: PowerSourceObserving = FakePowerSourceObserver()) -> BatteryServices {
+                            observer: PowerSourceObserving = FakePowerSourceObserver(),
+                            healthReader: BatteryHealthReading = FakeBatteryHealthReader(nil)) -> BatteryServices {
         let holder = UncheckedBox((bluetooth, observer))
         return BatteryServices(reader: reader, smc: smc, helper: helper, installer: installer,
                                bluetoothFactory: { holder.value.0 }, ceilingFactory: ceiling,
-                               powerSourceObserverFactory: { holder.value.1 })
+                               powerSourceObserverFactory: { holder.value.1 }, healthReader: healthReader)
     }
+}
+
+/// Returns a fixed "Maximum Capacity".
+public struct FakeBatteryHealthReader: BatteryHealthReading {
+    public let percent: Int?
+    public init(_ percent: Int?) { self.percent = percent }
+    public func maximumCapacityPercent() -> Int? { percent }
 }
 
 /// Lets a test hand a non-Sendable fake to a `@Sendable` factory closure.

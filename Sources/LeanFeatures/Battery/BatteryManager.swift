@@ -16,9 +16,13 @@ public class BatteryManager: ObservableObject {
     @Published public var maxCapacityPercent: Int = 100
     @Published public var nominalCapacity: Int = 0
     @Published public var designCapacity: Int = 0
+    /// Capacity in mAh and macOS's "Maximum Capacity"; see `BatteryCapacity`.
+    @Published public private(set) var capacity = BatteryCapacity()
+    /// Health in percent of the design capacity: macOS's figure, or an estimate until it is known.
     @Published public var healthPercent: Int = 100
-    @Published public var exactHealthPercent: Double = 100.0
+    @Published public private(set) var isHealthEstimated = false
     @Published public var cycleCount: Int = 0
+    @Published public private(set) var designCycleCount: Int = 0
     @Published public var temperature: Double = 0.0      // in °C
     public var hasIOKitTemperature: Bool = true
     @Published public var voltage: Double = 0.0          // in Volts
@@ -693,6 +697,38 @@ public class BatteryManager: ObservableObject {
         }
     }
 
+    // MARK: - Battery Health
+
+    /// How often macOS's "Maximum Capacity" is read again; it changes over weeks, not minutes.
+    static let systemHealthInterval: TimeInterval = 3600
+    private var lastSystemHealthRead: Date = .distantPast
+    private var systemHealthTask: Task<Void, Never>?
+
+    private func updateHealth() {
+        if let health = capacity.healthPercent { setIfChanged(&self.healthPercent, health) }
+        setIfChanged(&self.isHealthEstimated, capacity.isEstimate)
+    }
+
+    private func refreshSystemHealthIfDue(now: Date = Date()) {
+        guard systemHealthTask == nil, now.timeIntervalSince(lastSystemHealthRead) >= Self.systemHealthInterval else { return }
+        lastSystemHealthRead = now
+        systemHealthTask = Task { [weak self] in
+            await self?.refreshSystemHealth()
+            self?.systemHealthTask = nil
+        }
+    }
+
+    /// Reads macOS's "Maximum Capacity" off the main thread. A failed read keeps the last known value.
+    package func refreshSystemHealth() async {
+        let reader = services.healthReader
+        let percent = await Task.detached(priority: .utility) { reader.maximumCapacityPercent() }.value
+        guard let percent else { return }
+        var capacity = self.capacity
+        capacity.systemPercent = percent
+        setIfChanged(&self.capacity, capacity)
+        updateHealth()
+    }
+
     // MARK: - IOKit Battery Status Query
 
     public func refreshBatteryInfo() {
@@ -730,6 +766,14 @@ public class BatteryManager: ObservableObject {
         setIfChanged(&self.nominalCapacity, reading.nominalChargeCapacity ?? self.nominalCapacity)
         setIfChanged(&self.designCapacity, reading.designCapacity ?? self.designCapacity)
         setIfChanged(&self.cycleCount, reading.cycleCount ?? self.cycleCount)
+        setIfChanged(&self.designCycleCount, reading.designCycleCount ?? self.designCycleCount)
+        var capacity = self.capacity
+        capacity.design = reading.designCapacity ?? capacity.design
+        capacity.nominal = reading.nominalChargeCapacity ?? capacity.nominal
+        capacity.fullCharge = reading.fullChargeCapacity ?? capacity.fullCharge
+        setIfChanged(&self.capacity, capacity)
+        updateHealth()
+        refreshSystemHealthIfDue()
         let rawCharging = reading.isCharging
         setIfChanged(&self.isPluggedIn, reading.isExternalConnected)
         setIfChanged(&self.isFullyCharged, reading.isFullyCharged)
@@ -775,14 +819,6 @@ public class BatteryManager: ObservableObject {
 
         setIfChanged(&self.batterySerial, reading.serial ?? self.batterySerial)
         setIfChanged(&self.gasGaugeChip, reading.deviceName ?? self.gasGaugeChip)
-
-        if self.designCapacity > 0 && self.nominalCapacity > 0 {
-            let ratio = Double(self.nominalCapacity) / Double(self.designCapacity) * 100.0
-            if abs(self.exactHealthPercent - ratio) >= 0.01 {
-                self.exactHealthPercent = ratio
-            }
-            setIfChanged(&self.healthPercent, min(100, Int(round(ratio))))
-        }
 
         if isPopoverVisible {
             self.lastUpdated = Date()

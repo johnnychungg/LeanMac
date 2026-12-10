@@ -97,6 +97,41 @@ struct SMCPowerView: View {
             : tr("Unplugged")
     }
 
+    /// Design and current capacity in mAh, and how much of it has been lost.
+    @ViewBuilder private var capacityCard: some View {
+        let capacity = batteryManager.capacity
+        if let design = capacity.design {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(tr("Battery capacity")).jFont(12, weight: .medium).foregroundStyle(Pal.ink3)
+                capacityRow(tr("Design capacity"), "\(design) mAh")
+                if let full = capacity.fullCharge {
+                    capacityRow(tr("Full charge now"), "\(full) mAh")
+                }
+                if let wear = capacity.wearPercent, let lost = capacity.lostMilliampHours {
+                    capacityRow(tr("Wear"), "\(wear) % · \(lost) mAh")
+                }
+                if batteryManager.designCycleCount > 0 {
+                    capacityRow(tr("Cycles"), "\(batteryManager.cycleCount) / \(batteryManager.designCycleCount)")
+                }
+                Text(batteryManager.isHealthEstimated
+                     ? tr("Health is estimated from the battery's nominal capacity until macOS reports its own figure.")
+                     : tr("Health is the capacity now compared with the design capacity, as shown in System Settings → Battery."))
+                    .jFont(11).foregroundStyle(Pal.ink3).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
+        }
+    }
+
+    private func capacityRow(_ label: String, _ value: String) -> some View {
+        HStack {
+            Text(label).jFont(12).foregroundStyle(Pal.ink2)
+            Spacer()
+            Text(value).jFont(12, weight: .medium).monospacedDigit()
+        }
+    }
+
     private func smallStat(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).jFont(12).foregroundStyle(Pal.ink3).lineLimit(1)
@@ -143,6 +178,8 @@ struct SMCPowerView: View {
             smallStat(tr("Temp"), batteryManager.temperature > 0 ? String(format: "%.0f °C", batteryManager.temperature) : "–")
         }
         .fixedSize(horizontal: false, vertical: true)
+
+        capacityCard
 
         ChargeLockCard(batteryManager: batteryManager)
 

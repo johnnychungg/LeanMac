@@ -590,3 +590,9 @@
 "This file could not be read." = "Không đọc được tệp này.";
 "View log" = "Xem log";
 "What happened?" = "Chuyện gì đã xảy ra?";
+"Battery capacity" = "Dung lượng pin";
+"Design capacity" = "Dung lượng thiết kế";
+"Full charge now" = "Sạc đầy hiện tại";
+"Wear" = "Đã chai";
+"Health is estimated from the battery's nominal capacity until macOS reports its own figure." = "Sức khỏe đang được ước tính từ dung lượng danh định của pin cho đến khi macOS báo con số của nó.";
+"Health is the capacity now compared with the design capacity, as shown in System Settings → Battery." = "Sức khỏe là dung lượng hiện tại so với dung lượng thiết kế, giống con số trong Cài đặt hệ thống → Pin.";
