@@ -15,15 +15,16 @@ public final class ReportProblemWindow: NSObject, NSWindowDelegate {
 
     public func show() {
         if let window { window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); return }
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 600),
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: ReportProblemView.idealWidth, height: 520),
                               styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
         window.title = tr("Report a problem")
-        window.contentMinSize = NSSize(width: 440, height: 480)
         window.isReleasedWhenClosed = false
         window.delegate = self
-        window.contentView = NSHostingView(rootView: ReportProblemView(reporter: .shared) { [weak self] in
+        let host = NSHostingView(rootView: ReportProblemView(reporter: .shared) { [weak self] in
             self?.window?.close()
         }.jTextSizeRoot())
+        window.contentView = host
+        window.setContentSize(host.fittingSize)   // open at the form's natural size
         self.window = window
         window.center()
         NSApp.activate(ignoringOtherApps: true)
@@ -52,6 +53,9 @@ struct ReportProblemView: View {
         let preview: NSImage
     }
 
+    static let minWidth: CGFloat = 460
+    static let idealWidth: CGFloat = 520
+
     private var canSend: Bool {
         description.trimmingCharacters(in: .whitespacesAndNewlines).count >= 10 && state == .editing
     }
@@ -65,7 +69,9 @@ struct ReportProblemView: View {
             }
         }
         .padding(18)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // A minimum and ideal width keep wrapped text from being measured at a sliver of width,
+        // which made the window taller than the screen.
+        .frame(minWidth: Self.minWidth, idealWidth: Self.idealWidth, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color(nsColor: .windowBackgroundColor))
     }
 
