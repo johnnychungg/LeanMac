@@ -370,6 +370,10 @@ public class BatteryManager: ObservableObject {
     public var tempAlertThreshold: Double = 38.0 // Warning at 38°C
     private var lastTempAlertDate: Date? = nil
     private var lastExtDisplayAlertDate: Date? = nil
+    /// When the Mac was first seen running on battery with no adapter at all. Battery alerts wait for this state
+    /// to settle, because IOKit's ExternalConnected lags a few seconds behind an SMC adapter restore.
+    var onBatterySince: Date? = nil
+    static let onBatteryAlertDelay: TimeInterval = 60
     private var lastLowBatteryAlertLevel: Int? = nil
     /// The "Charge locked" notice is informational, so it must not repeat on every app launch or battery wobble.
     /// The state survives restarts, and the notice is also rate-limited.
@@ -793,10 +797,21 @@ public class BatteryManager: ObservableObject {
         guard isSmartAlertsEnabled && hasBattery, !isAdjustingChargeLimit,
               !adapterDisabledByApp, !adapterCommandInFlight else { return }
 
+        // A cleared ExternalConnected flag alone is not proof of running on battery: a MagSafe or USB-C connector
+        // can lose contact for about a second, and IOKit lags behind an SMC adapter restore.
+        // Require no physical adapter either, and let that state last before alerting.
+        let now = Date()
+        let adapterPresent = isAdapterPhysicallyConnected == true || hasAdapterDetails
+        if isPluggedIn || adapterPresent {
+            onBatterySince = nil
+        } else if onBatterySince == nil {
+            onBatterySince = now
+        }
+        let onBattery = onBatterySince.map { now.timeIntervalSince($0) >= Self.onBatteryAlertDelay } ?? false
+
         // 1. Alert: External display active but running on battery (not plugged in)
         let hasExtDisplay = DisplayManager.shared.monitors.contains(where: { !$0.isBuiltIn && $0.isConnected })
-        if hasExtDisplay && !isPluggedIn {
-            let now = Date()
+        if hasExtDisplay && onBattery {
             if lastExtDisplayAlertDate.map({ now.timeIntervalSince($0) >= 900 }) ?? true {
                 lastExtDisplayAlertDate = now
                 sendNotification(
@@ -807,7 +822,7 @@ public class BatteryManager: ObservableObject {
         }
 
         // 2. Alert: Low battery warning to prevent deep discharge (<20% and <10%)
-        if !isPluggedIn {
+        if onBattery {
             if currentLevel <= 10 {
                 if lastLowBatteryAlertLevel != 10 {
                     lastLowBatteryAlertLevel = 10
