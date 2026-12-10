@@ -242,6 +242,7 @@ function renderDetail(id) {
       app.appendChild(el("h3", { text: "Details" }));
       app.appendChild(el("pre", { text: r.details }));
     }
+    app.appendChild(el("p", null, el("a", { href: "/api/reports/" + r.id + "/ai-context", text: "Download for investigation (Markdown: details, log, steps)" })));
     if (r.hasLog) app.appendChild(el("p", null, el("a", { href: "/api/reports/" + r.id + "/log", text: "Download log (text)" })));
     if (r.images.length) {
       var images = el("div", { "class": "images" });

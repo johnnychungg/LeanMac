@@ -153,6 +153,8 @@ and `nbf` (60 s leeway), and the `email` claim is in `ADMIN_EMAILS` (comma list,
   (`nextCursor`). `q` is a literal substring search on the title.
 - `GET /api/reports/:id`: metadata, context, message and details text.
 - `GET /api/reports/:id/log`: the log, gunzipped, as a `text/plain` attachment.
+- `GET /api/reports/:id/ai-context`: one Markdown attachment for investigating the report: metadata, source version,
+  details, log (last 1.5 million characters) and image links. See `Docs/triaging-reports.md`.
 - `GET /api/reports/:id/images/:n`: the image with `Content-Disposition: inline`, `X-Content-Type-Options: nosniff`
   and a sandbox CSP.
 - `PATCH /api/reports/:id` `{"status": "new"|"triaged"|"resolved"|"ignored"}`.
