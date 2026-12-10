@@ -45,7 +45,7 @@ It is written in Swift, free and open source, with no account, ads or subscripti
 - **Calibration.** Run it now or automatically every 30, 45 or 60 days: drain to 20%, charge to 100%, rest 15 minutes, then return to your charge limit. With the helper LeanMac runs the whole cycle while plugged in; otherwise it tells you when to unplug and reconnect.
 - **Stay awake with the lid closed.** Keep the Mac running with the lid shut, for an external display or a long download. It also blocks idle sleep. It turns itself off at 10% battery, when LeanMac quits or crashes, and on unplug if you limit it to adapter power. Requires the helper. Do not carry a closed Mac in a bag while it is on.
 - **Sleep Guard.** Turn off Bluetooth when the lid closes to prevent Dark Wake and background heat, restore it on wake, and get a report of how much the battery drained during sleep.
-- **Details and history.** Health, cycle count, temperature, adapter wattage, time remaining and a paginated charging history you can clear.
+- **Details and history.** Health as macOS reports it (capacity now compared with the design capacity), design and full-charge capacity in mAh, wear, cycle count, temperature, adapter wattage, time remaining and a paginated charging history you can clear.
 - **Alerts.** Notifications for low battery (20% and 10%), a battery hotter than 38 °C, and an external display draining the battery below 20%.
 
 ### 🖥️ Displays
