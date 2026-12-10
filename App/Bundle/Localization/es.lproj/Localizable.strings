@@ -587,3 +587,9 @@
 "This file could not be read." = "No se pudo leer este archivo.";
 "View log" = "Ver registro";
 "What happened?" = "¿Qué ha pasado?";
+"Battery capacity" = "Capacidad de la batería";
+"Design capacity" = "Capacidad de diseño";
+"Full charge now" = "Carga completa actual";
+"Wear" = "Desgaste";
+"Health is estimated from the battery's nominal capacity until macOS reports its own figure." = "La salud se estima a partir de la capacidad nominal de la batería hasta que macOS indique su propia cifra.";
+"Health is the capacity now compared with the design capacity, as shown in System Settings → Battery." = "La salud es la capacidad actual comparada con la capacidad de diseño, como se muestra en Ajustes del Sistema → Batería.";

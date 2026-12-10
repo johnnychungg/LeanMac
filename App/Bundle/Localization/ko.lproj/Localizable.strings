@@ -587,3 +587,9 @@
 "This file could not be read." = "이 파일을 읽을 수 없습니다.";
 "View log" = "로그 보기";
 "What happened?" = "무슨 일이 있었나요?";
+"Battery capacity" = "배터리 용량";
+"Design capacity" = "설계 용량";
+"Full charge now" = "현재 완충 용량";
+"Wear" = "마모";
+"Health is estimated from the battery's nominal capacity until macOS reports its own figure." = "macOS가 자체 수치를 보고할 때까지 상태는 배터리의 공칭 용량으로 추정됩니다.";
+"Health is the capacity now compared with the design capacity, as shown in System Settings → Battery." = "상태는 설계 용량 대비 현재 용량이며, 시스템 설정 → 배터리에 표시되는 값과 같습니다.";

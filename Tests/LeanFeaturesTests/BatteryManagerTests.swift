@@ -47,6 +47,28 @@ struct BatteryManagerTests {
         #expect(abs(manager.wattage - 18.0) < 0.01)
     }
 
+    @Test func healthFollowsMacOSOnceItIsRead() async {
+        var s = snapshot(level: 80)
+        s.fullChargeCapacity = 4400
+        s.designCycleCount = 1000
+        let manager = BatteryManager(services: .fake(reader: FakeBatteryReader(.snapshot(s)), healthReader: FakeBatteryHealthReader(88)))
+        manager.refreshBatteryInfo()
+        #expect(manager.capacity == BatteryCapacity(design: 5000, fullCharge: 4400, nominal: 4500))
+        #expect(manager.designCycleCount == 1000)
+        await manager.refreshSystemHealth()
+        #expect(manager.healthPercent == 88)
+        #expect(!manager.isHealthEstimated)
+        #expect(manager.capacity.wearPercent == 12)
+    }
+
+    @Test func healthIsEstimatedWhenMacOSDoesNotAnswer() async {
+        let manager = BatteryManager(services: .fake(reader: FakeBatteryReader(.snapshot(snapshot(level: 80)))))
+        manager.refreshBatteryInfo()
+        await manager.refreshSystemHealth()
+        #expect(manager.healthPercent == 90)
+        #expect(manager.isHealthEstimated)
+    }
+
     @Test func desktopMacReportsNoBattery() {
         let manager = BatteryManager(services: .fake(reader: FakeBatteryReader(.noBattery)))
         manager.refreshBatteryInfo()

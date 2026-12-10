@@ -7,6 +7,17 @@ import LeanDomain
 public struct IOKitBatteryReader: BatteryReading {
     public init() {}
 
+    /// Newer macOS on Apple Silicon reports the mAh values only inside `BatteryData`; older systems at the top level.
+    static func capacityValues(_ dict: [String: Any]) -> (design: Int?, nominal: Int?, fullCharge: Int?) {
+        let data = dict["BatteryData"] as? [String: Any] ?? [:]
+        func value(_ key: String) -> Int? {
+            let found = dict[key] as? Int ?? data[key] as? Int
+            return found.flatMap { $0 > 0 ? $0 : nil }
+        }
+        return (value("DesignCapacity"), value("NominalChargeCapacity"),
+                value("AppleRawMaxCapacity") ?? value("FullChargeCapacity"))
+    }
+
     public func read() -> BatteryReadResult {
         let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
         // Desktop Macs (Mac mini, Mac Studio, iMac, Mac Pro) have no internal battery.
@@ -22,9 +33,12 @@ public struct IOKitBatteryReader: BatteryReading {
         var s = BatterySnapshot()
         s.currentCapacity = dict["CurrentCapacity"] as? Int
         s.maxCapacity = dict["MaxCapacity"] as? Int
-        s.nominalChargeCapacity = dict["NominalChargeCapacity"] as? Int
-        s.designCapacity = dict["DesignCapacity"] as? Int
+        let capacity = Self.capacityValues(dict)
+        s.nominalChargeCapacity = capacity.nominal
+        s.designCapacity = capacity.design
+        s.fullChargeCapacity = capacity.fullCharge
         s.cycleCount = dict["CycleCount"] as? Int
+        s.designCycleCount = dict["DesignCycleCount9C"] as? Int ?? dict["DesignCycleCount70"] as? Int
         s.isCharging = dict["IsCharging"] as? Bool ?? false
         s.isExternalConnected = dict["ExternalConnected"] as? Bool ?? false
         s.isAdapterPhysicallyConnected = dict["AppleRawExternalConnected"] as? Bool
