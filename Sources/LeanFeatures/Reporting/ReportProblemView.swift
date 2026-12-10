@@ -66,6 +66,7 @@ struct ReportProblemView: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 
     private var form: some View {
@@ -77,7 +78,7 @@ struct ReportProblemView: View {
             Text(tr("What happened?")).jFont(12, weight: .medium).foregroundStyle(.secondary)
             TextEditor(text: $description)
                 .font(.system(size: 13))
-                .frame(minHeight: 140)
+                .frame(minHeight: 120, idealHeight: 160, maxHeight: 260)
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.3)))
             Text(tr("Describe what you did, what you expected and what happened instead (at least 10 characters)."))
                 .jFont(11).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -126,7 +127,8 @@ struct ReportProblemView: View {
                 if images.isEmpty {
                     Text(tr("Drop or paste images here"))
                         .jFont(11).foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, minHeight: 64)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 64)
                 }
             }
         }
@@ -213,9 +215,11 @@ struct ReportProblemView: View {
     }
 
     private func openLogPreview() {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("LeanMac-report-log.txt")
-        try? Data(reporter.previewLog().utf8).write(to: url, options: .atomic)
-        NSWorkspace.shared.open(url)
+        Task { @MainActor in
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("LeanMac-report-log.txt")
+            try? Data(await reporter.previewLog().utf8).write(to: url, options: .atomic)
+            NSWorkspace.shared.open(url)
+        }
     }
 }
 

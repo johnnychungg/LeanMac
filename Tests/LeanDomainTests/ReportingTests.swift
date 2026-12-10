@@ -52,6 +52,12 @@ struct ReportingTests {
         #expect(out.contains("Jo") || true)   // names shorter than three characters are kept (too many false hits)
     }
 
+    @Test func redactorReplacesWholeWordsOnly() {
+        let redactor = LogRedactor(homeDirectory: "/Users/lee", identifiers: ["Lee", "Tom", "Max"])
+        let out = redactor.redact("Sleep Guard on; bottom custom maxBytes; by Lee, tom_x, Max.")
+        #expect(out == "Sleep Guard on; bottom custom maxBytes; by <redacted>, tom_x, <redacted>.")
+    }
+
     @Test func gzipRoundTripsThroughTheSystemTool() throws {
         let text = String(repeating: "LeanMac log line ✓\n", count: 500)
         let gz = try #require(Gzip.compress(Data(text.utf8)))
@@ -187,13 +193,15 @@ struct ReportingTests {
     }
 }
 
-/// Writes the exact request body the app sends, for the report Worker's contract test
-/// (`Services/report-worker/test/fixtures/swift-client.ts`). Run with
-/// `LEANMAC_WRITE_CONTRACT_FIXTURE=Services/report-worker/test/fixtures/swift-client.ts swift test --filter ContractFixture`.
+/// Keeps the report Worker's contract test (`Services/report-worker/test/contract.test.ts`) in step with the app:
+/// it builds the exact request body the app sends and compares it with the committed fixture. After a deliberate
+/// client change, regenerate it with
+/// `LEANMAC_WRITE_CONTRACT_FIXTURE=1 swift test --filter ContractFixture` and run the Worker tests.
 @Suite("ContractFixture")
 struct ContractFixture {
-    @Test func writeFixtureWhenAsked() throws {
-        guard let path = ProcessInfo.processInfo.environment["LEANMAC_WRITE_CONTRACT_FIXTURE"] else { return }
+    @Test func workerFixtureMatchesTheClient() throws {
+        let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Services/report-worker/test/fixtures/swift-client.ts")
         let report = ErrorReport(clientReportId: "3f2b8c1e-4d5a-4b6c-9d7e-8f9a0b1c2d3e",
                                  installId: "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d", kind: .crash,
                                  occurredAt: Date(timeIntervalSince1970: 1_796_877_022),
@@ -216,6 +224,11 @@ struct ContractFixture {
         export const SWIFT_CLIENT_BODY_BASE64 = "\(body.base64EncodedString())";
 
         """
-        try Data(ts.utf8).write(to: URL(fileURLWithPath: path))
+        if ProcessInfo.processInfo.environment["LEANMAC_WRITE_CONTRACT_FIXTURE"] != nil {
+            try Data(ts.utf8).write(to: fixture)
+            return
+        }
+        let committed = try String(contentsOf: fixture, encoding: .utf8)
+        #expect(committed == ts, "The report request changed. If that is intended, run LEANMAC_WRITE_CONTRACT_FIXTURE=1 swift test --filter ContractFixture and then the Worker tests (npm test in Services/report-worker).")
     }
 }

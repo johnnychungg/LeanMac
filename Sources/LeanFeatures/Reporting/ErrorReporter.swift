@@ -22,7 +22,11 @@ public final class ErrorReporter: ObservableObject {
     static let flushInterval: TimeInterval = 3600
 
     @Published public var isAutomaticEnabled: Bool {
-        didSet { defaults.set(isAutomaticEnabled, forKey: Self.automaticKey) }
+        didSet {
+            defaults.set(isAutomaticEnabled, forKey: Self.automaticKey)
+            // Off means off: crash and error reports that are still waiting are deleted, not sent later.
+            if !isAutomaticEnabled { purgeAutomaticReports() }
+        }
     }
     @Published public private(set) var pendingCount = 0
 
@@ -51,12 +55,19 @@ public final class ErrorReporter: ObservableObject {
 
     public var isAvailableInThisBuild: Bool { services.isEnabled }
 
-    /// Called once after launch: collects crashes from earlier runs and sends what is waiting.
+    /// Called right at launch: queues crash reports from earlier runs, so even a copy that crashes again within
+    /// seconds gets its reports out on a later launch. The reading and compression run off the main thread.
+    public func collectCrashesAtLaunch() {
+        guard services.isEnabled else { return }
+        AppErrors.recorder = MainActorErrorRecorder()
+        Task { await scanForCrashes() }
+    }
+
+    /// Called a little after launch: shows the one-time notice and starts sending.
     public func start() {
         guard services.isEnabled else { return }
         AppErrors.recorder = MainActorErrorRecorder()
         showNoticeOnce()
-        scanForCrashes()
         refreshPending()
         flush()
         timer?.invalidate()
@@ -67,33 +78,43 @@ public final class ErrorReporter: ObservableObject {
 
     // MARK: - Automatic reports
 
-    func scanForCrashes(now: Date = Date()) {
+    func scanForCrashes(now: Date = Date()) async {
         let since = defaults.object(forKey: Self.lastCrashScanKey) as? Date ?? now.addingTimeInterval(-Self.firstScanLookback)
         defaults.set(now, forKey: Self.lastCrashScanKey)
         guard isAutomaticEnabled else { return }
-        let env = services.environment
+        var reports: [(CrashFile, ErrorReport)] = []
         for crash in services.crashSources.flatMap({ $0.crashes(since: since) }).sorted(by: { $0.date < $1.date }) {
             let summary = CrashSummary(ipsText: crash.text)
-            var throttle = self.throttle
             guard throttle.allow(summary.signature, now: now) else { continue }
-            self.throttle = throttle
-            let report = makeReport(kind: .crash, occurredAt: crash.date, signature: summary.signature,
-                                    title: summary.title, message: "LeanMac quit unexpectedly (\(crash.name)).",
-                                    context: ["crashedVersion": .string(summary.appVersion ?? "unknown")])
-            services.queue.enqueue(ReportPayload(report: report, details: env.redactor.redact(crash.text), log: collectLog()))
+            reports.append((crash, makeReport(kind: .crash, occurredAt: crash.date, signature: summary.signature,
+                                              title: summary.title, message: "LeanMac quit unexpectedly (\(crash.name)).",
+                                              context: ["crashedVersion": .string(summary.appVersion ?? "unknown")])))
         }
         saveThrottle()
+        guard !reports.isEmpty else { return }
+        let services = self.services
+        await Task.detached(priority: .utility) {
+            let log = Self.buildLog(services.environment)
+            for (crash, report) in reports {
+                services.queue.enqueue(ReportPayload(report: report, details: services.environment.redactor.redact(crash.text), log: log))
+            }
+        }.value
+        refreshPending()
     }
 
     /// Records an unexpected error reported through `AppErrors.record`.
-    func recordError(signature: String, title: String, message: String, details: String?, now: Date = Date()) {
+    func recordError(signature: String, title: String, message: String, details: String?, now: Date = Date()) async {
         guard services.isEnabled, isAutomaticEnabled else { return }
         guard throttle.allow(signature, now: now) else { return }
         saveThrottle()
         let redactor = services.environment.redactor
         let report = makeReport(kind: .error, occurredAt: now, signature: signature,
                                 title: redactor.redact(title), message: redactor.redact(message))
-        services.queue.enqueue(ReportPayload(report: report, details: details.map(redactor.redact), log: collectLog()))
+        let services = self.services
+        await Task.detached(priority: .utility) {
+            services.queue.enqueue(ReportPayload(report: report, details: details.map(redactor.redact),
+                                                 log: Self.buildLog(services.environment)))
+        }.value
         refreshPending()
         flush()
     }
@@ -109,12 +130,13 @@ public final class ErrorReporter: ObservableObject {
 
     /// Sends a report the user wrote, with the full redacted log and the attached images.
     public func submitUserReport(title: String, description: String, images: [ReportImage]) async -> SubmitResult {
-        let redactor = services.environment.redactor
+        guard services.isEnabled else { return .failed }
         let report = makeReport(kind: .user, occurredAt: Date(), signature: nil,
                                 title: title.isEmpty ? String(description.prefix(80)) : title,
                                 message: description)
-        let payload = ReportPayload(report: report, log: collectLog(redactor: redactor), images: images)
-        guard services.isEnabled else { return .failed }
+        let environment = services.environment
+        let log = await Task.detached(priority: .userInitiated) { Self.buildLog(environment) }.value
+        let payload = ReportPayload(report: report, log: log, images: images)
         guard services.queue.enqueue(payload) != nil else { return .failed }
         refreshPending()
         switch await services.uploader.upload(payload) {
@@ -133,8 +155,11 @@ public final class ErrorReporter: ObservableObject {
     }
 
     /// The redacted log exactly as it would be attached, for the user to read before sending.
-    public func previewLog() -> String {
-        Self.readLog(files: services.environment.logFiles, redactor: services.environment.redactor)
+    public func previewLog() async -> String {
+        let environment = services.environment
+        return await Task.detached(priority: .userInitiated) {
+            Self.readLog(files: environment.logFiles, redactor: environment.redactor)
+        }.value
     }
 
     // MARK: - Sending
@@ -142,6 +167,7 @@ public final class ErrorReporter: ObservableObject {
     /// Sends every report that is due. Failed sends wait longer each time; rejected ones are dropped.
     public func flush(now: Date = Date()) {
         guard services.isEnabled, !isFlushing else { return }
+        if !isAutomaticEnabled { purgeAutomaticReports() }
         let due = services.queue.due(now: now)
         guard !due.isEmpty else { refreshPending(); return }
         isFlushing = true
@@ -183,9 +209,9 @@ public final class ErrorReporter: ObservableObject {
                            context: context, signature: signature, title: title, message: message)
     }
 
-    private func collectLog(redactor: LogRedactor? = nil) -> Data? {
-        let env = services.environment
-        let text = Self.readLog(files: env.logFiles, redactor: redactor ?? env.redactor)
+    /// The full redacted log, gzipped and cut from the oldest end until it fits the server limit.
+    nonisolated static func buildLog(_ env: ReportEnvironment) -> Data? {
+        let text = readLog(files: env.logFiles, redactor: env.redactor)
         guard !text.isEmpty else { return nil }
         var data = Data(text.utf8)
         while true {
@@ -195,7 +221,14 @@ public final class ErrorReporter: ObservableObject {
         }
     }
 
-    static func readLog(files: [URL], redactor: LogRedactor) -> String {
+    private func purgeAutomaticReports() {
+        for item in services.queue.items() where item.payload.report.kind != .user {
+            services.queue.remove(item.id)
+        }
+        refreshPending()
+    }
+
+    nonisolated static func readLog(files: [URL], redactor: LogRedactor) -> String {
         let text = files.compactMap { try? String(contentsOf: $0, encoding: .utf8) }.joined()
         return redactor.redact(text)
     }
@@ -223,7 +256,7 @@ public final class ErrorReporter: ObservableObject {
 struct MainActorErrorRecorder: ErrorRecording {
     func record(signature: String, title: String, message: String, details: String?) {
         Task { @MainActor in
-            ErrorReporter.shared.recordError(signature: signature, title: title, message: message, details: details)
+            await ErrorReporter.shared.recordError(signature: signature, title: title, message: message, details: details)
         }
     }
 }

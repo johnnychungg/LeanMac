@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Contract test: the exact multipart body the Swift app builds (ReportPayload.multipartBody) must be accepted.
 // Regenerate the fixture after changing the client:
-//   LEANMAC_WRITE_CONTRACT_FIXTURE=$PWD/Services/report-worker/test/fixtures/swift-client.ts swift test --filter ContractFixture
+//   LEANMAC_WRITE_CONTRACT_FIXTURE=1 swift test --filter ContractFixture
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { SWIFT_CLIENT_BODY_BASE64, SWIFT_CLIENT_CONTENT_TYPE } from "./fixtures/swift-client";

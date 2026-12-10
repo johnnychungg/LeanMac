@@ -386,20 +386,7 @@ struct SettingsView: View {
                     case .permissions:
                         PermissionsStrip(permissionsManager: permissionsManager, alwaysOpen: true)
                     case .diagnostics:
-                        if reporter.isAvailableInThisBuild {
-                            groupCard {
-                                JToggleRow(icon: "ant", title: tr("Send crash and error reports"),
-                                           subtitle: tr("Automatic, with personal details removed from the log."),
-                                           isOn: $reporter.isAutomaticEnabled)
-                                    .padding(.vertical, 8)
-                                JDivider(inset: 40)
-                                JNavRow(tr("Report a problem…"), icon: "exclamationmark.bubble") { ReportProblemWindow.shared.show() }
-                                if reporter.pendingCount > 0 {
-                                    Text(tr("\(reporter.pendingCount) reports waiting to be sent"))
-                                        .jFont(11).foregroundStyle(Pal.ink3).padding(.bottom, 8)
-                                }
-                            }
-                        }
+                        if reporter.isAvailableInThisBuild { ReportingSettingsCard(reporter: reporter) }
                         VStack(alignment: .leading, spacing: 10) {
                             Text(diagnostics).jFont(11, design: .monospaced).textSelection(.enabled)
                             Button(tr("Copy diagnostics")) {

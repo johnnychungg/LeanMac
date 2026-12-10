@@ -2,6 +2,7 @@
 import Foundation
 import LeanDomain
 import IOKit
+import SystemConfiguration
 
 /// Reads the facts a report carries (versions, model, architecture, locale) and the names to redact.
 public enum SystemReportEnvironment {
@@ -9,8 +10,13 @@ public enum SystemReportEnvironment {
         let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
         let build = Int(bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "") ?? 0
         let os = ProcessInfo.processInfo.operatingSystemVersion
-        var identifiers = [NSUserName(), NSFullUserName(), ProcessInfo.processInfo.hostName]
-        if let computer = Host.current().localizedName { identifiers.append(computer) }
+        // SystemConfiguration reads the names locally; Host/ProcessInfo.hostName can block on DNS for seconds.
+        var identifiers = [NSUserName(), NSFullUserName()]
+        if let computer = SCDynamicStoreCopyComputerName(nil, nil) as String? { identifiers.append(computer) }
+        if let local = SCDynamicStoreCopyLocalHostName(nil) as String? {
+            identifiers.append(local)
+            identifiers.append(local + ".local")
+        }
         identifiers.append(contentsOf: NSFullUserName().split(separator: " ").map(String.init))
         identifiers.append(contentsOf: ioPlatformSerial().map { [$0] } ?? [])
         return ReportEnvironment(

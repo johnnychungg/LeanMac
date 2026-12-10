@@ -70,6 +70,12 @@ public final class ReportQueue: @unchecked Sendable {
             }
     }
 
+    /// Every queued report, oldest first, without expiring anything.
+    public func items() -> [QueuedReport] {
+        lock.lock(); defer { lock.unlock() }
+        return allLocked()
+    }
+
     public var count: Int {
         lock.lock(); defer { lock.unlock() }
         return folders().count

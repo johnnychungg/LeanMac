@@ -37,8 +37,11 @@ public struct LogRedactor: Sendable {
             let range = NSRange(out.startIndex..., in: out)
             out = regex.stringByReplacingMatches(in: out, range: range, withTemplate: replacement)
         }
+        // Whole words only: a user called "Lee" must not turn "Sleep Guard" into "S<redacted>p Guard".
         for name in identifiers {
-            out = out.replacingOccurrences(of: name, with: "<redacted>", options: [.caseInsensitive])
+            let pattern = "(?<![\\p{L}\\p{N}_])" + NSRegularExpression.escapedPattern(for: name) + "(?![\\p{L}\\p{N}_])"
+            guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { continue }
+            out = regex.stringByReplacingMatches(in: out, range: NSRange(out.startIndex..., in: out), withTemplate: "<redacted>")
         }
         return out
     }
