@@ -5,23 +5,24 @@
 import type { Deps, Env } from "./env";
 import { error, json, sha256Hex, ulid } from "./http";
 import { checkRateLimits } from "./ratelimit";
-import { type ReportInput, ValidationError, validateReport } from "./validate";
+import { type ReportInput, ValidationError, stripControl, validateReport } from "./validate";
 
 const KiB = 1024;
 const MiB = 1024 * KiB;
 
 export const INGEST_LIMITS = {
-  request: 30 * MiB,
+  request: 24 * MiB,
   report: 64 * KiB,
+  details: 1 * MiB,
   log: 4 * MiB,
-  image: 8 * MiB,
+  image: 4 * MiB,
   images: 5,
 } as const;
 
 /** A signature/version pair keeps attachments for this many reports, then metadata only. */
 export const SIGNATURE_FULL_REPORTS = 20;
 
-const PART_NAMES = new Set(["report", "log", "image0", "image1", "image2", "image3", "image4"]);
+const PART_NAMES = new Set(["report", "details", "log", "image0", "image1", "image2", "image3", "image4"]);
 const GZIP_TYPES = new Set(["application/gzip", "application/x-gzip"]);
 const IMAGE_TYPES: Record<string, { ext: string; magic: number[] }> = {
   "image/png": { ext: "png", magic: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] },
@@ -46,6 +47,7 @@ interface ImagePart {
 
 interface ParsedRequest {
   report: ReportInput;
+  details: string | null;
   log: ArrayBuffer | null;
   images: ImagePart[];
 }
@@ -126,6 +128,27 @@ async function parseRequest(request: Request): Promise<ParsedRequest> {
     reportText = await reportPart.text();
   }
 
+  // details: optional UTF-8 text file (crash report or stack info).
+  let details: string | null = null;
+  const detailsPart = form.get("details");
+  if (detailsPart !== null) {
+    if (typeof detailsPart === "string") throw new HttpError(400, "details: must be a file part");
+    const [type, ...params] = detailsPart.type.split(";").map((p) => p.trim().toLowerCase());
+    const charset = params.find((p) => p.startsWith("charset="))?.slice("charset=".length).replace(/"/g, "");
+    if (type !== "text/plain" || (charset !== undefined && charset !== "utf-8" && charset !== "utf8")) {
+      throw new HttpError(415, "details: must be text/plain; charset=utf-8");
+    }
+    if (detailsPart.size > INGEST_LIMITS.details) throw new HttpError(413, "details: too large");
+    let decoded: string;
+    try {
+      decoded = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(await detailsPart.arrayBuffer());
+    } catch {
+      throw new HttpError(400, "details: invalid UTF-8");
+    }
+    details = stripControl(decoded);
+    if (details.length === 0) details = null;
+  }
+
   // log: optional gzip file.
   let log: ArrayBuffer | null = null;
   const logPart = form.get("log");
@@ -165,7 +188,7 @@ async function parseRequest(request: Request): Promise<ParsedRequest> {
     if (e instanceof ValidationError) throw new HttpError(400, e.message);
     throw e;
   }
-  return { report, log, images };
+  return { report, details, log, images };
 }
 
 async function existingId(db: D1Database, clientReportId: string): Promise<string | null> {
@@ -230,9 +253,9 @@ export async function handleIngest(request: Request, env: Env, deps: Deps): Prom
   const imageKeys: string[] = [];
 
   if (!metadataOnly) {
-    if (report.details !== null) {
+    if (parsed.details !== null) {
       detailsKey = `${prefix}/details.txt`;
-      await env.BUCKET.put(detailsKey, report.details, {
+      await env.BUCKET.put(detailsKey, parsed.details, {
         httpMetadata: { contentType: "text/plain; charset=utf-8" },
       });
       written.push(detailsKey);

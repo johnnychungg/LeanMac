@@ -70,7 +70,6 @@ export function validReport(overrides: Record<string, unknown> = {}): Record<str
     signature: "EXC_BAD_ACCESS BatteryManager.refresh",
     title: `Crash ${counter}`,
     message: "The app quit unexpectedly.",
-    details: "Thread 0 Crashed:\n0 LeanMac BatteryManager.refresh",
     ...overrides,
   };
 }
@@ -96,6 +95,12 @@ export function form(parts: [string, Part, string?][]): FormData {
 
 export function reportPart(report: unknown): [string, Part] {
   return ["report", JSON.stringify(report)];
+}
+
+export const DETAILS = "Thread 0 Crashed:\n0 LeanMac BatteryManager.refresh";
+
+export function detailsPart(text: string | Uint8Array = DETAILS, type = "text/plain; charset=utf-8"): [string, Part, string] {
+  return ["details", new Blob([text], { type }), "details.txt"];
 }
 
 export function ingestRequest(body: BodyInit, headers: Record<string, string> = {}): Request {

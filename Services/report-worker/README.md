@@ -44,10 +44,14 @@ The Swift client is written against this contract. Do not change it without docu
 | Part | Type | Limit | Notes |
 | --- | --- | --- | --- |
 | `report` | `application/json` (text field or file part) | 64 KiB | Required |
+| `details` | `text/plain; charset=utf-8` file part | 1 MiB | Optional; crash report text (`.ips` content, redacted) or stack info. Must be valid UTF-8 |
 | `log` | `application/gzip` file | 4 MiB compressed | Optional; must start with the gzip magic bytes |
-| `image0`..`image4` | `image/png` or `image/jpeg` file | 8 MiB each | Optional; magic bytes must match the declared type |
+| `image0`..`image4` | `image/png` or `image/jpeg` file | 4 MiB each | Optional; magic bytes must match the declared type. The client downsizes to at most 2560 px |
 
-The whole request may be at most 30 MiB. A larger `Content-Length` is rejected before the body is read; a body without
+`details`, `log` and images must be sent as file parts (with a filename); a plain text field is rejected with 400.
+`details` without a charset parameter is read as UTF-8; any other charset is rejected with 415, invalid UTF-8 with 400.
+
+The whole request may be at most 24 MiB. A larger `Content-Length` is rejected before the body is read; a body without
 `Content-Length` (chunked) is counted while reading and rejected as soon as it passes the limit.
 
 `report` JSON:
@@ -63,10 +67,12 @@ The whole request may be at most 30 MiB. A larger `Content-Length` is rejected b
   "context": { "helperInstalled": true, "devBuild": false, "uptimeSeconds": 1234 },   // free-form object of scalars, ≤ 40 keys
   "signature": "<string ≤ 200>",         // dedup key for crash/error, optional for user
   "title": "<string ≤ 200>",
-  "message": "<string ≤ 20000>",         // user description, or error text
-  "details": "<string ≤ 200000>"         // crash report text (.ips content, redacted) or stack info; optional
+  "message": "<string ≤ 20000>"          // user description, or error text
 }
 ```
+
+Contract change (schema 1, before any client shipped): `details` moved from the JSON into its own multipart part, so a
+crash report is no longer bounded by the 64 KiB `report` cap. A `details` key in the JSON is rejected as an unknown key.
 
 Validation rules, as implemented:
 
@@ -80,9 +86,10 @@ Validation rules, as implemented:
 - `context`: optional object, at most 40 keys matching `[A-Za-z0-9_.-]{1,64}`; values are strings (≤ 200), finite
   numbers, booleans or `null`.
 - `signature`: required for `crash` and `error`, optional for `user`.
-- `title` is required and not blank; `message` is required and may be empty; `details` is optional.
-- Control characters are removed from all text fields except `\n` and `\t` (`\r` is removed too). Length limits count
-  Unicode code points after removal.
+- `title` is required and not blank; `message` is required and may be empty.
+- Control characters are removed from all text fields and from the `details` part, except `\n` and `\t` (`\r` is
+  removed too). JSON length limits count Unicode code points after removal; part limits count bytes as sent.
+  A `details` part that is empty after removal is not stored.
 
 Responses (all JSON; error messages name the field and the rule, never echo input):
 
@@ -90,9 +97,9 @@ Responses (all JSON; error messages name the field and the rule, never echo inpu
 | --- | --- | --- |
 | 202 | `{"id": "<report id>"}` | Stored |
 | 200 | `{"id": "<existing id>"}` | Same `clientReportId` seen before (not counted against rate limits) |
-| 400 | `{"error": "..."}` | Validation failure, malformed multipart, unknown or duplicate part |
+| 400 | `{"error": "..."}` | Validation failure, malformed multipart, unknown or duplicate part, invalid UTF-8 in `details` |
 | 405 | `{"error": "method_not_allowed"}` | Anything but `POST` on `/v1/reports` (`Allow: POST`) |
-| 413 | `{"error": "..."}` | Request, `report`, `log` or image over its limit |
+| 413 | `{"error": "..."}` | Request, `report`, `details`, `log` or image over its limit |
 | 415 | `{"error": "..."}` | Not multipart, wrong part type, or magic bytes do not match |
 | 429 | `{"error": "rate_limited", "retryAfter": <seconds>}` | Rate limit; also sent as `Retry-After` |
 | 503 | `{"error": "service_unavailable"}` | `IP_SALT` secret not configured |
@@ -105,9 +112,11 @@ Report ids are ULIDs (26 characters, Crockford base32, time-sortable).
 
 ### Known limits of the contract
 
-- The `report` part is capped at 64 KiB, so in practice `details` cannot reach its 200 000 character limit; the
-  part cap is hit first (413). The validator still enforces 200 000 for the day the part cap is raised. A crash report
-  larger than about 60 KiB must be trimmed by the client.
+- The `report` JSON is capped at 64 KiB as a whole, so a report that uses every field near its own maximum can
+  still be rejected with 413 (for example a 20 000 character message in 3-byte characters plus a full `context`).
+- A crash report larger than 1 MiB must be trimmed by the client before it is sent as `details`.
+- The limits are sized for the Workers Free plan (10 ms CPU per request, 128 MB memory): the Worker buffers the whole
+  request (≤ 24 MiB) and parses it. Large uploads may still exceed the CPU limit; see the runbook.
 
 ## Abuse controls
 
@@ -278,3 +287,8 @@ the custom domains only add records for the two hostnames.
    ```
 
 9. Logs: `npx wrangler tail`. The Worker logs error types only, never request content.
+
+   CPU limit: on the Workers Free plan a request may use 10 ms of CPU. If large uploads fail (the client sees an
+   error page instead of JSON, and `npx wrangler tail` shows `exceededCpu` as the outcome), the fix is the Workers
+   Paid plan ($5 per month), which raises the limit. That is a spending decision for the maintainer; nothing in this
+   repository changes it.

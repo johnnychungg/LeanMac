@@ -18,7 +18,6 @@ export interface ReportInput {
   signature: string | null;
   title: string;
   message: string;
-  details: string | null;
 }
 
 export class ValidationError extends Error {}
@@ -35,7 +34,6 @@ const TOP_LEVEL_KEYS = new Set([
   "signature",
   "title",
   "message",
-  "details",
 ]);
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -54,7 +52,6 @@ export const LIMITS = {
   signature: 200,
   title: 200,
   message: 20_000,
-  details: 200_000,
 } as const;
 
 // C0 controls except \t (0x09) and \n (0x0A), DEL, and C1 controls. \r is stripped too.
@@ -163,12 +160,6 @@ export function validateReport(raw: unknown): ReportInput {
   const title = text(raw.title, "title", LIMITS.title);
   const message = text(raw.message, "message", LIMITS.message, { allowEmpty: true });
 
-  let details: string | null = null;
-  if (raw.details !== undefined && raw.details !== null) {
-    details = text(raw.details, "details", LIMITS.details, { allowEmpty: true });
-    if (details.length === 0) details = null;
-  }
-
   return {
     schema: 1,
     clientReportId,
@@ -181,6 +172,5 @@ export function validateReport(raw: unknown): ReportInput {
     signature,
     title,
     message,
-    details,
   };
 }

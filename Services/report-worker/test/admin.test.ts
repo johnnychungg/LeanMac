@@ -9,6 +9,7 @@ import {
   TEAM,
   adminRequest,
   ctx,
+  detailsPart,
   form,
   gzip,
   jwksFetch,
@@ -20,6 +21,7 @@ import {
   signJwt,
   validClaims,
   validReport,
+  type Part,
   type Signer,
 } from "./helpers";
 
@@ -41,8 +43,9 @@ function admin(other?: typeof fetch) {
 
 async function seedReport(overrides: Record<string, unknown> = {}, withFiles = false): Promise<string> {
   const { worker } = makeWorker();
-  const parts = [reportPart(validReport(overrides))];
+  const parts: [string, Part, string?][] = [reportPart(validReport(overrides))];
   if (withFiles) {
+    parts.push(detailsPart());
     parts.push(["log", new Blob([await gzip("first line\nsecret-free log\n")], { type: "application/gzip" })]);
     parts.push(["image0", new Blob([PNG], { type: "image/png" })]);
   }

@@ -2,7 +2,7 @@
 import { createScheduledController } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { NOW, PNG, ctx, form, gzip, makeWorker, post, r2Keys, reportPart, resetState, validReport } from "./helpers";
+import { NOW, PNG, ctx, detailsPart, form, gzip, makeWorker, post, r2Keys, reportPart, resetState, validReport } from "./helpers";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -14,6 +14,7 @@ async function ingestAt(at: number): Promise<string> {
     worker,
     form([
       reportPart(validReport()),
+      detailsPart(),
       ["log", new Blob([await gzip("log")], { type: "application/gzip" })],
       ["image0", new Blob([PNG], { type: "image/png" })],
     ]),

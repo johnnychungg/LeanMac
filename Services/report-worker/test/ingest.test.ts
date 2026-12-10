@@ -2,12 +2,13 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { sha256Hex } from "../src/http";
-import { ValidationError, validateReport } from "../src/validate";
 import {
+  DETAILS,
   JPEG,
   NOW,
   PNG,
   ctx,
+  detailsPart,
   form,
   gzip,
   ingestRequest,
@@ -38,6 +39,7 @@ describe("ingest happy path", () => {
       worker,
       form([
         reportPart(report),
+        detailsPart(),
         ["log", new Blob([log], { type: "application/gzip" }), "leanmac.log.gz"],
         ["image0", new Blob([PNG], { type: "image/png" }), "a.png"],
         ["image2", new Blob([JPEG], { type: "image/jpeg" }), "b.jpg"],
@@ -80,7 +82,7 @@ describe("ingest happy path", () => {
       `reports/${id}/log.gz`,
     ]);
     const details = await env.BUCKET.get(`reports/${id}/details.txt`);
-    expect(await details!.text()).toBe(report.details);
+    expect(await details!.text()).toBe(DETAILS);
     const storedLog = await env.BUCKET.get(`reports/${id}/log.gz`);
     expect(new Uint8Array(await storedLog!.arrayBuffer())).toEqual(log);
 
@@ -99,7 +101,7 @@ describe("ingest happy path", () => {
   });
 
   it("accepts a minimal user report without signature, details or files", async () => {
-    const report = validReport({ kind: "user", signature: undefined, details: undefined, context: undefined, message: "" });
+    const report = validReport({ kind: "user", signature: undefined, context: undefined, message: "" });
     const res = await post(worker, form([reportPart(report)]));
     expect(res.status).toBe(202);
     const { id } = (await res.json()) as { id: string };
@@ -195,6 +197,7 @@ describe("validation failures", () => {
     ["title too long", { title: "t".repeat(201) }],
     ["message not a string", { message: 5 }],
     ["message too long", { message: "m".repeat(20_001) }],
+    ["details in the JSON", { details: "Thread 0 Crashed" }],
   ];
 
   for (const [name, overrides] of cases) {
@@ -207,12 +210,6 @@ describe("validation failures", () => {
       expect(text).not.toContain("<script>");
     });
   }
-
-  it("enforces the 200000 character details limit in the validator", () => {
-    // Over HTTP the 64 KiB report part cap is reached first (see README, "Known limits").
-    expect(() => validateReport(validReport({ details: "d".repeat(200_001) }))).toThrow(ValidationError);
-    expect(validateReport(validReport({ details: "d".repeat(200_000) })).details).toHaveLength(200_000);
-  });
 
   it("rejects a non-object report", async () => {
     const res = await post(worker, form([["report", "[1,2,3]"]]));
@@ -302,23 +299,66 @@ describe("content types and magic bytes", () => {
   });
 });
 
+describe("details part", () => {
+  async function storedDetails(res: Response): Promise<string | null> {
+    expect(res.status).toBe(202);
+    const { id } = (await res.json()) as { id: string };
+    const object = await env.BUCKET.get(`reports/${id}/details.txt`);
+    return object ? object.text() : null;
+  }
+
+  it("stores details and strips control characters except newline and tab", async () => {
+    const res = await post(worker, form([reportPart(validReport()), detailsPart("a\tb\r\nc\u0000d\u001b[0m")]));
+    expect(await storedDetails(res)).toBe("a\tb\ncd[0m");
+  });
+
+  it("accepts text/plain without a charset", async () => {
+    const res = await post(worker, form([reportPart(validReport()), detailsPart(DETAILS, "text/plain")]));
+    expect(await storedDetails(res)).toBe(DETAILS);
+  });
+
+  it("stores no object for empty details", async () => {
+    const res = await post(worker, form([reportPart(validReport()), detailsPart("\u0000")]));
+    expect(await storedDetails(res)).toBeNull();
+  });
+
+  it("rejects invalid UTF-8 with 400", async () => {
+    const bytes = new Uint8Array([0x61, 0xff, 0xfe, 0x62]);
+    const res = await post(worker, form([reportPart(validReport()), detailsPart(bytes)]));
+    expect(res.status).toBe(400);
+    expect(await r2Keys()).toEqual([]);
+  });
+
+  it("rejects other types and charsets with 415", async () => {
+    for (const type of ["application/json", "text/html; charset=utf-8", "text/plain; charset=iso-8859-1", "application/octet-stream"]) {
+      const res = await post(worker, form([reportPart(validReport()), detailsPart(DETAILS, type)]));
+      expect(res.status, type).toBe(415);
+    }
+  });
+
+  it("rejects details sent as a text field", async () => {
+    const res = await post(worker, form([reportPart(validReport()), ["details", DETAILS]]));
+    expect(res.status).toBe(400);
+  });
+});
+
 describe("size limits", () => {
-  it("rejects a declared Content-Length over 30 MiB before reading", async () => {
+  it("rejects a declared Content-Length over 24 MiB before reading", async () => {
     const fd = form([reportPart(validReport())]);
     const original = ingestRequest(fd);
     const req = new Request(original, {
-      headers: { "Content-Type": original.headers.get("Content-Type")!, "Content-Length": String(31 * MiB) },
+      headers: { "Content-Type": original.headers.get("Content-Type")!, "Content-Length": String(24 * MiB + 1) },
     });
     const res = await worker.fetch(req, env, ctx());
     expect(res.status).toBe(413);
   });
 
-  it("rejects a streamed body over 30 MiB without Content-Length", async () => {
+  it("rejects a streamed body over 24 MiB without Content-Length", async () => {
     const chunk = new Uint8Array(MiB);
     let sent = 0;
     const stream = new ReadableStream<Uint8Array>({
       pull(controller) {
-        if (sent >= 31) {
+        if (sent >= 25) {
           controller.close();
           return;
         }
@@ -334,10 +374,31 @@ describe("size limits", () => {
     expect(res.status).toBe(413);
   });
 
-  it("rejects a report part over 64 KiB", async () => {
-    const report = validReport({ details: "d".repeat(70 * 1024) });
+  it("rejects a report part over 64 KiB, even when every field is within its own limit", async () => {
+    // 3-byte UTF-8 characters: message about 59 KiB plus 40 context values of 600 bytes.
+    const report = validReport({
+      message: "\u4e00".repeat(20_000),
+      context: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`k${i}`, "\u4e00".repeat(200)])),
+    });
     const res = await post(worker, form([reportPart(report)]));
     expect(res.status).toBe(413);
+  });
+
+  it("rejects a details part over 1 MiB", async () => {
+    const res = await post(worker, form([reportPart(validReport()), detailsPart("d".repeat(MiB + 1))]));
+    expect(res.status).toBe(413);
+  });
+
+  it("accepts a details part of exactly 1 MiB", async () => {
+    const res = await post(worker, form([reportPart(validReport()), detailsPart("d".repeat(MiB))]));
+    expect(res.status).toBe(202);
+  });
+
+  it("accepts an image of exactly 4 MiB", async () => {
+    const exact = new Uint8Array(4 * MiB);
+    exact.set(JPEG);
+    const res = await post(worker, form([reportPart(validReport()), ["image0", new Blob([exact], { type: "image/jpeg" })]]));
+    expect(res.status).toBe(202);
   });
 
   it("rejects a log over 4 MiB", async () => {
@@ -347,8 +408,8 @@ describe("size limits", () => {
     expect(res.status).toBe(413);
   });
 
-  it("rejects an image over 8 MiB", async () => {
-    const big = new Uint8Array(8 * MiB + 1);
+  it("rejects an image over 4 MiB", async () => {
+    const big = new Uint8Array(4 * MiB + 1);
     big.set(PNG);
     const res = await post(worker, form([reportPart(validReport()), ["image0", new Blob([big], { type: "image/png" })]]));
     expect(res.status).toBe(413);
@@ -446,6 +507,7 @@ describe("signature dedup cap", () => {
       worker,
       form([
         reportPart(validReport()),
+        detailsPart(),
         ["log", new Blob([await gzip("log")], { type: "application/gzip" })],
         ["image0", new Blob([PNG], { type: "image/png" })],
       ]),
