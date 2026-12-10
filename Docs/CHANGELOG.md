@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.7.1 - 2026-12-10
+
+LeanMac 1.7.1 fixes the size of the Report a problem window. No helper reinstall is needed.
+
+### Fixed
+
+- **Report a problem** (Settings → Diagnostics → Report a problem…). The window opened far taller than the screen. It now opens at the size of the form, about 520 × 520 points, and can still be resized.
+
+### Compatibility and upgrade
+
+- Requires macOS 14 or later on Apple Silicon. Helper version 4 is unchanged; no reinstall is needed.
+- LeanMac 1.6.4 and later install this release by themselves.
+
 ## 1.7.0 - 2026-12-10
 
 LeanMac 1.7.0 adds crash and error reporting, so problems can be found and fixed without users having to write them up. No helper reinstall is needed.
