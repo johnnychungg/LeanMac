@@ -380,12 +380,13 @@
 "file" = "tệp";
 "Checking..." = "Đang kiểm tra...";
 "Built-in Retina Display" = "Màn hình Retina tích hợp";
-"Check for updates automatically" = "Tự động kiểm tra bản cập nhật";
 "Check now" = "Kiểm tra ngay";
 "Checking for updates…" = "Đang kiểm tra bản cập nhật…";
 "Could not reach GitHub. Try again later." = "Không kết nối được GitHub. Hãy thử lại sau.";
 "Downloading…" = "Đang tải…";
 "Installing and restarting…" = "Đang cài đặt và khởi động lại…";
+"Install version %@" = "Cài phiên bản %@";
+"Updating…" = "Đang cập nhật…";
 "Install updates automatically" = "Cài bản cập nhật tự động";
 "LeanMac restarts by itself while its window is closed." = "LeanMac tự khởi động lại khi cửa sổ của nó đang đóng.";
 "Restart now" = "Khởi động lại ngay";

@@ -133,6 +133,7 @@ struct HeaderBar: View {
                 .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Pal.card))
             Text("LeanMac").font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(Pal.ink)
                 .lineLimit(1).fixedSize()
+            UpdateHeaderButton(updates: UpdateManager.shared)
 
             Spacer(minLength: 4)
 

@@ -137,7 +137,7 @@ The helper is a small script installed with your administrator approval. A user-
 
 ## Updates, privacy and security
 
-The update check is the only network access LeanMac makes, and it talks only to GitHub. Before installing an update LeanMac verifies the signed metadata, the download checksum and the app's signing identity. LeanMac checks at launch and then hourly, and installs a new version by itself while its window is closed, then tells you it was updated. Turn automatic install or automatic checks off in **Settings → Updates**. Self-built copies are updated by rebuilding from source.
+The update check is the only network access LeanMac makes, and it talks only to GitHub. Before installing an update LeanMac verifies the signed metadata, the download checksum and the app's signing identity. LeanMac checks at launch and then hourly, and installs a new version by itself while its window is closed, then tells you it was updated. Turn automatic install off in **Settings → Updates**; LeanMac then shows an **Update** button next to its name when a new version is out. Self-built copies are updated by rebuilding from source.
 
 Some hardware features rely on private macOS interfaces and may stop working after an OS update or on a different model. See the [security policy](.github/SECURITY.md), the update design ([ADR 0004](Docs/adr/0004-update-check.md), [ADR 0005](Docs/adr/0005-automatic-update-install.md)) and the [third-party notices](Docs/third-party.md).
 

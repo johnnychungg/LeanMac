@@ -3,7 +3,7 @@ import SwiftUI
 import LeanDesignSystem
 import LeanDomain
 
-/// The "Updates" block of the settings page: current version, automatic check and install, and the install button.
+/// The "Updates" block of the settings page: the manual check and install row, and the automatic install switch.
 struct UpdateSettingsCard: View {
     @ObservedObject var updates: UpdateManager
 
@@ -37,14 +37,9 @@ struct UpdateSettingsCard: View {
                 }
                 if updates.isAvailableInThisBuild {
                     JDivider()
-                    JToggleRow(icon: "clock.arrow.circlepath", title: tr("Check for updates automatically"),
-                               isOn: Binding(get: { updates.autoCheckEnabled }, set: { updates.autoCheckEnabled = $0 }))
-                    if updates.autoCheckEnabled {
-                        JDivider()
-                        JToggleRow(icon: "arrow.triangle.2.circlepath", title: tr("Install updates automatically"),
-                                   subtitle: tr("LeanMac restarts by itself while its window is closed."),
-                                   isOn: Binding(get: { updates.autoInstallEnabled }, set: { updates.autoInstallEnabled = $0 }))
-                    }
+                    JToggleRow(icon: "arrow.triangle.2.circlepath", title: tr("Install updates automatically"),
+                               subtitle: tr("LeanMac restarts by itself while its window is closed."),
+                               isOn: Binding(get: { updates.autoInstallEnabled }, set: { updates.autoInstallEnabled = $0 }))
                 }
             }
             .padding(.vertical, 8)

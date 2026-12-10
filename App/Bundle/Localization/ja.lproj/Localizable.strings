@@ -377,12 +377,13 @@
 "file" = "ファイル";
 "Checking..." = "確認中...";
 "Built-in Retina Display" = "内蔵 Retina ディスプレイ";
-"Check for updates automatically" = "アップデートを自動で確認";
 "Check now" = "今すぐ確認";
 "Checking for updates…" = "アップデートを確認中…";
 "Could not reach GitHub. Try again later." = "GitHub に接続できませんでした。後でもう一度お試しください。";
 "Downloading…" = "ダウンロード中…";
 "Installing and restarting…" = "インストールして再起動中…";
+"Install version %@" = "バージョン %@ をインストール";
+"Updating…" = "アップデート中…";
 "Install updates automatically" = "アップデートを自動でインストール";
 "LeanMac restarts by itself while its window is closed." = "ウインドウが閉じている間に LeanMac が自動で再起動します。";
 "Restart now" = "今すぐ再起動";

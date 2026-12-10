@@ -150,14 +150,10 @@ struct UpdateManagerTests {
         #expect(r.fetcher.fetchCount > first)
     }
 
-    @Test func disabledOrAutoOffNeverChecks() async {
+    @Test func disabledBuildNeverChecks() async {
         let off = rig(enabled: false)
-        off.manager.checkNow(); off.manager.checkIfDue()
+        off.manager.checkNow(); off.manager.checkIfDue(); off.manager.checkOnLaunch()
         #expect(off.fetcher.fetchCount == 0)
-        let manual = rig()
-        manual.manager.autoCheckEnabled = false
-        manual.manager.checkIfDue()
-        #expect(manual.fetcher.fetchCount == 0)
     }
 
     @Test func installNeedsUserActionAndRunsEveryCheck() async {
