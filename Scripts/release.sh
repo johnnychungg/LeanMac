@@ -73,6 +73,18 @@ if codesign -dvv build/LeanMac.app 2>&1 | grep -q 'Signature=adhoc'; then
 fi
 
 mkdir -p dist
+# Debug symbols for reading crash reports (ADR 0006). The UUID must match the shipped binary.
+BIN="$(swift build -c release --show-bin-path)/LeanMac"
+DSYM="dist/LeanMac-$VERSION.dSYM"
+rm -rf "$DSYM" "$DSYM.zip"
+dsymutil "$BIN" -o "$DSYM"
+APP_UUID="$(dwarfdump --uuid build/LeanMac.app/Contents/MacOS/LeanMac | awk '{print $2}')"
+DSYM_UUID="$(dwarfdump --uuid "$DSYM" | awk '{print $2}')"
+[ -n "$APP_UUID" ] && [ "$APP_UUID" = "$DSYM_UUID" ] \
+    || { echo "dSYM UUID ($DSYM_UUID) does not match the app binary ($APP_UUID)." >&2; exit 1; }
+(cd dist && ditto -c -k --keepParent "LeanMac-$VERSION.dSYM" "LeanMac-$VERSION.dSYM.zip")
+rm -rf "$DSYM"
+
 DMG="dist/LeanMac-$VERSION.dmg"
 Scripts/package-dmg.sh build/LeanMac.app "$DMG"
 SHA="$(shasum -a 256 "$DMG" | awk '{print $1}')"
@@ -97,11 +109,11 @@ cp "$openssl_signature" dist/update.json.sig
 
 echo ""
 echo "Release $VERSION (build $NEW_BUILD) is ready in dist/:"
-ls -l "$DMG" dist/update.json dist/update.json.sig
+ls -l "$DMG" "$DSYM.zip" dist/update.json dist/update.json.sig
 echo ""
 echo "Next steps (nothing has been committed or published):"
 echo "  1. Follow Docs/releasing.md. Edit the generated changelog and save the notes for this version to a separate file."
 echo "  2. Review README and demo assets. Include required updates in the release PR with the plist and changelog."
 echo "     Tag the merged main commit v$VERSION after confirming it matches the packaged source."
-echo "  3. Attach $DMG, dist/update.json and dist/update.json.sig."
+echo "  3. Attach $DMG, $DSYM.zip, dist/update.json and dist/update.json.sig."
 echo "  4. Publish with --latest. Follow the one-time Pages migration step only for the transition release."
