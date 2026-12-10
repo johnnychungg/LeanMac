@@ -561,3 +561,32 @@
 "Delete %@ item(s) permanently?" = "Xoá vĩnh viễn %1$@ mục?";
 "Could not delete %@ item(s)" = "Không xoá được %1$@ mục";
 "Deleted %@ item(s) permanently (%@)" = "Đã xoá vĩnh viễn %1$@ mục (%2$@)";
+
+/* Error reporting */
+"%@ reports waiting to be sent" = "%1$@ báo cáo đang chờ gửi";
+"Add images…" = "Thêm ảnh…";
+"Automatic, with personal details removed from the log." = "Tự động, đã xoá thông tin cá nhân khỏi log.";
+"Close" = "Đóng";
+"Crash and error reports, with personal details removed, help fix problems. Turn this off in Settings → Diagnostics." = "Báo cáo crash và lỗi (đã xoá thông tin cá nhân) giúp sửa sự cố. Tắt trong Cài đặt → Chẩn đoán.";
+"Describe what you did, what you expected and what happened instead (at least 10 characters)." = "Mô tả bạn đã làm gì, mong đợi điều gì và điều gì đã xảy ra (ít nhất 10 ký tự).";
+"Drop or paste images here" = "Kéo thả hoặc dán ảnh vào đây";
+"LeanMac now reports crashes" = "LeanMac giờ tự báo cáo crash";
+"Only PNG, JPEG, HEIC or TIFF images can be attached." = "Chỉ đính kèm được ảnh PNG, JPEG, HEIC hoặc TIFF.";
+"Optional, e.g. Brightness keys stop working after sleep" = "Không bắt buộc, ví dụ: Phím độ sáng không hoạt động sau khi ngủ";
+"Please try again later." = "Vui lòng thử lại sau.";
+"Reference: %@" = "Mã tham chiếu: %1$@";
+"Remove image" = "Xoá ảnh";
+"Report a problem" = "Báo lỗi";
+"Report a problem…" = "Báo lỗi…";
+"Report saved" = "Đã lưu báo cáo";
+"Report sent. Thank you!" = "Đã gửi báo cáo. Cảm ơn bạn!";
+"Screenshots" = "Ảnh chụp màn hình";
+"Send crash and error reports" = "Gửi báo cáo crash và lỗi";
+"Send report" = "Gửi báo cáo";
+"Summary" = "Tóm tắt";
+"The report could not be sent" = "Không gửi được báo cáo";
+"The report includes the LeanMac log, the app and macOS versions and the Mac model. Your name, home folder, computer name and network addresses are removed first." = "Báo cáo gồm log của LeanMac, phiên bản app và macOS, đời máy Mac. Tên bạn, thư mục home, tên máy và địa chỉ mạng được xoá trước khi gửi.";
+"The report server could not be reached. LeanMac sends the report automatically later." = "Không kết nối được máy chủ báo cáo. LeanMac sẽ tự gửi báo cáo sau.";
+"This file could not be read." = "Không đọc được tệp này.";
+"View log" = "Xem log";
+"What happened?" = "Chuyện gì đã xảy ra?";

@@ -1277,7 +1277,8 @@ public class BatteryManager: ObservableObject {
                                 self.legacyLimitRejected = true
                                 self.evaluatePowerManagement()
                             }
-                            appLog("⚠️ setChargingInhibited(true) failed with code \(code): \(out)")
+                            AppErrors.record("battery.charge-inhibit", "Charge limit could not be applied",
+                                             message: "setChargingInhibited(true) failed with code \(code): \(out.prefix(500))")
                         }
                     }
                 }

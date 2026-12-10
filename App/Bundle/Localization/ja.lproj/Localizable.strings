@@ -558,3 +558,32 @@
 "Delete %@ item(s) permanently?" = "%@ 項目を完全に削除しますか?";
 "Could not delete %@ item(s)" = "%@ 項目を削除できませんでした";
 "Deleted %@ item(s) permanently (%@)" = "%@ 項目を完全に削除しました (%@)";
+
+/* Error reporting */
+"%@ reports waiting to be sent" = "送信待ちのレポート: %1$@ 件";
+"Add images…" = "画像を追加…";
+"Automatic, with personal details removed from the log." = "自動送信。ログから個人情報は削除されます。";
+"Close" = "閉じる";
+"Crash and error reports, with personal details removed, help fix problems. Turn this off in Settings → Diagnostics." = "個人情報を除いたクラッシュとエラーのレポートは問題の修正に役立ちます。設定 → 診断情報でオフにできます。";
+"Describe what you did, what you expected and what happened instead (at least 10 characters)." = "行った操作、期待した結果、実際に起きたことを説明してください（10 文字以上）。";
+"Drop or paste images here" = "ここに画像をドロップまたはペースト";
+"LeanMac now reports crashes" = "LeanMac はクラッシュを報告するようになりました";
+"Only PNG, JPEG, HEIC or TIFF images can be attached." = "添付できるのは PNG、JPEG、HEIC、TIFF 画像のみです。";
+"Optional, e.g. Brightness keys stop working after sleep" = "任意。例: スリープ後に輝度キーが効かない";
+"Please try again later." = "後でもう一度お試しください。";
+"Reference: %@" = "参照番号: %1$@";
+"Remove image" = "画像を削除";
+"Report a problem" = "問題を報告";
+"Report a problem…" = "問題を報告…";
+"Report saved" = "レポートを保存しました";
+"Report sent. Thank you!" = "レポートを送信しました。ありがとうございます！";
+"Screenshots" = "スクリーンショット";
+"Send crash and error reports" = "クラッシュとエラーのレポートを送信";
+"Send report" = "レポートを送信";
+"Summary" = "概要";
+"The report could not be sent" = "レポートを送信できませんでした";
+"The report includes the LeanMac log, the app and macOS versions and the Mac model. Your name, home folder, computer name and network addresses are removed first." = "レポートには LeanMac のログ、アプリと macOS のバージョン、Mac のモデルが含まれます。名前、ホームフォルダ、コンピュータ名、ネットワークアドレスは事前に削除されます。";
+"The report server could not be reached. LeanMac sends the report automatically later." = "レポートサーバーに接続できませんでした。LeanMac が後で自動的に送信します。";
+"This file could not be read." = "このファイルを読み込めませんでした。";
+"View log" = "ログを表示";
+"What happened?" = "何が起きましたか？";

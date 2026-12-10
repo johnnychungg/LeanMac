@@ -7,7 +7,9 @@ Human-oriented docs: [README.md](README.md), [.github/CONTRIBUTING.md](.github/C
 ## Project overview
 - SwiftPM, `swift-tools-version: 5.9` (do not raise it), AppKit + SwiftUI, GPL-3.0-only, every source file has an SPDX header.
 - Bundle ID stays `com.local.jmac` so granted permissions are not lost. The app hides from the Dock (`LSUIElement`).
-- The only network code is the update check (`Docs/adr/0004-update-check.md`); do not add other networking without a new ADR.
+- Network code is limited to the update check (`Docs/adr/0004-update-check.md`) and error reporting (`Docs/adr/0006-error-reporting.md`);
+  do not add other networking without a new ADR. Report the unexpected with `AppErrors.record`; signatures carry no personal data.
+- `Services/report-worker` is the report server (TypeScript, Cloudflare). Run `npm ci && npm run typecheck && npm test` there when you change it.
   Releases: `Scripts/release.sh X.Y.Z` (see `Docs/releasing.md`); the version lives in `App/Bundle/Info.plist` only.
 
 ## Layout

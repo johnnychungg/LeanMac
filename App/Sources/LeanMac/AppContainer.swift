@@ -32,6 +32,16 @@ final class AppContainer {
             currentVersion: SemanticVersion(marketing) ?? SemanticVersion(0, 0, 0),
             isEnabled: !Self.isReadOnlyMode)   // contributor builds never update themselves
 
+        // Crash and error reports (ADR 0006). Contributor builds never send any.
+        let metricKit = MetricKitCrashSource()
+        if !Self.isReadOnlyMode { metricKit.start() }
+        ReportingServices.current = ReportingServices(
+            uploader: URLSessionReportUploader(),
+            crashSources: [DiagnosticReportsCrashSource(), metricKit],
+            queue: ReportQueue(directory: ReportQueue.defaultDirectory),
+            environment: SystemReportEnvironment.make(),
+            isEnabled: !Self.isReadOnlyMode)
+
         if Self.isReadOnlyMode {
             appLog("Read-only mode (LEANMAC_DEV=1): hardware writes are disabled")
             BatteryServices.current = BatteryServices(

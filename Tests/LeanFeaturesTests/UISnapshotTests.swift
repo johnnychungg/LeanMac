@@ -79,6 +79,46 @@ struct UISnapshotTests {
         window.contentView = nil
     }
 
+    /// The reporting card (Settings → Diagnostics) and the "Report a problem" window.
+    @Test func renderReporting() throws {
+        _ = NSApplication.shared
+        let only = ProcessInfo.processInfo.environment["LEANMAC_SNAPSHOT_ONLY"]
+        guard only == nil || "reporting".hasPrefix(only!) || only!.hasPrefix("reporting") else { return }
+        let dir = URL(fileURLWithPath: ProcessInfo.processInfo.environment["LEANMAC_SNAPSHOT_DIR"]!)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let env = ReportEnvironment(appVersion: "1.7.0", appBuild: 29, osVersion: "26.2.0", model: "Mac15,6", arch: "arm64",
+                                    locale: "en_US", redactor: LogRedactor(homeDirectory: "/Users/demo", identifiers: []), logFiles: [])
+        let services = ReportingServices(uploader: ReportingServices.inert.uploader, crashSources: [],
+                                         queue: ReportQueue(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)),
+                                         environment: env, isEnabled: true)
+        let reporter = ErrorReporter(defaults: UserDefaults(suiteName: "snapshot-\(UUID().uuidString)")!, services: services)
+        for dark in [true, false] {
+            try snapshot(AnyView(ReportingSettingsCard(reporter: reporter, openReport: {}).padding(16).background(Pal.bg)),
+                         size: NSSize(width: PopoverSize.width, height: 160), dark: dark,
+                         to: dir.appendingPathComponent("reporting-settings-\(dark ? "dark" : "light").png"))
+            try snapshot(AnyView(ReportProblemView(reporter: reporter, close: {})),
+                         size: NSSize(width: 520, height: 600), dark: dark,
+                         to: dir.appendingPathComponent("reporting-window-\(dark ? "dark" : "light").png"))
+        }
+    }
+
+    private func snapshot(_ view: AnyView, size: NSSize, dark: Bool, to file: URL) throws {
+        let host = NSHostingView(rootView: view.environment(\.colorScheme, dark ? .dark : .light))
+        host.sizingOptions = []
+        host.frame = NSRect(origin: .zero, size: size)
+        let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        window.backgroundColor = dark ? .windowBackgroundColor : .white
+        window.contentView = host
+        host.appearance = window.appearance
+        host.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
+        window.appearance!.performAsCurrentDrawingAppearance { host.cacheDisplay(in: host.bounds, to: rep) }
+        try rep.representation(using: .png, properties: [:])?.write(to: file)
+        window.contentView = nil
+    }
+
     @Test func renderAllScreens() throws {
         _ = NSApplication.shared
         installFakeBattery()

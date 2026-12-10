@@ -305,6 +305,7 @@ struct SettingsView: View {
     @ObservedObject private var textSize = TextSizeStore.shared
     @ObservedObject private var shortcuts = ShortcutManager.shared
     @ObservedObject private var updates = UpdateManager.shared
+    @ObservedObject private var reporter = ErrorReporter.shared
     private enum Detail { case updates, shortcuts, permissions, about, diagnostics }
     @State private var detail: Detail?
     @State private var confirmHelperRemoval = false
@@ -385,6 +386,7 @@ struct SettingsView: View {
                     case .permissions:
                         PermissionsStrip(permissionsManager: permissionsManager, alwaysOpen: true)
                     case .diagnostics:
+                        if reporter.isAvailableInThisBuild { ReportingSettingsCard(reporter: reporter) }
                         VStack(alignment: .leading, spacing: 10) {
                             Text(diagnostics).jFont(11, design: .monospaced).textSelection(.enabled)
                             Button(tr("Copy diagnostics")) {
@@ -460,6 +462,10 @@ struct SettingsView: View {
                             JDivider(inset: 40)
                             destination(tr("Diagnostics"), icon: "waveform.path.ecg", detail: .diagnostics)
                             JDivider(inset: 40)
+                            if reporter.isAvailableInThisBuild {
+                                JNavRow(tr("Report a problem…"), icon: "exclamationmark.bubble") { ReportProblemWindow.shared.show() }
+                                JDivider(inset: 40)
+                            }
                             destination(tr("About LeanMac"), icon: "info.circle", detail: .about)
                         }
 

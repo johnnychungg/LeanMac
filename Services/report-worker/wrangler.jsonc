@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//
+// LeanMac report Worker. One Worker serves two hostnames; src/index.ts routes by Host.
+// Deployed to the maintainer's Cloudflare account; see README.md, "Operator runbook".
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "leanmac-report",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+
+  // Only the custom domains below may reach the Worker.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "leanmac-report.johnnychung.vip", "custom_domain": true },
+    { "pattern": "leanmac-admin.johnnychung.vip", "custom_domain": true }
+  ],
+
+  "triggers": {
+    // Daily retention run (UTC).
+    "crons": ["17 3 * * *"]
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "leanmac-reports",
+      "database_id": "05055370-af4c-43d1-80a1-3aae92b58190",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "leanmac-reports"
+    }
+  ],
+
+  "vars": {
+    "INGEST_HOST": "leanmac-report.johnnychung.vip",
+    "ADMIN_HOST": "leanmac-admin.johnnychung.vip",
+    "RETENTION_DAYS": "90",
+    // Zero Trust team domain, for example "yourteam.cloudflareaccess.com".
+    "ACCESS_TEAM_DOMAIN": "johnnychung-portfolio-pages.cloudflareaccess.com",
+    // Application Audience (AUD) tag of the Access application.
+    "ACCESS_AUD": "d51d9d79e4a61ad36567151be1649d812a2c1ccfaf36b7a07a8977ccf0012ddd",
+    "GITHUB_REPO": "johnnychungg/LeanMac"
+  },
+
+  // Secrets (set with `wrangler secret put`, never stored here): IP_SALT, ADMIN_EMAILS, GITHUB_TOKEN.
+
+  "observability": {
+    "enabled": true,
+    // Request logs never include bodies; keep sampling low anyway.
+    "head_sampling_rate": 0.1
+  }
+}

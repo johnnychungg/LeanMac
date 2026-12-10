@@ -4,7 +4,7 @@
 Please report vulnerabilities privately (GitHub private vulnerability reporting / Security Advisories on this repository) rather than in public issues. Expect an acknowledgement within a few days.
 
 ## Threat model
-LeanMac runs as the logged-in user. Its only network code is the update check (see below); there is no telemetry. The only elevated component is the privileged helper:
+LeanMac runs as the logged-in user. Its network code is the update check and crash/error reporting (see below and `Docs/adr/0006-error-reporting.md`); reports are redacted on the Mac and automatic reports can be turned off in Settings → Diagnostics. The only elevated component is the privileged helper:
 
 - `/Library/PrivilegedHelperTools/com.local.leanmac.power` and `.smc`, invoked through a sudoers rule (`/etc/sudoers.d/leanmac_power`) limited to a single user.
 - The `smc` tool (`App/Bundle/Helper/smc.swift`) refuses every key and value outside a fixed allowlist of Apple Silicon

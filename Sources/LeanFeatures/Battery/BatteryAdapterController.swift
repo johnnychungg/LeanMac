@@ -34,7 +34,9 @@ final class BatteryAdapterController {
         let (output, code) = queue.sync { helper.run(.dischargeOff) }
         isChanging = false
         isDisconnected = code != 0
-        if code != 0 { appLog("Adapter restore failed (\(code)): \(output)") }
+        if code != 0 {
+            AppErrors.record("battery.adapter-restore", "Adapter restore failed", message: "(\(code)): \(output.prefix(500))")
+        }
     }
 
     private func run(_ command: HelperCommand, disconnecting: Bool, completion: @escaping (Bool) -> Void) {
@@ -50,7 +52,10 @@ final class BatteryAdapterController {
                 self.isChanging = false
                 // Keep a failed restore marked disconnected so sleep or quit can retry.
                 self.isDisconnected = succeeded == disconnecting
-                if !succeeded { appLog("Adapter command failed (\(code)): \(output)") }
+                if !succeeded {
+                    AppErrors.record("battery.adapter-command", "Adapter command failed",
+                                     message: "\(command) failed (\(code)): \(output.prefix(500))")
+                }
                 completion(succeeded)
             }
         }

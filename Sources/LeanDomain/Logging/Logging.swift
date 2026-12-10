@@ -14,8 +14,13 @@ public final class FileLogSink: LogSink, @unchecked Sendable {
     private let lock = NSLock()
 
     public static var defaultPath: String {
-        NSHomeDirectory() + "/Library/Logs/LeanMac/leanmac.log"
+        // Only the real app bundle writes the user's log, which is attached to error reports.
+        // Tests and other hosts (CI runners, `swift run`) use a temporary file instead.
+        guard isAppBundle else { return NSTemporaryDirectory() + "LeanMac-tests/leanmac.log" }
+        return NSHomeDirectory() + "/Library/Logs/LeanMac/leanmac.log"
     }
+
+    static var isAppBundle: Bool { Bundle.main.bundleIdentifier == "com.local.jmac" }
 
     public init(path: String = FileLogSink.defaultPath) { self.path = path }
 

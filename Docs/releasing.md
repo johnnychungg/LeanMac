@@ -16,13 +16,14 @@ Releases are built on the maintainer's Mac with the fixed signing identity, neve
 2. Review the README against the release candidate. Update affected feature descriptions, keyboard shortcuts, setup steps, requirements and compatibility notes. Keep README download links pointed at GitHub Latest. Record release-specific versions and changes in the changelog and release notes.
 3. Review each screenshot or demo that shows an affected screen or workflow. Replace it if navigation, controls, labels, layout or appearance are visibly different. Capture the candidate app using demo data or hide personal information. For README screenshots, keep the overview, tools and monitor crops comparable and update alt text when the content changes. A release with no visible difference can reuse its images.
 4. Smoke-test changed flows in the packaged app before publication. For charge-helper changes, complete code-owner review and verify installation, upgrading from the previous helper, unplug/sleep/wake, calibration cancellation, and removal on supported real hardware. For updater changes, verify a successful restart and a failed launch recovery in a disposable user environment. For UI changes, check the affected screens in Light and Dark. Check shortcut changes with the actual key combinations on macOS and record any hardware or manual checks still pending.
-5. Commit the candidate changes. Start the release script from clean `main` or a clean release branch based on current `main` on the maintainer's Mac with full Xcode, the signing identity and the updater key.
+5. If the release changes the error-report contract or turns on a client feature that needs a new server behavior, deploy `Services/report-worker` first and check `GET https://leanmac-report.johnnychung.vip/v1/health` (see its README). Installed apps start sending reports as soon as they update.
+6. Commit the candidate changes. Start the release script from clean `main` or a clean release branch based on current `main` on the maintainer's Mac with full Xcode, the signing identity and the updater key.
 
 ```bash
 Scripts/release.sh X.Y.Z
 ```
 
-The script runs the test suite and repository checks, increments the build number, generates a draft changelog entry from commit subjects and creates a DMG for manual installs and automatic updates, and the signed metadata pair, `update.json` and `update.json.sig`. Repeat the smoke test against the packaged candidate if the contents changed.
+The script runs the test suite and repository checks, increments the build number, generates a draft changelog entry from commit subjects and creates a DMG for manual installs and automatic updates, the signed metadata pair, `update.json` and `update.json.sig`, and `LeanMac-X.Y.Z.dSYM.zip` (debug symbols for reading crash reports; its UUID is checked against the shipped binary). Repeat the smoke test against the packaged candidate if the contents changed.
 
 ## 2. Write the release notes
 
@@ -75,12 +76,12 @@ git pull --ff-only origin main
 test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' App/Bundle/Info.plist)" = "$VERSION"
 git tag -a "v$VERSION" -m "LeanMac $VERSION"
 git push origin "v$VERSION"
-gh release create "v$VERSION" "dist/LeanMac-$VERSION.dmg" \
+gh release create "v$VERSION" "dist/LeanMac-$VERSION.dmg" "dist/LeanMac-$VERSION.dSYM.zip" \
   dist/update.json dist/update.json.sig \
   --verify-tag --draft --title "LeanMac $VERSION" --notes-file "$NOTES_FILE"
 ```
 
-3. Confirm that the draft has the DMG and both metadata files before publication. Publish the new stable release with GitHub's Latest designation.
+3. Confirm that the draft has the DMG, the dSYM zip and both metadata files before publication. Publish the new stable release with GitHub's Latest designation.
 
 ```bash
 gh release edit "v$VERSION" --draft=false --latest
