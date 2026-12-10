@@ -97,24 +97,14 @@ curl -fsSL "$BASE/update.json" -o "$VERIFY_DIR/update.json"
 curl -fsSL "$BASE/update.json.sig" -o "$VERIFY_DIR/update.json.sig"
 curl -fsSL "$BASE/LeanMac-$VERSION.dmg" -o "$VERIFY_DIR/LeanMac-$VERSION.dmg"
 cmp dist/update.json "$VERIFY_DIR/update.json"
-python3 Scripts/update-metadata.py verify "$VERIFY_DIR/update.json" "$VERIFY_DIR/update.json.sig" "$VERIFY_DIR/LeanMac-$VERSION.dmg"
+Scripts/update-metadata.swift verify "$VERIFY_DIR/update.json" "$VERIFY_DIR/update.json.sig" "$VERIFY_DIR/LeanMac-$VERSION.dmg"
 ```
 
-## One-time migration from GitHub Pages
+## Older versions
 
-LeanMac 1.2.2 through 1.2.6 check only [the Pages feed](https://johnnychungg.github.io/LeanMac/stable.json).
-For the first release that uses `update.json` again, publish its tagged assets as Latest, then dispatch the
-**Publish legacy updater migration feed** workflow on protected `main`:
-
-```bash
-gh workflow run update-feed.yml --ref main -f migration_tag="v$VERSION"
-```
-
-The workflow validates the tagged release, the app version and build on `main`, the signature and the public ZIP
-checksum, then repackages the same signed bytes for older clients. Wait for success and check that the public Pages
-file offers the migration release to both 1.2.2 and 1.2.6. Keep that feed and the migration release
-ZIP available so users on these versions can migrate later. Leave the feed pointing to the migration release.
-Subsequent releases use GitHub Release assets and require no Pages deployment.
+LeanMac 1.2.2 through 1.2.6 read [the Pages feed](https://johnnychungg.github.io/LeanMac/stable.json), which was
+published once and points to the migration release. Leave that feed and the migration release ZIP in place;
+no release updates them any more.
 
 LeanMac 1.2.1 and earlier builds with the signed Releases updater can read the restored Latest assets directly.
 Users can also upgrade manually with the latest DMG.

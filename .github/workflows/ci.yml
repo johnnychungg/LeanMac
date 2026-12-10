@@ -26,8 +26,6 @@ jobs:
           persist-credentials: false
       - name: Check architecture
         run: Scripts/check-architecture.sh
-      - name: Check localization
-        run: python3 Scripts/check-l10n.py --strict
       - name: Check license headers
         run: Scripts/check-license-header.sh
       - name: Test helper validation
@@ -65,6 +63,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check localization
+        run: Scripts/check-l10n.swift --strict
       - name: Run Swift tests
         run: swift test
       - name: Build and test the SMC tool

@@ -17,6 +17,7 @@ LeanMac may contact GitHub for one purpose: to learn whether a newer release exi
   A missing or mismatched signature fails verification, including when separate downloads straddle a new release.
 - **Migration:** versions 1.2.2 through 1.2.6 use a pinned Pages URL. The first release using assets again is published
   once to that URL using the Pages envelope. Keep the migration feed and its ZIP available for those installations.
+  The feed has been published; the tooling that built it was removed in 2026-12.
   Starting with the migration release, installed apps follow GitHub Latest assets.
 - **Policy:** a manifest is accepted only if its signature is valid, its version is strictly newer than the running
   one (no rollback), the minimum macOS is met, and its URLs point into this repository's release path. A device that has
