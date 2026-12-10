@@ -172,7 +172,7 @@ and `nbf` (60 s leeway), and the `email` claim is in `ADMIN_EMAILS` (comma list,
 | `BUCKET` | R2 binding | Bucket `leanmac-reports` |
 | `INGEST_HOST`, `ADMIN_HOST` | var | Hostnames used for routing |
 | `RETENTION_DAYS` | var | Days to keep reports (default 90) |
-| `ADMIN_EMAILS` | var | Comma-separated admin emails |
+| `ADMIN_EMAILS` | secret | Comma-separated admin emails (a secret so they stay out of the public repository) |
 | `ACCESS_TEAM_DOMAIN` | var | For example `yourteam.cloudflareaccess.com` |
 | `ACCESS_AUD` | var | Application Audience (AUD) tag of the Access application |
 | `GITHUB_REPO` | var | `owner/repo` for issues |
@@ -222,17 +222,16 @@ the custom domains only add records for the two hostnames.
    - Save, then copy the Application Audience (AUD) tag from the application's overview.
    - Your team domain is under Settings > Custom Pages (or Settings > General): `<team>.cloudflareaccess.com`.
 
-4. Set the vars in `wrangler.jsonc`:
+4. Set `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` in `wrangler.jsonc` (they are not secret; the deployed values are
+   committed). The admin emails are a secret, so they stay out of the public repository; set them after the first
+   deploy (step 6):
 
-   ```jsonc
-   "ADMIN_EMAILS": "<your-admin-email>",
-   "ACCESS_TEAM_DOMAIN": "<team>.cloudflareaccess.com",
-   "ACCESS_AUD": "<aud-tag>",
+   ```bash
+   printf '%s' "<admin-email>[,<second-email>]" | npx wrangler secret put ADMIN_EMAILS
    ```
 
-   Do not commit your real email or ids if the repository is public; keep these edits local or pass them with
-   `--var` at deploy time, for example
-   `npx wrangler deploy --var ADMIN_EMAILS:<your-admin-email> --var ACCESS_AUD:<aud-tag> --var ACCESS_TEAM_DOMAIN:<team>.cloudflareaccess.com`.
+   Without a token in the environment, `wrangler login` is enough. With an API token, export
+   `CLOUDFLARE_API_TOKEN` (read from the Keychain, never typed into the shell history) and `CLOUDFLARE_ACCOUNT_ID`.
 
 5. Apply the schema:
 

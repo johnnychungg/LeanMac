@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //
 // LeanMac report Worker. One Worker serves two hostnames; src/index.ts routes by Host.
-// Replace every REPLACE_WITH_* value before deploying (see README.md, "Operator runbook").
+// Deployed to the maintainer's Cloudflare account; see README.md, "Operator runbook".
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "leanmac-report",
@@ -25,7 +25,7 @@
     {
       "binding": "DB",
       "database_name": "leanmac-reports",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "database_id": "05055370-af4c-43d1-80a1-3aae92b58190",
       "migrations_dir": "migrations"
     }
   ],
@@ -41,16 +41,14 @@
     "INGEST_HOST": "leanmac-report.johnnychung.vip",
     "ADMIN_HOST": "leanmac-admin.johnnychung.vip",
     "RETENTION_DAYS": "90",
-    // Comma-separated list of emails allowed into the admin dashboard.
-    "ADMIN_EMAILS": "REPLACE_WITH_ADMIN_EMAIL",
     // Zero Trust team domain, for example "yourteam.cloudflareaccess.com".
-    "ACCESS_TEAM_DOMAIN": "REPLACE_WITH_TEAM.cloudflareaccess.com",
+    "ACCESS_TEAM_DOMAIN": "johnnychung-portfolio-pages.cloudflareaccess.com",
     // Application Audience (AUD) tag of the Access application.
-    "ACCESS_AUD": "REPLACE_WITH_ACCESS_AUD",
+    "ACCESS_AUD": "d51d9d79e4a61ad36567151be1649d812a2c1ccfaf36b7a07a8977ccf0012ddd",
     "GITHUB_REPO": "johnnychungg/LeanMac"
   },
 
-  // Secrets (set with `wrangler secret put`, never stored here): IP_SALT, GITHUB_TOKEN.
+  // Secrets (set with `wrangler secret put`, never stored here): IP_SALT, ADMIN_EMAILS, GITHUB_TOKEN.
 
   "observability": {
     "enabled": true,
