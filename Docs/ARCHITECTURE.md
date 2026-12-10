@@ -26,6 +26,12 @@ LeanMac (App) ──► LeanFeatures ──► LeanDesignSystem
 5. User-visible strings and log lines are English source text through `tr("…")`; translations live in `App/Bundle/Localization/<code>.lproj`.
 6. New views take colors, tile radii and spacing from `LeanDesignSystem` (`Pal`, `Tint`, `Bento`). Some older inner elements still use literal radii. Animations go through `jMotion(reduceMotion)` so the system Reduce motion setting turns slides into fades.
 
+## Error reporting
+`Domain/Reporting` holds the report model, `LogRedactor`, the outbox (`ReportQueue`) and the throttle; `Platform/Reporting`
+sends reports (`URLSessionReportUploader`) and finds crash reports; `Features/Reporting` has `ErrorReporter` and the
+"Report a problem" window. Any layer reports an unexpected failure with `AppErrors.record`. The server lives in
+`Services/report-worker`. See ADR 0006.
+
 ## UI snapshots
 `Tests/LeanFeaturesTests/UISnapshotTests.swift` renders every popover screen in Light and Dark and at each text size. It is skipped unless `LEANMAC_SNAPSHOT_DIR` is set; `LEANMAC_SNAPSHOT_ONLY` limits it to screens whose name starts with a prefix, and `LEANMAC_SNAPSHOT_HEIGHT` sets the canvas height. Battery data comes from the `LeanTestSupport` fakes, so nothing touches the SMC.
 

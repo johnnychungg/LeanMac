@@ -87,6 +87,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
         // Update check shortly after every launch, then hourly; installs automatically unless turned off (ADR 0005).
         DispatchQueue.main.asyncAfter(deadline: .now() + 45) { UpdateManager.shared.start() }
+        // Crash reports from earlier runs and queued error reports go out shortly after launch (ADR 0006).
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { ErrorReporter.shared.start() }
 
         // Recover the Accessibility permission automatically if an update just invalidated it
         AccessibilityRecovery.handleLaunch()

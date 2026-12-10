@@ -558,3 +558,32 @@
 "Delete %@ item(s) permanently?" = "%@개 항목을 영구 삭제할까요?";
 "Could not delete %@ item(s)" = "%@개 항목을 삭제하지 못했습니다";
 "Deleted %@ item(s) permanently (%@)" = "%@개 항목을 영구 삭제했습니다 (%@)";
+
+/* Error reporting */
+"%@ reports waiting to be sent" = "전송 대기 중인 보고서 %1$@개";
+"Add images…" = "이미지 추가…";
+"Automatic, with personal details removed from the log." = "자동 전송되며 로그에서 개인 정보는 제거됩니다.";
+"Close" = "닫기";
+"Crash and error reports, with personal details removed, help fix problems. Turn this off in Settings → Diagnostics." = "개인 정보를 제거한 충돌 및 오류 보고서는 문제 해결에 도움이 됩니다. 설정 → 진단 정보에서 끌 수 있습니다.";
+"Describe what you did, what you expected and what happened instead (at least 10 characters)." = "수행한 작업, 예상한 결과, 실제로 일어난 일을 설명해 주세요(10자 이상).";
+"Drop or paste images here" = "여기에 이미지를 끌어다 놓거나 붙여넣기";
+"LeanMac now reports crashes" = "이제 LeanMac이 충돌을 보고합니다";
+"Only PNG, JPEG, HEIC or TIFF images can be attached." = "PNG, JPEG, HEIC, TIFF 이미지만 첨부할 수 있습니다.";
+"Optional, e.g. Brightness keys stop working after sleep" = "선택 사항. 예: 잠자기 후 밝기 키가 작동하지 않음";
+"Please try again later." = "나중에 다시 시도해 주세요.";
+"Reference: %@" = "참조 번호: %1$@";
+"Remove image" = "이미지 제거";
+"Report a problem" = "문제 신고";
+"Report a problem…" = "문제 신고…";
+"Report saved" = "보고서가 저장됨";
+"Report sent. Thank you!" = "보고서를 보냈습니다. 감사합니다!";
+"Screenshots" = "스크린샷";
+"Send crash and error reports" = "충돌 및 오류 보고서 보내기";
+"Send report" = "보고서 보내기";
+"Summary" = "요약";
+"The report could not be sent" = "보고서를 보낼 수 없습니다";
+"The report includes the LeanMac log, the app and macOS versions and the Mac model. Your name, home folder, computer name and network addresses are removed first." = "보고서에는 LeanMac 로그, 앱 및 macOS 버전, Mac 모델이 포함됩니다. 이름, 홈 폴더, 컴퓨터 이름, 네트워크 주소는 미리 제거됩니다.";
+"The report server could not be reached. LeanMac sends the report automatically later." = "보고서 서버에 연결할 수 없습니다. LeanMac이 나중에 자동으로 보냅니다.";
+"This file could not be read." = "이 파일을 읽을 수 없습니다.";
+"View log" = "로그 보기";
+"What happened?" = "무슨 일이 있었나요?";

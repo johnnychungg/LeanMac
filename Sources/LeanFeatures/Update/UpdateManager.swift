@@ -320,6 +320,9 @@ public final class UpdateManager: ObservableObject {
 
     private func failInstall(_ error: Error, manifest: UpdateManifest, automatic: Bool) {
         appLog("Update install failed: \(error)")
+        if case UpdateError.network = error {} else {
+            AppErrors.record("update.install", "Update to \(manifest.version) failed", message: "\(error)")
+        }
         guard automatic else {
             state = .failed(Self.message(for: error))
             return

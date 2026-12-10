@@ -558,3 +558,32 @@
 "Delete %@ item(s) permanently?" = "要永久删除 %@ 个项目吗？";
 "Could not delete %@ item(s)" = "无法删除 %@ 个项目";
 "Deleted %@ item(s) permanently (%@)" = "已永久删除 %@ 个项目（%@）";
+
+/* Error reporting */
+"%@ reports waiting to be sent" = "%1$@ 个报告等待发送";
+"Add images…" = "添加图片…";
+"Automatic, with personal details removed from the log." = "自动发送，日志中的个人信息会被移除。";
+"Close" = "关闭";
+"Crash and error reports, with personal details removed, help fix problems. Turn this off in Settings → Diagnostics." = "已移除个人信息的崩溃和错误报告有助于修复问题。可在设置 → 诊断信息中关闭。";
+"Describe what you did, what you expected and what happened instead (at least 10 characters)." = "请描述你做了什么、预期结果以及实际发生了什么（至少 10 个字符）。";
+"Drop or paste images here" = "将图片拖到或粘贴到此处";
+"LeanMac now reports crashes" = "LeanMac 现在会报告崩溃";
+"Only PNG, JPEG, HEIC or TIFF images can be attached." = "只能附加 PNG、JPEG、HEIC 或 TIFF 图片。";
+"Optional, e.g. Brightness keys stop working after sleep" = "可选，例如：睡眠后亮度键失效";
+"Please try again later." = "请稍后再试。";
+"Reference: %@" = "参考编号：%1$@";
+"Remove image" = "移除图片";
+"Report a problem" = "报告问题";
+"Report a problem…" = "报告问题…";
+"Report saved" = "报告已保存";
+"Report sent. Thank you!" = "报告已发送。谢谢！";
+"Screenshots" = "截图";
+"Send crash and error reports" = "发送崩溃和错误报告";
+"Send report" = "发送报告";
+"Summary" = "摘要";
+"The report could not be sent" = "无法发送报告";
+"The report includes the LeanMac log, the app and macOS versions and the Mac model. Your name, home folder, computer name and network addresses are removed first." = "报告包含 LeanMac 日志、App 和 macOS 版本以及 Mac 机型。你的姓名、个人文件夹、电脑名称和网络地址会先被移除。";
+"The report server could not be reached. LeanMac sends the report automatically later." = "无法连接报告服务器。LeanMac 稍后会自动发送报告。";
+"This file could not be read." = "无法读取此文件。";
+"View log" = "查看日志";
+"What happened?" = "发生了什么？";

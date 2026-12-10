@@ -558,3 +558,32 @@
 "Delete %@ item(s) permanently?" = "¿Eliminar definitivamente %@ elemento(s)?";
 "Could not delete %@ item(s)" = "No se pudieron eliminar %@ elemento(s)";
 "Deleted %@ item(s) permanently (%@)" = "Se eliminaron definitivamente %@ elemento(s) (%@)";
+
+/* Error reporting */
+"%@ reports waiting to be sent" = "%1$@ informes pendientes de envío";
+"Add images…" = "Añadir imágenes…";
+"Automatic, with personal details removed from the log." = "Automático, sin datos personales en el registro.";
+"Close" = "Cerrar";
+"Crash and error reports, with personal details removed, help fix problems. Turn this off in Settings → Diagnostics." = "Los informes de fallos y errores, sin datos personales, ayudan a corregir problemas. Desactívalos en Ajustes → Diagnóstico.";
+"Describe what you did, what you expected and what happened instead (at least 10 characters)." = "Describe qué hiciste, qué esperabas y qué ocurrió en su lugar (al menos 10 caracteres).";
+"Drop or paste images here" = "Suelta o pega imágenes aquí";
+"LeanMac now reports crashes" = "LeanMac ahora informa de los fallos";
+"Only PNG, JPEG, HEIC or TIFF images can be attached." = "Solo se pueden adjuntar imágenes PNG, JPEG, HEIC o TIFF.";
+"Optional, e.g. Brightness keys stop working after sleep" = "Opcional, p. ej. Las teclas de brillo dejan de funcionar tras el reposo";
+"Please try again later." = "Inténtalo de nuevo más tarde.";
+"Reference: %@" = "Referencia: %1$@";
+"Remove image" = "Quitar imagen";
+"Report a problem" = "Informar de un problema";
+"Report a problem…" = "Informar de un problema…";
+"Report saved" = "Informe guardado";
+"Report sent. Thank you!" = "Informe enviado. ¡Gracias!";
+"Screenshots" = "Capturas de pantalla";
+"Send crash and error reports" = "Enviar informes de fallos y errores";
+"Send report" = "Enviar informe";
+"Summary" = "Resumen";
+"The report could not be sent" = "No se pudo enviar el informe";
+"The report includes the LeanMac log, the app and macOS versions and the Mac model. Your name, home folder, computer name and network addresses are removed first." = "El informe incluye el registro de LeanMac, las versiones de la app y de macOS y el modelo de Mac. Antes se eliminan tu nombre, tu carpeta de inicio, el nombre del ordenador y las direcciones de red.";
+"The report server could not be reached. LeanMac sends the report automatically later." = "No se pudo contactar con el servidor de informes. LeanMac enviará el informe automáticamente más tarde.";
+"This file could not be read." = "No se pudo leer este archivo.";
+"View log" = "Ver registro";
+"What happened?" = "¿Qué ha pasado?";

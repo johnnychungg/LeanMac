@@ -32,7 +32,7 @@ LeanMac lives in the menu bar and opens a single popover with four tabs:
 | **Tools** | **Utilities** (Keep awake, window tools, Finder cut and paste, Reduce effects) · **Startup** items · **Processes** by energy use |
 | **Cleaner** | **Junk** · **Uninstall** apps with their leftovers · **Large files** |
 
-It is written in Swift, free and open source, with no account, ads, subscription or telemetry. Every feature is optional: turn on what you need and grant permissions as you go.
+It is written in Swift, free and open source, with no account, ads or subscription. Every feature is optional: turn on what you need and grant permissions as you go.
 
 ## Features
 
@@ -137,7 +137,7 @@ The helper is a small script installed with your administrator approval. A user-
 
 ## Updates, privacy and security
 
-The update check is the only network access LeanMac makes, and it talks only to GitHub. Before installing an update LeanMac verifies the signed metadata, the download checksum and the app's signing identity. LeanMac checks at launch and then hourly, and installs a new version by itself while its window is closed, then tells you it was updated. Turn automatic install off in **Settings → Updates**; LeanMac then shows an **Update** button next to its name when a new version is out. Self-built copies are updated by rebuilding from source.
+LeanMac makes two kinds of network access. The update check talks only to GitHub. Crash and error reports go to LeanMac's own report server: crashes and unexpected errors are sent automatically, and **Settings → Report a problem…** lets you describe a problem and attach screenshots. Reports include the LeanMac log, the app and macOS versions and the Mac model; your name, home folder, computer name, serial number, e-mail and network addresses are removed on your Mac first, and only the maintainer can read reports. Turn automatic reports off in **Settings → Diagnostics**. Before installing an update LeanMac verifies the signed metadata, the download checksum and the app's signing identity. LeanMac checks at launch and then hourly, and installs a new version by itself while its window is closed, then tells you it was updated. Turn automatic install off in **Settings → Updates**; LeanMac then shows an **Update** button next to its name when a new version is out. Self-built copies are updated by rebuilding from source.
 
 Some hardware features rely on private macOS interfaces and may stop working after an OS update or on a different model. See the [security policy](.github/SECURITY.md), the update design ([ADR 0004](Docs/adr/0004-update-check.md), [ADR 0005](Docs/adr/0005-automatic-update-install.md)) and the [third-party notices](Docs/third-party.md).
 
