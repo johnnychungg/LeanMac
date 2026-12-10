@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.6.5 - 2026-12-10
+
+LeanMac 1.6.5 simplifies Settings → Updates and shows an **Update** button when a new version is out. No helper reinstall is needed.
+
+### Changed
+
+- **Update button** (popover header). When a newer version is available and is not installing by itself, an **Update** button appears next to the LeanMac name. Click it to install; it shows **Updating…** while the new version downloads.
+- **Settings → Updates** now has two rows: the version with **Check now**, **Install** or **Skip**, and the **Install updates automatically** switch. Each row has its own icon.
+- **Update checks always run**, at launch and then hourly. The **Check for updates automatically** switch was removed so that every copy learns about new releases. Turn off **Install updates automatically** if you prefer to install each version yourself.
+
+### Compatibility and upgrade
+
+- Requires macOS 14 or later on Apple Silicon. Helper version 4 is unchanged; no reinstall is needed.
+- LeanMac 1.6.4 installs this release by itself while its window is closed. LeanMac 1.6.3 and earlier need one manual install from Settings → Updates or the DMG.
+
 ## 1.6.4 - 2026-12-09
 
 LeanMac 1.6.4 installs updates by itself. It checks at launch and then hourly, and restarts into a new version only while you are not using it. No helper reinstall is needed.
