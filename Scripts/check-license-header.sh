@@ -11,6 +11,13 @@ while IFS= read -r file; do
         echo "LICENSE: missing SPDX header: $file"
         status=1
     fi
-done < <(find Sources App Tests Scripts -type f \( -name '*.swift' -o -name '*.sh' -o -name '*.py' -o -name 'leanmac-power' \) | sort; echo Package.swift; echo build.sh)
+done < <(
+    find Sources App Tests Scripts Services \
+        \( -name node_modules -o -name .wrangler \) -prune -o \
+        -type f \( -name '*.swift' -o -name '*.sh' -o -name '*.py' -o -name 'leanmac-power' \
+            -o -name '*.ts' -o -name '*.js' -o -name '*.mjs' -o -name '*.sql' -o -name '*.jsonc' \) -print | sort
+    echo Package.swift
+    echo build.sh
+)
 [ $status -eq 0 ] && echo "License headers present."
 exit $status
