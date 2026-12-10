@@ -408,7 +408,6 @@
 "Version %@" = "Versión %@";
 "Fan" = "Ventilador";
 "No fan" = "Sin ventilador";
-"Fan %@: %@–%@ rpm" = "Ventilador %@: %@–%@ rpm";
 "Installed" = "Instalado";
 "Update needed" = "Actualización necesaria";
 "LeanMac helper needs an update" = "El asistente de LeanMac necesita una actualización";
@@ -593,3 +592,8 @@
 "Wear" = "Desgaste";
 "Health is estimated from the battery's nominal capacity until macOS reports its own figure." = "La salud se estima a partir de la capacidad nominal de la batería hasta que macOS indique su propia cifra.";
 "Health is the capacity now compared with the design capacity, as shown in System Settings → Battery." = "La salud es la capacidad actual comparada con la capacidad de diseño, como se muestra en Ajustes del Sistema → Batería.";
+"Fan %@" = "Ventilador %@";
+"target %@ rpm" = "objetivo %@ rpm";
+"measured %@ rpm" = "medido %@ rpm";
+"%@ fans" = "%@ ventiladores";
+"showing %@ of %@ fans" = "se muestran %1$@ de %2$@ ventiladores";

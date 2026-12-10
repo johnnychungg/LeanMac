@@ -602,25 +602,51 @@ enum MonLevel {
 }
 
 private struct FanTile: View {
-    let fans: [FanInfo]?
+    let reading: FanReading?
+    let history: FanSpeedHistory
     let isLoaded: Bool
+
+    /// Up to this many fans are listed one by one; more show the fastest fan only.
+    static let listedFans = 2
+
+    private var fans: [FanInfo] { reading?.fans ?? [] }
+    private var speeds: [Int?] { fans.map(history.displayRPM) }
 
     private var status: String {
         guard isLoaded else { return tr("Checking...") }
-        guard let fans else { return tr("Fan speed unavailable") }
-        if fans.isEmpty { return tr("No fan") }
-        return fans.contains { $0.rpm > 0 } ? tr("Spinning") : tr("Fans stopped")
+        guard let reading else { return tr("Fan speed unavailable") }
+        if reading.fans.isEmpty { return tr("No fan") }
+        let spinning = speeds.contains { ($0 ?? 0) > 0 } ? tr("Spinning") : tr("Fans stopped")
+        guard reading.totalCount > Self.listedFans else { return spinning }
+        if reading.totalCount > fans.count {
+            return spinning + " · " + tr("showing \(fans.count) of \(reading.totalCount) fans")
+        }
+        return spinning + " · " + tr("\(reading.totalCount) fans")
     }
 
     private var speed: String {
-        guard let fans, !fans.isEmpty else { return "–" }
-        let speeds = fans.allSatisfy { $0.rpm == 0 } ? "0" : fans.map { String($0.rpm) }.joined(separator: " / ")
-        return speeds + " rpm"
+        guard !fans.isEmpty else { return "–" }
+        if speeds.allSatisfy({ ($0 ?? 0) == 0 }) && speeds.contains(where: { $0 != nil }) { return "0 rpm" }
+        if fans.count > Self.listedFans {
+            return speeds.compactMap { $0 }.max().map { "\($0) rpm" } ?? "–"
+        }
+        return speeds.map { $0.map(String.init) ?? "–" }.joined(separator: " / ") + " rpm"
+    }
+
+    /// One line per fan: target and measured speed, and its range.
+    private var details: String {
+        fans.map { fan in
+            var line = tr("Fan \(fan.index + 1)") + ": "
+            if let target = fan.targetRPM { line += tr("target \(target) rpm") + ", " }
+            line += tr("measured \(fan.rpm.map(String.init) ?? "–") rpm")
+            if fan.maxRPM > 0 { line += " (\(fan.minRPM)–\(fan.maxRPM) rpm)" }
+            return line
+        }.joined(separator: "\n")
     }
 
     var body: some View {
         MonTile(title: tr("Fan"), icon: "fan", tint: .heat, value: speed, level: nil, detail: [status])
-            .help(fans?.map { tr("Fan \($0.index + 1): \($0.minRPM)–\($0.maxRPM) rpm") }.joined(separator: "\n") ?? "")
+            .help(details)
     }
 }
 
@@ -748,7 +774,7 @@ struct ThermalView: View {
                 MonTile(title: "SSD", icon: "internaldrive", tint: .display, value: pct(usedPercent), level: level,
                         detail: [level.storageLabel, String(format: "%.0f / %.0f GB", d.used / 1e9, d.total / 1e9)])
             }
-            FanTile(fans: thermalManager.fans, isLoaded: thermalManager.fansRead)
+            FanTile(reading: thermalManager.fans, history: thermalManager.fanHistory, isLoaded: thermalManager.fansRead)
         }
 
         HStack(spacing: 14) {
