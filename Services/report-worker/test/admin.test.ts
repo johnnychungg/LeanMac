@@ -242,6 +242,25 @@ describe("admin API", () => {
     expect(await res.text()).toBe("first line\nsecret-free log\n");
   });
 
+  it("downloads an investigation file with details, log, image links and the source version", async () => {
+    const id = await seedReport({ context: { crashedVersion: "1.6.6" } }, true);
+    const { worker } = admin();
+    const res = await worker.fetch(adminRequest(`/api/reports/${id}/ai-context`, token), env, ctx());
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");
+    expect(res.headers.get("Content-Disposition")).toBe(`attachment; filename="leanmac-${id}.md"`);
+    expect(res.headers.get("Content-Security-Policy")).toContain("sandbox");
+    const md = await res.text();
+    expect(md).toContain("| Source version | 1.6.6 |");
+    expect(md).toContain("git switch --detach v1.6.6");
+    expect(md).toContain("Thread 0 Crashed");
+    expect(md).toContain("first line\nsecret-free log");
+    expect(md).toContain(`/api/reports/${id}/images/0`);
+    expect(md).not.toMatch(/[0-9a-f]{64}/);
+    const post = await worker.fetch(adminRequest(`/api/reports/${id}/ai-context`, token, { method: "POST" }), env, ctx());
+    expect(post.status).not.toBe(200);
+  });
+
   it("serves images inline with nosniff and a sandbox CSP", async () => {
     const id = await seedReport({}, true);
     const { worker } = admin();

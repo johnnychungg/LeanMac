@@ -3,6 +3,7 @@
 // JSON API for the admin dashboard. Callers have already passed the Access check.
 
 import type { Deps, Env } from "../env";
+import { buildAiContext } from "./aicontext";
 import { GitHubError, ISSUE_LIMITS, buildIssueDraft, createIssue, type DraftSource } from "../github";
 import { REPORT_ID_PATTERN, error, json, notFound, withBaseHeaders } from "../http";
 
@@ -169,6 +170,49 @@ async function downloadLog(env: Env, row: ReportRow): Promise<Response> {
   });
 }
 
+async function readText(env: Env, key: string | null, gzip = false): Promise<string | null> {
+  if (!key) return null;
+  const object = await env.BUCKET.get(key);
+  if (!object) return null;
+  if (!gzip) return object.text();
+  return new Response(object.body.pipeThrough(new DecompressionStream("gzip"))).text();
+}
+
+async function downloadAiContext(url: URL, env: Env, row: ReportRow): Promise<Response> {
+  const imageUrls = (JSON.parse(row.image_keys_json) as string[])
+    .map((key) => /\/image(\d)\.\w+$/.exec(key)?.[1])
+    .filter((n): n is string => n !== undefined)
+    .map((n) => `${url.origin}/api/reports/${row.id}/images/${n}`);
+  const markdown = buildAiContext({
+    id: row.id,
+    kind: row.kind,
+    status: row.status,
+    createdAt: row.created_at,
+    occurredAt: row.occurred_at,
+    appVersion: row.app_version,
+    appBuild: row.app_build,
+    os: row.os,
+    model: row.model,
+    arch: row.arch,
+    locale: row.locale,
+    installId: row.install_id,
+    signature: row.signature,
+    title: row.title,
+    message: row.message,
+    context: JSON.parse(row.context_json) as Record<string, unknown>,
+    details: await readText(env, row.details_r2_key),
+    log: await readText(env, row.log_r2_key, true),
+    imageUrls,
+  });
+  return new Response(markdown, {
+    headers: withBaseHeaders({
+      "Content-Type": "text/markdown; charset=utf-8",
+      "Content-Disposition": `attachment; filename="leanmac-${row.id}.md"`,
+      "Content-Security-Policy": "default-src 'none'; sandbox",
+    }),
+  });
+}
+
 async function getImage(env: Env, row: ReportRow, index: string): Promise<Response> {
   const key = (JSON.parse(row.image_keys_json) as string[]).find((k) => k.startsWith(`reports/${row.id}/image${index}.`));
   if (!key) return notFound();
@@ -263,7 +307,7 @@ export async function handleAdminApi(request: Request, url: URL, env: Env, deps:
   if (path === "/api/reports") return method === "GET" ? listReports(url, env) : error(405, "method_not_allowed");
   if (path === "/api/signatures") return method === "GET" ? listSignatures(url, env) : error(405, "method_not_allowed");
 
-  const match = /^\/api\/reports\/([^/]+)(\/log|\/images\/([0-4])|\/github-issue)?$/.exec(path);
+  const match = /^\/api\/reports\/([^/]+)(\/log|\/images\/([0-4])|\/github-issue|\/ai-context)?$/.exec(path);
   if (!match) return notFound();
   const id = match[1]!;
   if (!REPORT_ID_PATTERN.test(id)) return notFound();
@@ -277,6 +321,7 @@ export async function handleAdminApi(request: Request, url: URL, env: Env, deps:
     return error(405, "method_not_allowed");
   }
   if (sub === "/log") return method === "GET" ? downloadLog(env, row) : error(405, "method_not_allowed");
+  if (sub === "/ai-context") return method === "GET" ? downloadAiContext(url, env, row) : error(405, "method_not_allowed");
   if (sub === "/github-issue") {
     if (method === "GET") return json(buildIssueDraft(row));
     if (method === "POST") return postIssue(request, env, deps, row);
