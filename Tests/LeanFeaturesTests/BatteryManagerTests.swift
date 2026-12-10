@@ -64,6 +64,46 @@ struct BatteryManagerTests {
         #expect(manager.currentLevel == 42)
     }
 
+    private final class RecordingNotifier: Notifying, @unchecked Sendable {
+        private let lock = NSLock()
+        private var titles: [String] = []
+        func send(title: String, body: String, sound: Bool) { lock.lock(); titles.append(title); lock.unlock() }
+        func lowBatteryAlerts() -> Int {
+            lock.lock(); defer { lock.unlock() }
+            return titles.filter { $0.contains("10%") }.count
+        }
+    }
+
+    @Test func lowBatteryAlertIgnoresAClearedFlagWhileTheAdapterIsStillAttached() {
+        let notifier = RecordingNotifier()
+        let previous = Notifier.sender
+        Notifier.sender = notifier
+        defer { Notifier.sender = previous }
+
+        // ExternalConnected lags behind an SMC adapter restore while the cable is still in.
+        var s = snapshot(level: 8, plugged: false)
+        s.isAdapterPhysicallyConnected = true
+        let reader = FakeBatteryReader(.snapshot(s))
+        let manager = BatteryManager(services: .fake(reader: reader))
+        manager.isSmartAlertsEnabled = true
+        manager.refreshBatteryInfo()
+        manager.onBatterySince = Date().addingTimeInterval(-3600)
+        manager.refreshBatteryInfo()
+        #expect(manager.onBatterySince == nil)
+        #expect(notifier.lowBatteryAlerts() == 0)
+
+        // Really on battery: the first reading only starts the settle delay.
+        s.isAdapterPhysicallyConnected = false
+        reader.result = .snapshot(s)
+        manager.refreshBatteryInfo()
+        #expect(manager.onBatterySince != nil)
+        #expect(notifier.lowBatteryAlerts() == 0)
+
+        manager.onBatterySince = Date().addingTimeInterval(-BatteryManager.onBatteryAlertDelay - 1)
+        manager.refreshBatteryInfo()
+        #expect(notifier.lowBatteryAlerts() == 1)
+    }
+
     @Test func lockingChargeSendsOneValidatedHelperCommand() async {
         let helper = FakeHelperGateway()
         let manager = BatteryManager(services: .fake(
