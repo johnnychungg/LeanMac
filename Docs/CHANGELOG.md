@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.7.0 - 2026-12-10
+
+LeanMac 1.7.0 adds crash and error reporting, so problems can be found and fixed without users having to write them up. No helper reinstall is needed.
+
+### Added
+
+- **Automatic crash and error reports** (Settings → Diagnostics). When LeanMac crashes or hits an unexpected error, such as a failed update install or a charger command that did not apply, it sends a report to LeanMac's own report server. Crashes are picked up at the next launch. Reports are on by default; turn **Send crash and error reports** off to stop them and discard automatic reports that are still waiting to be sent.
+- **Report a problem** (Settings → Diagnostics → Report a problem…). Describe what happened and attach up to five screenshots by choosing, dropping or pasting them. The report always includes the LeanMac log; **View log** shows exactly what will be sent. If the server cannot be reached, the report is kept and sent later.
+
+### Privacy
+
+- Before anything leaves your Mac, LeanMac removes your name, home folder, computer name, serial number, e-mail and network addresses from the log. Reports carry the app and macOS versions and the Mac model, and only the maintainer can read them. LeanMac sends at most one automatic report per problem per day.
+
+### Compatibility and upgrade
+
+- Requires macOS 14 or later on Apple Silicon. Helper version 4 is unchanged; no reinstall is needed.
+- LeanMac 1.6.4 and later install this release by themselves.
+
 ## 1.6.6 - 2026-12-10
 
 LeanMac 1.6.6 stops false battery alerts while the charger is plugged in. No helper reinstall is needed.
