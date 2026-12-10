@@ -44,10 +44,16 @@ public struct ReportPayload: Equatable, Sendable {
 
     /// Cleans the text and keeps it within the byte limit, cutting on a character boundary.
     static func limitDetails(_ text: String) -> String {
-        var cleaned = ErrorReport.clean(text, max: Int.max)
-        while cleaned.utf8.count > ReportConfig.maxDetailsBytes {
-            cleaned = String(cleaned.prefix(cleaned.count - max(1, (cleaned.utf8.count - ReportConfig.maxDetailsBytes) / 4)))
+        let cleaned = ErrorReport.clean(text, max: Int.max)
+        guard cleaned.utf8.count > ReportConfig.maxDetailsBytes else { return cleaned }
+        var bytes = 0
+        var end = cleaned.startIndex
+        for index in cleaned.indices {
+            let size = cleaned[index].utf8.count
+            if bytes + size > ReportConfig.maxDetailsBytes { break }
+            bytes += size
+            end = cleaned.index(after: index)
         }
-        return cleaned
+        return String(cleaned[..<end])
     }
 }
