@@ -14,7 +14,15 @@ public final class FileLogSink: LogSink, @unchecked Sendable {
     private let lock = NSLock()
 
     public static var defaultPath: String {
-        NSHomeDirectory() + "/Library/Logs/LeanMac/leanmac.log"
+        // Test runs must not write into the user's real log: it is attached to error reports.
+        if isTestProcess { return NSTemporaryDirectory() + "LeanMac-tests/leanmac.log" }
+        return NSHomeDirectory() + "/Library/Logs/LeanMac/leanmac.log"
+    }
+
+    static var isTestProcess: Bool {
+        let id = Bundle.main.bundleIdentifier ?? ""
+        return id.hasPrefix("swiftpm-testing-helper") || ProcessInfo.processInfo.processName == "xctest"
+            || NSClassFromString("XCTestCase") != nil
     }
 
     public init(path: String = FileLogSink.defaultPath) { self.path = path }
