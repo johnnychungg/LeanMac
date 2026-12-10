@@ -116,9 +116,11 @@ Report ids are ULIDs (26 characters, Crockford base32, time-sortable).
   (`IP_SALT` secret) is stored; the raw IP is never written anywhere. A request blocked per install or per IP does
   not consume the global budget.
 - Order of checks: size and type, schema, idempotency, rate limits, storage.
-- Crash and error dedup: `signatures(signature, kind, app_version, ...)` counts every report. Once a signature already
-  has 20 reports for the same app version, new reports with it keep only their D1 metadata (including `title` and
-  `message`); `details`, `log` and images are not stored, and the row is marked `attachments_dropped = 1`.
+- Crash and error dedup: `signatures(signature, kind, app_version, ...)` counts every report (lifetime total for the
+  dashboard). While 20 reports with attachments are still stored for the same signature, kind and app version, new
+  reports keep only their D1 metadata (including `title` and `message`); `details`, `log` and images are not stored,
+  and the row is marked `attachments_dropped = 1`. The cap counts stored rows, so it reopens once retention removes
+  older full reports.
 
 ## Storage and retention
 

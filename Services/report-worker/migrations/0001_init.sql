@@ -32,6 +32,8 @@ CREATE INDEX reports_kind_created ON reports (kind, created_at DESC, id DESC);
 CREATE INDEX reports_status_created ON reports (status, created_at DESC, id DESC);
 CREATE INDEX reports_signature_created ON reports (signature, created_at DESC, id DESC);
 CREATE INDEX reports_version_created ON reports (app_version, created_at DESC, id DESC);
+-- Signature cap lookup: full reports still stored per signature, kind and version.
+CREATE INDEX reports_signature_cap ON reports (signature, kind, app_version, attachments_dropped);
 
 CREATE TABLE signatures (
     signature TEXT NOT NULL,

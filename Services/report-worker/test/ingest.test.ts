@@ -417,12 +417,27 @@ describe("rate limits", () => {
 });
 
 describe("signature dedup cap", () => {
-  async function seedSignature(count: number, version = "1.6.6"): Promise<void> {
+  const SIGNATURE = "EXC_BAD_ACCESS BatteryManager.refresh";
+
+  /** Seeds `full` stored reports with attachments, `dropped` metadata-only ones, and the lifetime counter. */
+  async function seedStored(opts: { full: number; dropped?: number; count?: number; version?: string }): Promise<void> {
+    const version = opts.version ?? "1.6.6";
+    const dropped = opts.dropped ?? 0;
+    const stmt = env.DB.prepare(
+      `INSERT INTO reports (id, client_report_id, install_id, kind, created_at, occurred_at, app_version, app_build,
+         os, model, arch, locale, signature, title, message, ip_hash, attachments_dropped)
+       VALUES (?1, ?2, 'i', 'crash', ?3, '2026-12-01T00:00:00Z', ?4, 1, '15.0', 'Mac', 'arm64', 'en', ?5, 't', '', 'h', ?6)`,
+    );
+    const rows = [];
+    for (let i = 0; i < opts.full + dropped; i++) {
+      rows.push(stmt.bind(`01J${version.replace(/\./g, "")}${String(i).padStart(20, "0")}`, crypto.randomUUID(), NOW - 1000 + i, version, SIGNATURE, i < opts.full ? 0 : 1));
+    }
+    if (rows.length) await env.DB.batch(rows);
     await env.DB.prepare(
       `INSERT INTO signatures (signature, kind, app_version, first_seen, last_seen, count, last_report_id)
-       VALUES (?1, 'crash', ?2, ?3, ?3, ?4, '01JEXAMPLEEXAMPLEEXAMPLE00')`,
+       VALUES (?1, 'crash', ?2, ?3, ?3, ?4, 'x')`,
     )
-      .bind("EXC_BAD_ACCESS BatteryManager.refresh", version, NOW - 1000, count)
+      .bind(SIGNATURE, version, NOW - 1000, opts.count ?? opts.full + dropped)
       .run();
   }
 
@@ -437,16 +452,17 @@ describe("signature dedup cap", () => {
     );
   }
 
-  it("keeps attachments while fewer than 20 reports exist for the signature and version", async () => {
-    await seedSignature(19);
+  it("keeps attachments while fewer than 20 full reports are stored for the signature and version", async () => {
+    await seedStored({ full: 19, dropped: 30 });
     const res = await postWithFiles();
     expect(res.status).toBe(202);
     const { id } = (await res.json()) as { id: string };
     expect((await r2Keys(`reports/${id}/`)).length).toBe(3);
+    expect((await reportRow(id)).attachments_dropped).toBe(0);
   });
 
-  it("stores only metadata once 20 reports exist, and keeps counting", async () => {
-    await seedSignature(20);
+  it("stores only metadata once 20 full reports are stored, and keeps counting", async () => {
+    await seedStored({ full: 20 });
     const res = await postWithFiles();
     expect(res.status).toBe(202);
     const { id } = (await res.json()) as { id: string };
@@ -458,8 +474,17 @@ describe("signature dedup cap", () => {
     expect(sig).toEqual({ count: 21, last_report_id: id });
   });
 
+  it("reopens the cap when retention has removed earlier full reports", async () => {
+    await seedStored({ full: 3, count: 50 });
+    const res = await postWithFiles();
+    const { id } = (await res.json()) as { id: string };
+    expect((await r2Keys(`reports/${id}/`)).length).toBe(3);
+    const sig = await env.DB.prepare("SELECT count FROM signatures").first<{ count: number }>();
+    expect(sig!.count).toBe(51);
+  });
+
   it("counts each app version separately", async () => {
-    await seedSignature(50, "1.6.5");
+    await seedStored({ full: 20, version: "1.6.5" });
     const res = await postWithFiles();
     const { id } = (await res.json()) as { id: string };
     expect((await r2Keys(`reports/${id}/`)).length).toBe(3);

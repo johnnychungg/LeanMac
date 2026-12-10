@@ -206,16 +206,20 @@ export async function handleIngest(request: Request, env: Env, deps: Deps): Prom
     });
   }
 
-  // Signature cap: after SIGNATURE_FULL_REPORTS reports for one signature and app version,
-  // keep only the D1 metadata (no details, log or images).
+  // Signature cap: while SIGNATURE_FULL_REPORTS stored reports with attachments exist for one
+  // signature, kind and app version, keep only the D1 metadata (no details, log or images).
+  // Counts surviving rows rather than the lifetime total, so the cap reopens after retention.
   let metadataOnly = false;
   if (report.signature !== null && report.kind !== "user") {
-    const sig = await env.DB.prepare(
-      "SELECT count FROM signatures WHERE signature = ?1 AND kind = ?2 AND app_version = ?3",
+    const stored = await env.DB.prepare(
+      `SELECT COUNT(*) AS n FROM (
+         SELECT 1 FROM reports
+         WHERE signature = ?1 AND kind = ?2 AND app_version = ?3 AND attachments_dropped = 0
+         LIMIT ?4)`,
     )
-      .bind(report.signature, report.kind, report.app.version)
-      .first<{ count: number }>();
-    metadataOnly = (sig?.count ?? 0) >= SIGNATURE_FULL_REPORTS;
+      .bind(report.signature, report.kind, report.app.version, SIGNATURE_FULL_REPORTS)
+      .first<{ n: number }>();
+    metadataOnly = (stored?.n ?? 0) >= SIGNATURE_FULL_REPORTS;
   }
 
   const id = ulid(now);
