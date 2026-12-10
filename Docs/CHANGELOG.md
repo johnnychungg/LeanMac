@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.7.2 - 2026-12-10
+
+LeanMac 1.7.2 shows the battery's real health and capacity. No helper reinstall is needed.
+
+### Added
+
+- **Battery capacity** (Hardware → Battery). A new card shows the design capacity and the charge the battery holds when full today, both in mAh, how much it has worn (percent and mAh), and the cycle count against the cycles the battery is designed for.
+
+### Fixed
+
+- **Battery health** (Hardware → Battery → Health). Health always showed 100% on recent macOS versions, because the capacity values had moved in the battery's system data. Health now matches **Maximum Capacity** in System Settings → Battery: the capacity now compared with the design capacity. Until macOS reports its figure, LeanMac shows an estimate and says so. A new battery can read above 100%.
+
+### Compatibility and upgrade
+
+- Requires macOS 14 or later on Apple Silicon. Helper version 4 is unchanged; no reinstall is needed.
+- LeanMac 1.6.4 and later install this release by themselves.
+
 ## 1.7.1 - 2026-12-10
 
 LeanMac 1.7.1 fixes the size of the Report a problem window. No helper reinstall is needed.
