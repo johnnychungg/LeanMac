@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.6.6 - 2026-12-10
+
+LeanMac 1.6.6 stops false battery alerts while the charger is plugged in. No helper reinstall is needed.
+
+### Fixed
+
+- **Battery alerts** (Battery → Warn under 20% with external display). "External display in use on battery" and the low battery alerts could appear while the charger was plugged in, when the MagSafe or USB-C connector lost contact for about a second. LeanMac now alerts only after the Mac has run on battery, with no adapter attached, for at least a minute.
+
+### Compatibility and upgrade
+
+- Requires macOS 14 or later on Apple Silicon. Helper version 4 is unchanged; no reinstall is needed.
+- LeanMac 1.6.4 and later install this release by themselves.
+
 ## 1.6.5 - 2026-12-10
 
 LeanMac 1.6.5 simplifies Settings → Updates and shows an **Update** button when a new version is out. No helper reinstall is needed.
