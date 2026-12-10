@@ -15,5 +15,8 @@ Shipped languages: `vi`, `ja`, `zh-Hans`, `ko`, `es` (English is the source). To
 3. Add `<string>fr</string>` to `CFBundleLocalizations` in `App/Bundle/Info.plist`.
 4. Run `Scripts/check-l10n.py` – it reports missing, unused and malformed entries.
 
+The project README is translated too: `README.<code>.md` at the repository root, one per shipped language, with a
+language switcher at the top of each. When you add a language, add its README and its link to every switcher.
+
 Placeholders: `%@` is a runtime value, `%1$@`, `%2$@` let you reorder values, `%%` is a literal percent sign.
 Keep them in every translation.
