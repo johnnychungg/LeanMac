@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.7.4 - 2026-12-11
+
+LeanMac 1.7.4 is a maintenance release. The app works exactly like 1.7.3; only the tools used to build and check it changed. No helper reinstall is needed.
+
+### Changed
+
+- **Build and release tools.** The localization check, the update-metadata check and the crash symbolicator are now written in Swift, so building LeanMac from source no longer needs Python. Contributors run `Scripts/check-l10n.swift` instead of `Scripts/check-l10n.py`.
+
+### Compatibility and upgrade
+
+- Requires macOS 14 or later on Apple Silicon. Helper version 4 is unchanged; no reinstall is needed.
+- LeanMac 1.6.4 and later install this release by themselves.
+
 ## 1.7.3 - 2026-12-10
 
 LeanMac 1.7.3 shows steady fan speeds. No helper reinstall is needed.
