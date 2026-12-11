@@ -25,7 +25,7 @@ GitHub issues; the dashboard's **Create GitHub issue** draft already leaves them
    Details to `crash.ips` and run:
 
    ```bash
-   Scripts/symbolicate-crash.py X.Y.Z crash.ips
+   Scripts/symbolicate-crash.swift X.Y.Z crash.ips
    ```
 
    It downloads `LeanMac-X.Y.Z.dSYM.zip` from the release with `gh`, checks that its UUID matches the crashed binary and

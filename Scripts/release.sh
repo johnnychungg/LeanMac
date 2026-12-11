@@ -36,7 +36,7 @@ done
 
 # Run the gates first.
 Scripts/check-architecture.sh
-python3 Scripts/check-l10n.py
+Scripts/check-l10n.swift
 Scripts/check-license-header.sh
 Scripts/test-helper.sh
 swift test
@@ -103,7 +103,7 @@ security find-generic-password -s "$SERVICE" -a "$USER" -w | base64 -D > "$WORK/
 "$OPENSSL" pkeyutl -sign -rawin -inkey "$WORK/key.pem" -in "$WORK/manifest.json" -out "$WORK/sig.bin"
 openssl_signature="$WORK/signature.b64"
 "$OPENSSL" base64 -A -in "$WORK/sig.bin" -out "$openssl_signature"
-python3 Scripts/update-metadata.py verify "$WORK/manifest.json" "$openssl_signature" "$DMG"
+Scripts/update-metadata.swift verify "$WORK/manifest.json" "$openssl_signature" "$DMG"
 cp "$WORK/manifest.json" dist/update.json
 cp "$openssl_signature" dist/update.json.sig
 
@@ -116,4 +116,4 @@ echo "  1. Follow Docs/releasing.md. Edit the generated changelog and save the n
 echo "  2. Review README and demo assets. Include required updates in the release PR with the plist and changelog."
 echo "     Tag the merged main commit v$VERSION after confirming it matches the packaged source."
 echo "  3. Attach $DMG, $DSYM.zip, dist/update.json and dist/update.json.sig."
-echo "  4. Publish with --latest. Follow the one-time Pages migration step only for the transition release."
+echo "  4. Publish with --latest."

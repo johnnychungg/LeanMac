@@ -82,7 +82,7 @@ export function buildAiContext(r: AiContextSource): string {
     lines.push(
       "2. Find the crashed thread in Details (`faultingThread` in a `.ips` file) and its frames in the LeanMac image.",
       version
-        ? `3. For file and line numbers, symbolicate with the release dSYM: \`Scripts/symbolicate-crash.py ${version} <file.ips>\`` +
+        ? `3. For file and line numbers, symbolicate with the release dSYM: \`Scripts/symbolicate-crash.swift ${version} <file.ips>\`` +
             " (see `Docs/triaging-reports.md`; dSYMs exist from 1.7.0 on, older crashes only have function names)."
         : "3. Symbolicate with the dSYM of the crashed version (see `Docs/triaging-reports.md`).",
       "4. Read the Log around the Occurred time; it is the log the app had when it sent the report.",

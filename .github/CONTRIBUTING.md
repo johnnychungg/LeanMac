@@ -14,7 +14,7 @@ You do not need the `JMac Self-Signed` identity or the privileged helper to buil
 ## Checks (run them before every pull request)
 ```bash
 Scripts/check-architecture.sh
-python3 Scripts/check-l10n.py
+Scripts/check-l10n.swift
 Scripts/check-license-header.sh
 Scripts/test-helper.sh
 ```
@@ -29,7 +29,7 @@ on macOS and uses the maintainer's local signing keys.
 2. If it touches hardware, shell or the system, define a port in `Domain/Ports` and implement it in `Sources/LeanPlatform/<Feature>/`.
 3. Add the view model and view in `Sources/LeanFeatures/<Feature>/`.
 4. Register the tab or card (`FeatureRegistry.swift` for tabs).
-5. Wrap every user-visible string in `tr("English text")` and add the Vietnamese translation to `App/Bundle/Localization/vi.lproj/Localizable.strings`; run `Scripts/check-l10n.py`.
+5. Wrap every user-visible string in `tr("English text")` and add the Vietnamese translation to `App/Bundle/Localization/vi.lproj/Localizable.strings`; run `Scripts/check-l10n.swift`.
 6. Add tests using fakes from `LeanTestSupport`, then run all checks.
 
 ## Rules of the road
@@ -39,4 +39,4 @@ on macOS and uses the maintainer's local signing keys.
 - Do not add to `Docs/architecture-allowlist.txt`; it may only shrink.
 
 ## Adding a language
-Copy `App/Bundle/Localization/vi.lproj`, translate the values, and run `Scripts/check-l10n.py`. See `App/Bundle/Localization/README.md`.
+Copy `App/Bundle/Localization/vi.lproj`, translate the values, and run `Scripts/check-l10n.swift`. See `App/Bundle/Localization/README.md`.
