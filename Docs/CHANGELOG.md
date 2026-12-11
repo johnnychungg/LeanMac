@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.7.3 - 2026-12-10
+
+LeanMac 1.7.3 shows steady fan speeds. No helper reinstall is needed.
+
+### Fixed
+
+- **Fan speed** (Hardware → Monitor → Fan). The speed changed on every refresh even when the cooling had not, because it showed each raw reading, which wobbles by about 1% around the speed macOS sets. The tile now shows the speed macOS sets for each fan, so it changes only when macOS speeds the fans up or slows them down. On Macs that do not report it, LeanMac shows the average of the last readings rounded to 50 rpm. Hover the tile to see each fan's set speed, measured speed and range.
+- **Macs with several fans.** With three or more fans the tile shows the fastest fan and the number of fans. A fan that cannot be read shows "–" instead of hiding every fan, and LeanMac now reads up to eight fans.
+
+### Changed
+
+- **README in your language.** The README is now also available in Vietnamese, Japanese, Korean, Simplified Chinese and Spanish; pick a language at the top of the README. The English README remains the reference.
+
+### Compatibility and upgrade
+
+- Requires macOS 14 or later on Apple Silicon. Helper version 4 is unchanged; no reinstall is needed.
+- LeanMac 1.6.4 and later install this release by themselves.
+
 ## 1.7.2 - 2026-12-10
 
 LeanMac 1.7.2 shows the battery's real health and capacity. No helper reinstall is needed.
