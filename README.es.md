@@ -47,10 +47,10 @@ Está escrita en Swift, es gratuita y de código abierto, sin cuenta, anuncios n
 - **Volver al límite tras una carga completa.** Cuando macOS termina una recalibración del indicador al 100%, LeanMac funciona con batería hasta volver a alcanzar el límite. Requiere el asistente.
 - **Recarga temporal al 100%.** Carga al máximo una vez, para un viaje, y luego vuelve al límite (limitador gestionado por LeanMac).
 - **Calibración.** Ejecútala ahora o automáticamente cada 30, 45 o 60 días: descarga hasta el 20%, carga al 100%, reposo de 15 minutos y vuelta a tu límite de carga. Con el asistente, LeanMac hace todo el ciclo estando enchufado; si no, te avisa de cuándo desenchufar y volver a conectar.
-- **Mantener activo con la tapa cerrada.** Mantén el Mac en marcha con la tapa cerrada, para usar una pantalla externa o una descarga larga. También bloquea el reposo por inactividad. Se desactiva solo al 10% de batería, cuando LeanMac se cierra o falla, y al desenchufar si lo limitas a la alimentación por adaptador. Requiere el asistente. No lleves un Mac cerrado en una bolsa mientras está encendido.
-- **Sleep Guard.** Desactiva el Bluetooth al cerrar la tapa para evitar el Dark Wake y el calor en segundo plano, lo restaura al despertar y te informa de cuánta batería se gastó durante el reposo.
+- **Mantener activo con la tapa cerrada.** Mantén el Mac en marcha con la tapa cerrada, para usar una pantalla externa o una descarga larga. También bloquea el reposo por inactividad. Se desactiva solo al 10% de batería, cuando LeanMac se cierra o falla, y al desenchufar si lo limitas a la alimentación por adaptador. Requiere el asistente. Si se desactiva con la tapa ya cerrada y con batería, el Mac entra en reposo. No lleves un Mac cerrado en una bolsa mientras está encendido.
+- **Sleep Guard.** Desactiva el Bluetooth al cerrar la tapa para evitar el Dark Wake y el calor en segundo plano, lo restaura al despertar y te informa de cuánta batería se gastó durante el reposo (se omiten los reposos de menos de 5 minutos).
 - **Detalles e historial.** La salud tal como la informa macOS (capacidad actual comparada con la capacidad de diseño), capacidad de diseño y de carga completa en mAh, desgaste, número de ciclos, temperatura, potencia del adaptador, tiempo restante y un historial de carga paginado que puedes borrar.
-- **Alertas.** Notificaciones de batería baja (20% y 10%), de batería a más de 38 °C y de una pantalla externa que agota la batería por debajo del 20%.
+- **Alertas.** Notificaciones de batería baja (20% y 10%), de batería a más de 38 °C, de una pantalla externa en uso con batería (una vez cada vez que desenchufas) y de una app que mantiene el Mac despierto con batería cuando la pantalla lleva 10 minutos apagada.
 
 ### 🖥️ Pantallas
 

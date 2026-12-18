@@ -47,10 +47,10 @@ App viết bằng Swift, miễn phí và mã nguồn mở, không cần tài kho
 - **Đưa pin về giới hạn sau khi sạc đầy.** Khi macOS làm mới chỉ số pin ở mức 100%, LeanMac chạy bằng pin cho tới khi về lại mức giới hạn. Cần helper.
 - **Sạc đầy 100% tạm thời.** Sạc đầy một lần, ví dụ trước chuyến đi, rồi quay lại mức giới hạn (bộ giới hạn do LeanMac quản lý).
 - **Hiệu chuẩn pin.** Chạy ngay hoặc tự động mỗi 30, 45 hoặc 60 ngày: xả về 20%, sạc lên 100%, nghỉ 15 phút, rồi quay lại mức khóa sạc. Có helper thì LeanMac chạy trọn chu kỳ khi vẫn cắm sạc; nếu không, app sẽ báo bạn lúc nào cần rút và cắm lại sạc.
-- **Gập máy vẫn chạy.** Giữ Mac hoạt động khi gập nắp, để dùng màn hình ngoài hoặc tải tệp lâu. Tính năng này cũng chặn ngủ khi không hoạt động. Nó tự tắt khi pin còn 10%, khi LeanMac thoát hoặc bị crash, và khi rút sạc nếu bạn giới hạn nó chỉ chạy khi cắm adapter. Cần helper. Đừng cho Mac đang chạy và gập nắp vào túi.
-- **Sleep Guard.** Tắt Bluetooth khi gập nắp để tránh Dark Wake và nóng máy ngầm, bật lại khi thức dậy, và cho bạn báo cáo pin đã hao bao nhiêu trong lúc ngủ.
+- **Gập máy vẫn chạy.** Giữ Mac hoạt động khi gập nắp, để dùng màn hình ngoài hoặc tải tệp lâu. Tính năng này cũng chặn ngủ khi không hoạt động. Nó tự tắt khi pin còn 10%, khi LeanMac thoát hoặc bị crash, và khi rút sạc nếu bạn giới hạn nó chỉ chạy khi cắm adapter. Cần helper. Nếu tính năng tự tắt khi nắp đang gập và máy chạy pin, Mac sẽ đi ngủ. Đừng cho Mac đang chạy và gập nắp vào túi.
+- **Sleep Guard.** Tắt Bluetooth khi gập nắp để tránh Dark Wake và nóng máy ngầm, bật lại khi thức dậy, và cho bạn báo cáo pin đã hao bao nhiêu trong lúc ngủ (bỏ qua những lần ngủ dưới 5 phút).
 - **Chi tiết và lịch sử.** Sức khỏe pin theo số liệu của macOS (dung lượng hiện tại so với dung lượng thiết kế), dung lượng thiết kế và dung lượng sạc đầy tính bằng mAh, độ chai, số chu kỳ sạc, nhiệt độ, công suất adapter, thời gian còn lại và lịch sử sạc có phân trang mà bạn có thể xóa.
-- **Cảnh báo.** Thông báo khi pin yếu (20% và 10%), khi pin nóng hơn 38 °C, và khi màn hình ngoài làm pin tụt dưới 20%.
+- **Cảnh báo.** Thông báo khi pin yếu (20% và 10%), khi pin nóng hơn 38 °C, khi dùng màn hình ngoài lúc chạy pin (một lần mỗi lần rút sạc), và khi một app giữ máy thức lúc chạy pin sau khi màn hình đã tắt 10 phút.
 
 ### 🖥️ Màn hình
 
