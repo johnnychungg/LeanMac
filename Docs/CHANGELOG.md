@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.8.0 - 2026-12-18
+
+LeanMac 1.8.0 stops repeated external-display notifications, lets a closed Mac sleep when the lid-closed mode turns off on battery, and tells you when another app keeps the Mac awake on battery. It ships helper version 5, so the helper needs a one-time reinstall.
+
+### Added
+
+- **Sleep blocked on battery.** If the screen has been off for 10 minutes on battery while another app keeps the Mac awake (for example a `caffeinate` started by another app, or audio playback), LeanMac names the app once, with the battery drop. Quit that app or plug in so the Mac can sleep. It follows the **Warn under 20% with external display** switch in Hardware → Battery, like the other battery alerts.
+- **More detailed log** (Settings → Diagnostics). The log now records the version at launch, each notification, power-source changes, sleep and wake, lid-closed mode changes and display changes, with local timestamps, so reported problems can be traced.
+
+### Fixed
+
+- **External display alert.** "External display in use on battery" could repeat every 15 minutes all night, even after the display was unplugged. It now appears once each time the Mac runs on battery with an external display attached, and checks the displays live.
+- **Lid-closed mode.** When the mode turned off with the lid already closed (for example, unplugging a dock with the lid shut while the mode is limited to adapter power), the Mac could stay awake on battery all night. It now goes to sleep, as if you had just closed the lid.
+- **Sleep Guard.** A lid closed and reopened right away no longer sends a "slept 0h0m" report; sleeps under 5 minutes are skipped.
+
+### Compatibility and upgrade
+
+- Requires macOS 14 or later on Apple Silicon.
+- **Reinstall the helper.** This release ships helper version 5. After updating, Hardware → Battery shows **SMC Helper update required**; click Update and approve with your administrator password. Until then, LeanMac-managed charging, holding a lower level and the lid-closed mode are unavailable. The macOS charge limit keeps working without the helper.
+- LeanMac 1.6.4 and later install this release by themselves.
+
 ## 1.7.4 - 2026-12-11
 
 LeanMac 1.7.4 is a maintenance release. The app works exactly like 1.7.3; only the tools used to build and check it changed. No helper reinstall is needed.
