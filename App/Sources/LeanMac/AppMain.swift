@@ -12,9 +12,11 @@ private func displayReconfigCallback(
     flags: CGDisplayChangeSummaryFlags,
     userInfo: UnsafeMutableRawPointer?
 ) {
+    // The "begin" callback arrives before the change is applied, so reading the display list then is pointless.
+    if flags.contains(.beginConfigurationFlag) { return }
     DispatchQueue.main.async {
         MainActor.assumeIsolated {
-            DisplayManager.shared.refreshDisplays()
+            DisplayManager.shared.refreshAfterReconfiguration()
         }
     }
 }

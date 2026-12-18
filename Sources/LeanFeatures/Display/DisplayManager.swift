@@ -171,6 +171,20 @@ public class DisplayManager: ObservableObject {
         return ExternalDisplayState(online: online, awake: online.filter { CGDisplayIsAsleep($0) == 0 })
     }
 
+    private var settledRefresh: DispatchWorkItem?
+
+    /// Called for every display reconfiguration callback. Refreshes now, then once more after the burst of callbacks
+    /// settles: unplugging a dock can leave a mid-change snapshot (wrong display count) until the next display change.
+    public func refreshAfterReconfiguration() {
+        refreshDisplays()
+        settledRefresh?.cancel()
+        let work = DispatchWorkItem {
+            Task { @MainActor in DisplayManager.shared.refreshDisplays() }
+        }
+        settledRefresh = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0, execute: work)
+    }
+
     public func refresh() {
         isRefreshing = true
         refreshDisplays()
