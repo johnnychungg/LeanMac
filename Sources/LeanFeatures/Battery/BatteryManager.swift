@@ -389,6 +389,8 @@ public class BatteryManager: ObservableObject {
     private var displaysOffStartLevel: Int?
     private(set) var hasAlertedSleepBlocker = false
     private var sleepBlockerCheck: DispatchWorkItem?
+    /// Sleep Guard reports are skipped for sleeps shorter than this (a lid closed and reopened right away).
+    static let sleepReportMinimumSeconds = 5 * 60
     /// Last power state written to the log, so only transitions are logged.
     private var lastLoggedPowerState: String?
     private var lastWillSleepDate: Date?
@@ -672,7 +674,7 @@ public class BatteryManager: ObservableObject {
             self.lastSleepRecord = record
             UserDefaults.standard.set(try? JSONEncoder().encode(record), forKey: "battery_last_sleep_record")
 
-            if isSmartAlertsEnabled {
+            if isSmartAlertsEnabled && record.seconds >= Self.sleepReportMinimumSeconds {
                 sendNotification("sleep-report",
                     title: tr("Sleep Guard: sleep report"),
                     body: tr("The Mac slept for \(hours)h\(mins)m. \(drainText).")
