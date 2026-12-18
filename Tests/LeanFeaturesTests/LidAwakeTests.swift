@@ -102,6 +102,38 @@ struct LidAwakeTests {
         #expect(!manager.isLidAwakeActive)
     }
 
+    /// Unplugging during a LeanMac discharge: the adapter must be restored before the lid mode is turned off,
+    /// otherwise the helper sees the adapter still cut and skips putting a closed-lid Mac to sleep.
+    @Test func unpluggingDuringADischargeRestoresTheAdapterBeforeEndingTheLidMode() async {
+        defer { cleanUp() }
+        let helper = FakeHelperGateway()
+        let smc = FakeSMC(["CHLT": [80, 5, 5]])
+        let reader = FakeBatteryReader(.snapshot(snapshot(level: 80, plugged: false)))
+        UserDefaults.standard.removeObject(forKey: "lid_awake_enabled")
+        UserDefaults.standard.removeObject(forKey: "lid_awake_ac_only")
+        let manager = BatteryManager(services: .fake(reader: reader, smc: smc, helper: helper))
+        #expect(await waitUntil { manager.isHelperInstalled })
+        manager.isTopUpActive = false
+        manager.chargeLimit = 80
+        manager.isProtectionEnabled = true
+        reader.result = .snapshot(snapshot(level: 80, plugged: true))
+        manager.refreshBatteryInfo()
+        manager.setLidAwake(true)
+        #expect(await waitUntil { manager.isLidAwakeActive })
+        manager.chargeLimit = 70
+        #expect(await waitUntil { helper.commands.contains(.dischargeOn) })
+
+        var unplugged = snapshot(level: 75, plugged: false)
+        unplugged.isAdapterPhysicallyConnected = false
+        reader.result = .snapshot(unplugged)
+        manager.refreshBatteryInfo()
+        manager.evaluatePowerManagement()
+        #expect(await waitUntil { !manager.isLidAwakeActive })
+        let restore = helper.commands.lastIndex(of: .dischargeOff)
+        let lidOff = helper.commands.lastIndex(of: .lidAwakeOff)
+        #expect(restore != nil && lidOff != nil && restore! < lidOff!)
+    }
+
     @Test func turningOffRestoresSleep() async {
         defer { cleanUp() }
         let helper = FakeHelperGateway()

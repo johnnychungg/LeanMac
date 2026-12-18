@@ -12,9 +12,11 @@ private func displayReconfigCallback(
     flags: CGDisplayChangeSummaryFlags,
     userInfo: UnsafeMutableRawPointer?
 ) {
+    // The "begin" callback arrives before the change is applied, so reading the display list then is pointless.
+    if flags.contains(.beginConfigurationFlag) { return }
     DispatchQueue.main.async {
         MainActor.assumeIsolated {
-            DisplayManager.shared.refreshDisplays()
+            DisplayManager.shared.refreshAfterReconfiguration()
         }
     }
 }
@@ -46,6 +48,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 exit(0)
             }
         }
+        // Version line first, so every later log line can be mapped to the source it came from.
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        appLog("🚀 LeanMac \(version) (\(build)) started on macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
         container.notifications.onActivate = { [weak self] in self?.showPopoverFromNotification() }
         container.notifications.setup()
         // Menu bar only app (no Dock icon)

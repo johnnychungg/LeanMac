@@ -597,3 +597,6 @@
 "measured %@ rpm" = "medido %@ rpm";
 "%@ fans" = "%@ ventiladores";
 "showing %@ of %@ fans" = "se muestran %1$@ de %2$@ ventiladores";
+"%@ is keeping the Mac awake" = "%@ mantiene el Mac despierto";
+"The screen has been off for %@ min on battery (%@%% → %@%%). Quit it or plug in so the Mac can sleep." = "La pantalla lleva %1$@ min apagada con batería (%2$@%% → %3$@%%). Ciérrala o conecta el cargador para que el Mac pueda dormir.";
+"Audio playback" = "Reproducción de audio";

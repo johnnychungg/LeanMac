@@ -373,7 +373,27 @@ public class BatteryManager: ObservableObject {
 
     public var tempAlertThreshold: Double = 38.0 // Warning at 38°C
     private var lastTempAlertDate: Date? = nil
-    private var lastExtDisplayAlertDate: Date? = nil
+    /// The external-display alert fires once per episode (on battery with an external display attached) and re-arms
+    /// only when that episode ends (AC back or no external display), so a night on battery cannot turn into
+    /// a notification every 15 minutes. A sleeping display only holds the alert back; it does not end the episode.
+    private(set) var hasAlertedExternalDisplay = false
+    /// Live external-display state. It reads WindowServer instead of `DisplayManager.monitors`, which can hold
+    /// a snapshot taken mid-reconfiguration (a dock being unplugged) until the next display change.
+    var externalDisplayProbe: () -> ExternalDisplayState = { DisplayManager.externalDisplayState() }
+    /// "Another app keeps the Mac awake" alert: on battery with every display asleep for `sleepBlockerAlertDelay`
+    /// while some app holds a sleep assertion. Once per episode; the episode ends when a display wakes, AC returns
+    /// or the Mac sleeps.
+    static let sleepBlockerAlertDelay: TimeInterval = 10 * 60
+    var displaysAsleepProbe: () -> Bool = { DisplayManager.allDisplaysAsleep() }
+    var displaysOffOnBatterySince: Date?
+    private var displaysOffStartLevel: Int?
+    private(set) var hasAlertedSleepBlocker = false
+    private var sleepBlockerCheck: DispatchWorkItem?
+    /// Sleep Guard reports are skipped for sleeps shorter than this (a lid closed and reopened right away).
+    static let sleepReportMinimumSeconds = 5 * 60
+    /// Last power state written to the log, so only transitions are logged.
+    private var lastLoggedPowerState: String?
+    private var lastWillSleepDate: Date?
     /// When the Mac was first seen running on battery with no adapter at all. Battery alerts wait for this state
     /// to settle, because IOKit's ExternalConnected lags a few seconds behind an SMC adapter restore.
     var onBatterySince: Date? = nil
@@ -556,6 +576,36 @@ public class BatteryManager: ObservableObject {
             name: NSWorkspace.didWakeNotification,
             object: nil
         )
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self,
+            selector: #selector(handleScreensDidSleep(_:)),
+            name: NSWorkspace.screensDidSleepNotification,
+            object: nil
+        )
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self,
+            selector: #selector(handleScreensDidWake(_:)),
+            name: NSWorkspace.screensDidWakeNotification,
+            object: nil
+        )
+    }
+
+    /// Starts the "screen off on battery" clock when the screens go dark, and checks again once the alert delay has
+    /// passed: on battery with the popover closed there is no polling timer, only battery events every percent or so.
+    @objc private func handleScreensDidSleep(_ notification: Notification) {
+        guard !isPluggedIn, displaysOffOnBatterySince == nil else { return }
+        displaysOffOnBatterySince = Date()
+        displaysOffStartLevel = currentLevel
+        sleepBlockerCheck?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            Task { @MainActor [weak self] in self?.refreshBatteryInfo() }
+        }
+        sleepBlockerCheck = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.sleepBlockerAlertDelay + 5, execute: work)
+    }
+
+    @objc private func handleScreensDidWake(_ notification: Notification) {
+        resetSleepBlockerEpisode()
     }
 
     @objc private func handleWillSleep(_ notification: Notification) {
@@ -565,6 +615,9 @@ public class BatteryManager: ObservableObject {
             syncPollingTimer()
             updateAppNapProtection()
         }
+        lastWillSleepDate = Date()
+        resetSleepBlockerEpisode()
+        appLog("😴 System will sleep. level=\(currentLevel)% power=\(isPluggedIn ? "AC" : "battery")")
         // 0b. Never sleep with the adapter cut by a calibration discharge; wake re-evaluates and re-engages it.
         if !isRemovingHelper { restoreAdapterBeforeSuspending() }
         // 1. Always enforce battery charge limit before sleep (even if Sleep Guard BT feature is off)
@@ -600,6 +653,9 @@ public class BatteryManager: ObservableObject {
         // 1. Always refresh battery state and re-enforce SMC limit immediately upon wake
         lastAppliedInhibitState = nil
         refreshBatteryInfo()
+        let slept = lastWillSleepDate.map { "\(Int(Date().timeIntervalSince($0)))s" } ?? "unknown"
+        appLog("☀️ System woke after \(slept). level=\(currentLevel)% power=\(isPluggedIn ? "AC" : "battery")")
+        lastWillSleepDate = nil
         checkSMCBypassStatus()
         evaluatePowerManagement()
         checkAutoCalibrationSchedule()
@@ -618,8 +674,8 @@ public class BatteryManager: ObservableObject {
             self.lastSleepRecord = record
             UserDefaults.standard.set(try? JSONEncoder().encode(record), forKey: "battery_last_sleep_record")
 
-            if isSmartAlertsEnabled {
-                sendNotification(
+            if isSmartAlertsEnabled && record.seconds >= Self.sleepReportMinimumSeconds {
+                sendNotification("sleep-report",
                     title: tr("Sleep Guard: sleep report"),
                     body: tr("The Mac slept for \(hours)h\(mins)m. \(drainText).")
                 )
@@ -778,6 +834,7 @@ public class BatteryManager: ObservableObject {
         setIfChanged(&self.isPluggedIn, reading.isExternalConnected)
         setIfChanged(&self.isFullyCharged, reading.isFullyCharged)
         setIfChanged(&self.timeRemaining, reading.timeRemaining)
+        logPowerTransitionIfNeeded()
 
         // If not physically plugged in or protection is disabled, bypass cannot be active
         if !self.isPluggedIn || !self.isProtectionEnabled {
@@ -827,6 +884,17 @@ public class BatteryManager: ObservableObject {
         checkSmartSafetyAlerts()
     }
 
+    /// Writes one line per power-source change (AC ↔ battery, adapter seen or lost), so alerts and charge-limit
+    /// actions in the log can be matched to what the hardware reported at the time.
+    private func logPowerTransitionIfNeeded() {
+        let source = isPluggedIn ? "AC" : "battery"
+        let adapter = isAdapterPhysicallyConnected.map { $0 ? "present" : "absent" } ?? "unknown"
+        let state = "\(source) adapter=\(adapter) adapterDetails=\(hasAdapterDetails) disabledByApp=\(adapterDisabledByApp)"
+        guard state != lastLoggedPowerState else { return }
+        lastLoggedPowerState = state
+        appLog("🔌 Power: \(state) level=\(currentLevel)%")
+    }
+
     // MARK: - Smart Safety & Anti-Wear Alerts
 
     private func checkSmartSafetyAlerts() {
@@ -846,15 +914,18 @@ public class BatteryManager: ObservableObject {
         let onBattery = onBatterySince.map { now.timeIntervalSince($0) >= Self.onBatteryAlertDelay } ?? false
 
         // 1. Alert: External display active but running on battery (not plugged in)
-        let hasExtDisplay = DisplayManager.shared.monitors.contains(where: { !$0.isBuiltIn && $0.isConnected })
-        if hasExtDisplay && onBattery {
-            if lastExtDisplayAlertDate.map({ now.timeIntervalSince($0) >= 900 }) ?? true {
-                lastExtDisplayAlertDate = now
-                sendNotification(
-                    title: tr("External display in use on battery"),
-                    body: tr("An external display drains the battery faster and heats the Mac. Plug in to run on AC power.")
-                )
-            }
+        let displays = onBattery ? externalDisplayProbe() : ExternalDisplayState()
+        if displays.online.isEmpty {
+            hasAlertedExternalDisplay = false
+        } else if !hasAlertedExternalDisplay && !displays.awake.isEmpty {
+            hasAlertedExternalDisplay = true
+            let batterySeconds = onBatterySince.map { Int(now.timeIntervalSince($0)) } ?? 0
+            appLog("External display alert: online=\(displays.online) awake=\(displays.awake) externalConnected=\(isPluggedIn) " +
+                   "adapterPresent=\(adapterPresent) onBatteryFor=\(batterySeconds)s level=\(currentLevel)%")
+            sendNotification("external-display-on-battery",
+                title: tr("External display in use on battery"),
+                body: tr("An external display drains the battery faster and heats the Mac. Plug in to run on AC power.")
+            )
         }
 
         // 2. Alert: Low battery warning to prevent deep discharge (<20% and <10%)
@@ -862,7 +933,7 @@ public class BatteryManager: ObservableObject {
             if currentLevel <= 10 {
                 if lastLowBatteryAlertLevel != 10 {
                     lastLowBatteryAlertLevel = 10
-                    sendNotification(
+                    sendNotification("battery-10",
                         title: tr("Battery at 10%"),
                         body: tr("Plug in now to avoid an abrupt shutdown that can damage the battery.")
                     )
@@ -870,7 +941,7 @@ public class BatteryManager: ObservableObject {
             } else if currentLevel <= 20 {
                 if lastLowBatteryAlertLevel != 20 {
                     lastLowBatteryAlertLevel = 20
-                    sendNotification(
+                    sendNotification("battery-20",
                         title: tr("Low battery (20%)"),
                         body: tr("Plug in to avoid deep discharge that wears the battery.")
                     )
@@ -882,14 +953,17 @@ public class BatteryManager: ObservableObject {
             lastLowBatteryAlertLevel = nil
         }
 
-        // 3. Informational Alert: Reached limit with AC Bypass active
+        // 3. Another app keeps the Mac awake on battery with the screen off
+        checkSleepBlockers(onBattery: onBattery, now: now)
+
+        // 4. Informational Alert: Reached limit with AC Bypass active
         if isPluggedIn && isBypassActive && currentLevel >= chargeLimit {
             let last = UserDefaults.standard.object(forKey: "battery_lock_notice_date") as? Date
             if !hasAlertedBypassThisSession {
                 hasAlertedBypassThisSession = true
                 guard last == nil || Date().timeIntervalSince(last!) > Self.lockNoticeMinInterval else { return }
                 UserDefaults.standard.set(Date(), forKey: "battery_lock_notice_date")
-                sendNotification(
+                sendNotification("charge-locked",
                     title: tr("Charge locked at \(chargeLimit)%"),
                     body: tr("The battery stopped charging; the Mac runs directly on AC power to protect it.")
                 )
@@ -897,6 +971,39 @@ public class BatteryManager: ObservableObject {
         } else if !isPluggedIn || currentLevel < (chargeLimit - 10) {
             hasAlertedBypassThisSession = false
         }
+    }
+
+    private func checkSleepBlockers(onBattery: Bool, now: Date) {
+        guard onBattery && !systemAsleep && displaysAsleepProbe() else {
+            resetSleepBlockerEpisode()
+            return
+        }
+        if displaysOffOnBatterySince == nil {
+            displaysOffOnBatterySince = now
+            displaysOffStartLevel = currentLevel
+        }
+        guard !hasAlertedSleepBlocker, let since = displaysOffOnBatterySince,
+              now.timeIntervalSince(since) >= Self.sleepBlockerAlertDelay else { return }
+        let blockers = services.sleepBlockers.currentBlockers()
+        guard !blockers.isEmpty else { return }
+        hasAlertedSleepBlocker = true
+        let names = blockers.map(\.appName).joined(separator: ", ")
+        let minutes = Int(now.timeIntervalSince(since)) / 60
+        let from = displaysOffStartLevel ?? currentLevel
+        appLog("Sleep blocked on battery: screen off \(minutes) min, \(from)% -> \(currentLevel)%, " +
+               "blockers=\(blockers.map { "\($0.appName)(\($0.pid))" })")
+        sendNotification("sleep-blocked-on-battery",
+            title: tr("\(names) is keeping the Mac awake"),
+            body: tr("The screen has been off for \(minutes) min on battery (\(from)% → \(currentLevel)%). Quit it or plug in so the Mac can sleep.")
+        )
+    }
+
+    private func resetSleepBlockerEpisode() {
+        sleepBlockerCheck?.cancel()
+        sleepBlockerCheck = nil
+        displaysOffOnBatterySince = nil
+        displaysOffStartLevel = nil
+        hasAlertedSleepBlocker = false
     }
 
     // MARK: - Temperature Safety Alerts
@@ -911,14 +1018,14 @@ public class BatteryManager: ObservableObject {
         lastTempAlertDate = now
 
         let tempStr = String(format: "%.1f°C", temperature)
-        sendNotification(
+        sendNotification("battery-hot",
             title: tr("Battery is hot (\(tempStr))"),
             body: tr("Give the Mac some airflow or pause heavy tasks. See Hardware → Monitor for details.")
         )
     }
 
-    private func sendNotification(title: String, body: String) {
-        Notifier.send(title: title, body: body)
+    private func sendNotification(_ id: String, title: String, body: String) {
+        Notifier.send(id, title: title, body: body)
     }
 
     /// Reads the SMC charge-lock state directly in-process through IOKit AppleSMC (no child process, no sudo).
@@ -1111,7 +1218,7 @@ public class BatteryManager: ObservableObject {
                 if !isPluggedIn && !adapterDisabledByApp && (calibrationState == .charging || currentLevel <= CalibrationMachine.dischargeTarget) {
                     let message = tr("Plug in the charger to continue calibration.")
                     if calibrationMessage != message {
-                        sendNotification(title: tr("Battery calibration"), body: message)
+                        sendNotification("calibration-message", title: tr("Battery calibration"), body: message)
                         calibrationMessage = message
                     }
                     return
@@ -1214,11 +1321,11 @@ public class BatteryManager: ObservableObject {
                 let reconnectMessage = followsSystemChargeLimit
                     ? tr("Plug in the charger to continue calibration.")
                     : tr("Plug in the charger so LeanMac can charge to 100%, then lock back at \(chargeLimit)%.")
-                sendNotification(
+                sendNotification("calibration-reached-20",
                     title: tr("Calibration: reached 20%"),
                     body: continuous ? tr("Now charging to 100%.") : reconnectMessage)
             case .notifyReached100:
-                sendNotification(
+                sendNotification("calibration-reached-100",
                     title: tr("Calibration: reached 100%"),
                     body: tr("Holding 100% for 15 minutes."))
             case .startRestTimer(let seconds):
@@ -1426,7 +1533,7 @@ public class BatteryManager: ObservableObject {
                 calibrationState = .charging
                 calibrationMessage = tr("Step 2/3: Charging to 100% (Currently: \(currentLevel)%)")
                 setChargingInhibited(false)
-                sendNotification(
+                sendNotification("calibration-started-auto",
                     title: tr("Calibration: started (Automatic)"),
                     body: tr("Battery is at \(currentLevel)%. LeanMac will charge to 100%, hold for 15 min, then lock at \(chargeLimit)%.")
                 )
@@ -1458,7 +1565,7 @@ public class BatteryManager: ObservableObject {
             calibrationState = .charging
             calibrationMessage = tr("Step 2/3: Charging to 100% (Currently: \(currentLevel)%)")
             setChargingInhibited(false)
-            sendNotification(
+            sendNotification("calibration-started",
                 title: tr("Calibration: started"),
                 body: tr("Battery is at \(currentLevel)%. LeanMac will charge to 100%, hold for 15 min, then lock at \(chargeLimit)%.")
             )
@@ -1474,7 +1581,7 @@ public class BatteryManager: ObservableObject {
         updateAppNapProtection()
 
         let reason = isAutomatic ? tr("Scheduled every \(calibrationIntervalDays) days") : tr("Manual")
-        sendNotification(
+        sendNotification("calibration-started-reason",
             title: tr("Calibration: started (\(reason))"),
             body: tr("LeanMac will drain to 20%, charge to 100%, hold for 15 min, then lock at \(chargeLimit)%.")
         )
@@ -1572,7 +1679,7 @@ public class BatteryManager: ObservableObject {
         } else {
             notification = tr("Calibration complete.")
         }
-        sendNotification(title: tr("Calibration: complete"), body: notification)
+        sendNotification("calibration-complete", title: tr("Calibration: complete"), body: notification)
         syncPollingTimer()
         updateAppNapProtection()
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
@@ -1626,7 +1733,7 @@ public class BatteryManager: ObservableObject {
         let key = "helper_update_offered_version"
         guard UserDefaults.standard.integer(forKey: key) != PrivilegedHelper.requiredVersion else { return }
         guard isPopoverVisible else {
-            sendNotification(title: tr("LeanMac helper needs an update"),
+            sendNotification("helper-update-needed", title: tr("LeanMac helper needs an update"),
                              body: tr("Open LeanMac to update the charge-limit helper."))
             return
         }
@@ -1720,6 +1827,13 @@ public class BatteryManager: ObservableObject {
             return
         }
         lidAwakeNeedsRestart = false
+        // Unplugged during a LeanMac discharge: wait until the adapter is restored. Sent earlier, the helper would
+        // still see the adapter cut, treat it as a discharge rather than unplugging, and skip the lid-closed sleep.
+        // The restore's completion runs evaluatePowerManagement, which comes back here.
+        if !wanted && isLidAwakeActive && isLidAwakeEnabled && !isPowerCableConnected
+            && (isAdjustingChargeLimit || adapterCommandInFlight || adapterDisabledByApp) {
+            return
+        }
         guard wanted != isLidAwakeActive, isHelperInstalled else { return }
         sendLidAwake(wanted ? .lidAwakeOn(acOnly: lidAwakeOnlyOnAdapter) : .lidAwakeOff) { [weak self] succeeded in
             guard let self, wanted, !succeeded else { return }
@@ -1739,7 +1853,13 @@ public class BatteryManager: ObservableObject {
                 self.lidAwakeCommandInFlight = false
                 let succeeded = code == 0
                 if turningOn { self.isLidAwakeActive = succeeded } else if succeeded { self.isLidAwakeActive = false }
-                if !succeeded { appLog("Lid awake: \(command.arguments) failed (\(code)): \(output.prefix(120))") }
+                // Log every change, not only failures: whether sleep was disabled explains a Mac that stayed up all night.
+                let power = "power=\(self.isPluggedIn ? "AC" : "battery") cable=\(self.isPowerCableConnected) level=\(self.currentLevel)%"
+                if succeeded {
+                    appLog("Lid awake: \(turningOn ? "on" : "off") \(power)")
+                } else {
+                    appLog("Lid awake: \(command.arguments) failed (\(code)): \(output.prefix(120)) \(power)")
+                }
                 then(succeeded)
                 self.syncLidAwake()
             }

@@ -157,6 +157,43 @@ public class DisplayManager: ObservableObject {
 
     // MARK: - Refresh Displays
 
+    /// External displays as WindowServer sees them right now: `online` = attached (mirror mode included),
+    /// `awake` = the subset not asleep. Virtual displays from other apps are excluded.
+    /// Reads live state, so callers do not depend on `monitors`, which is only as fresh as the last refresh.
+    public nonisolated static func externalDisplayState() -> ExternalDisplayState {
+        var ids = [CGDirectDisplayID](repeating: 0, count: 16)
+        var count: UInt32 = 0
+        guard CGGetOnlineDisplayList(16, &ids, &count) == .success else { return ExternalDisplayState() }
+        let online = ids.prefix(Int(count)).filter { id in
+            let isVirtual = CGDisplayVendorNumber(id) == 0x1234 && CGDisplayModelNumber(id) == 0x5678
+            return CGDisplayIsBuiltin(id) == 0 && !isVirtual
+        }
+        return ExternalDisplayState(online: online, awake: online.filter { CGDisplayIsAsleep($0) == 0 })
+    }
+
+    /// True when every online display is asleep (screen off, or lid closed with no external display).
+    public nonisolated static func allDisplaysAsleep() -> Bool {
+        var ids = [CGDirectDisplayID](repeating: 0, count: 16)
+        var count: UInt32 = 0
+        guard CGGetOnlineDisplayList(16, &ids, &count) == .success, count > 0 else { return false }
+        return ids.prefix(Int(count)).allSatisfy { CGDisplayIsAsleep($0) != 0 }
+    }
+
+    private var settledRefresh: DispatchWorkItem?
+    private var lastLoggedDisplaySummary = ""
+
+    /// Called for every display reconfiguration callback. Refreshes now, then once more after the burst of callbacks
+    /// settles: unplugging a dock can leave a mid-change snapshot (wrong display count) until the next display change.
+    public func refreshAfterReconfiguration() {
+        refreshDisplays()
+        settledRefresh?.cancel()
+        let work = DispatchWorkItem {
+            Task { @MainActor in DisplayManager.shared.refreshDisplays() }
+        }
+        settledRefresh = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0, execute: work)
+    }
+
     public func refresh() {
         isRefreshing = true
         refreshDisplays()
@@ -265,7 +302,15 @@ public class DisplayManager: ObservableObject {
 
         self.monitors = updatedList
         DisplayModeManager.shared.refresh(displays: updatedList.filter(\.isConnected).map(\.id))
-        appLog("🖥 Display list refreshed. Total: \(updatedList.count) (Active: \(updatedList.filter { $0.isConnected }.count))")
+        // Log only real changes (one reconfiguration fires several callbacks), with enough per-display state
+        // to explain later decisions such as the external-display alert.
+        let summary = updatedList.map { d in
+            "\(d.id):\(d.isBuiltIn ? "builtin" : "external")\(d.isConnected ? "" : ",inactive")\(CGDisplayIsAsleep(d.id) != 0 ? ",asleep" : "")"
+        }.joined(separator: " ")
+        if summary != lastLoggedDisplaySummary {
+            lastLoggedDisplaySummary = summary
+            appLog("🖥 Displays changed. Total: \(updatedList.count) (Active: \(updatedList.filter { $0.isConnected }.count)) [\(summary)]")
+        }
 
         if selectedID == nil || !updatedList.contains(where: { $0.id == selectedID }) {
             selectedID = updatedList.first?.id
@@ -517,5 +562,15 @@ public class DisplayManager: ObservableObject {
 
     public func setQuickBrightness(_ percent: Double, for monitor: DisplayInfo) {
         setBrightness(percent, for: monitor)
+    }
+}
+
+/// Snapshot of the external displays attached right now (see `DisplayManager.externalDisplayState()`).
+public struct ExternalDisplayState: Equatable, Sendable {
+    public var online: [UInt32] = []
+    public var awake: [UInt32] = []
+    public init(online: [UInt32] = [], awake: [UInt32] = []) {
+        self.online = online
+        self.awake = awake
     }
 }

@@ -597,3 +597,6 @@
 "measured %@ rpm" = "実測 %@ rpm";
 "%@ fans" = "ファン %@ 基";
 "showing %@ of %@ fans" = "%2$@ 基中 %1$@ 基を表示";
+"%@ is keeping the Mac awake" = "%@ が Mac のスリープを妨げています";
+"The screen has been off for %@ min on battery (%@%% → %@%%). Quit it or plug in so the Mac can sleep." = "バッテリー駆動で画面が %1$@ 分オフのままです（%2$@%% → %3$@%%）。Mac がスリープできるよう、アプリを終了するか電源に接続してください。";
+"Audio playback" = "オーディオ再生";

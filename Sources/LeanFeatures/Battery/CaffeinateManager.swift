@@ -125,7 +125,7 @@ public class CaffeinateManager: ObservableObject {
         } else {
             disable()
             // Send user notification when timer expires
-            Notifier.send(
+            Notifier.send("keep-awake-ended",
                 title: tr("Keep awake: time is up"),
                 body: tr("The Mac is back to its normal sleep behavior."))
         }

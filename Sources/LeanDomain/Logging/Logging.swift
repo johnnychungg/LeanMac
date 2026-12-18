@@ -57,6 +57,24 @@ public enum AppLog {
 }
 
 /// Logs a line (English, no personal data). Safe to call from any thread.
+/// Timestamps are local time with the UTC offset (`2026-12-18 08:36:05 +0700`), so they line up with
+/// notification times and `pmset -g log` on the same Mac.
 public func appLog(_ message: String) {
-    AppLog.sink.write("[\(Date())] \(message)\n")
+    AppLog.sink.write("[\(AppLog.timestamp(Date()))] \(message)\n")
+}
+
+extension AppLog {
+    private static let formatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd HH:mm:ss Z"
+        return f
+    }()
+    private static let formatterLock = NSLock()
+
+    static func timestamp(_ date: Date) -> String {
+        formatterLock.lock(); defer { formatterLock.unlock() }
+        formatter.timeZone = .current   // follows the Mac when it changes time zone
+        return formatter.string(from: date)
+    }
 }

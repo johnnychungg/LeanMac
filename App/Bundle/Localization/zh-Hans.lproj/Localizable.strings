@@ -597,3 +597,6 @@
 "measured %@ rpm" = "实测 %@ rpm";
 "%@ fans" = "%@ 个风扇";
 "showing %@ of %@ fans" = "显示 %2$@ 个风扇中的 %1$@ 个";
+"%@ is keeping the Mac awake" = "%@ 正在阻止 Mac 睡眠";
+"The screen has been off for %@ min on battery (%@%% → %@%%). Quit it or plug in so the Mac can sleep." = "使用电池时屏幕已关闭 %1$@ 分钟（%2$@%% → %3$@%%）。请退出该应用或接上电源，让 Mac 可以睡眠。";
+"Audio playback" = "音频播放";

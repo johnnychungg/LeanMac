@@ -102,14 +102,17 @@ public struct BatteryServices: Sendable {
     public var ceilingFactory: @MainActor @Sendable () -> ChargeCeilingControlling
     public var powerSourceObserverFactory: @Sendable () -> PowerSourceObserving
     public var healthReader: BatteryHealthReading
+    public var sleepBlockers: SleepBlockerReading
 
     public init(reader: BatteryReading, smc: SMCReading, helper: HelperGateway, installer: HelperInstalling,
                 bluetoothFactory: @escaping @Sendable () -> BluetoothControlling,
                 ceilingFactory: @escaping @MainActor @Sendable () -> ChargeCeilingControlling,
                 powerSourceObserverFactory: @escaping @Sendable () -> PowerSourceObserving,
-                healthReader: BatteryHealthReading = InertBatteryHealthReader()) {
+                healthReader: BatteryHealthReading = InertBatteryHealthReader(),
+                sleepBlockers: SleepBlockerReading = InertSleepBlockerReader()) {
         self.reader = reader
         self.healthReader = healthReader
+        self.sleepBlockers = sleepBlockers
         self.smc = smc
         self.helper = helper
         self.installer = installer
@@ -151,6 +154,30 @@ extension BatteryServices {
 }
 
 struct InertBatteryReader: BatteryReading { func read() -> BatteryReadResult { .unavailable } }
+// MARK: - Sleep blockers
+
+/// An app holding a power assertion that keeps the Mac from idle sleep (for example `caffeinate -i`).
+public struct SleepBlocker: Equatable, Sendable {
+    /// The app to name to the user: the process the assertion was taken on behalf of when there is one
+    /// (`caffeinate -w <pid>` names that pid), otherwise the process holding it.
+    public var appName: String
+    public var pid: Int32
+    public init(appName: String, pid: Int32) {
+        self.appName = appName
+        self.pid = pid
+    }
+}
+
+/// Lists the other apps that currently keep the Mac from sleeping. System daemons and LeanMac itself are left out.
+public protocol SleepBlockerReading: Sendable {
+    func currentBlockers() -> [SleepBlocker]
+}
+
+public struct InertSleepBlockerReader: SleepBlockerReading {
+    public init() {}
+    public func currentBlockers() -> [SleepBlocker] { [] }
+}
+
 public struct InertBatteryHealthReader: BatteryHealthReading {
     public init() {}
     public func maximumCapacityPercent() -> Int? { nil }

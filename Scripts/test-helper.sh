@@ -96,6 +96,12 @@ awk '/^    watchdog\)/ {f=1} f && /lid_awake_restore/ {n++} /^    version\)/ {f=
     && ok || bad "watchdog must restore sleep both below the floor and when LeanMac is gone"
 grep -q 'adapter_disabled || lid_awake_active || stop_watchdog' "$HELPER" && ok || bad "charge-on must keep the watchdog while the lid mode is on"
 grep -q 'pmset -a disablesleep 0' "$HELPER" && ok || bad "helper must be able to restore sleep"
+awk '/^lid_awake_restore\(\)/ {f=1} f && /pmset sleepnow/ {found=1} f && /^}/ {f=0} END {exit !found}' "$HELPER" \
+    && ok || bad "ending the lid mode with the lid closed on battery must put the Mac to sleep"
+awk '/^lid_awake_restore\(\)/ {f=1} f && /lid_closed && on_battery_power && ! adapter_disabled/ {found=1} f && /^}/ {f=0} END {exit !found}' "$HELPER" \
+    && ok || bad "sleepnow must only run with the lid closed, on battery, and not during a LeanMac discharge"
+awk '/^lid_awake_restore\(\)/ {f=1} f && /\[ "\$mode" = "ac" \] \|\| below_floor/ {found=1} f && /^}/ {f=0} END {exit !found}' "$HELPER" \
+    && ok || bad "sleepnow must only follow the adapter-only mode or the battery floor, never a quit in mode any"
 grep -q '\$POWER lid-awake-on \*, \$POWER lid-awake-off' "$INSTALL" && ok || bad "sudoers rule must allow exactly the lid-awake verbs"
 grep -q '"\$p" lid-awake-off || true' "$BUILDER_SWIFT" && ok || bad "uninstall must restore sleep"
 
