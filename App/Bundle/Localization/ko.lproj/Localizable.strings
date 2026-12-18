@@ -597,3 +597,6 @@
 "measured %@ rpm" = "측정 %@ rpm";
 "%@ fans" = "팬 %@개";
 "showing %@ of %@ fans" = "팬 %2$@개 중 %1$@개 표시";
+"%@ is keeping the Mac awake" = "%@이(가) Mac의 잠자기를 막고 있습니다";
+"The screen has been off for %@ min on battery (%@%% → %@%%). Quit it or plug in so the Mac can sleep." = "배터리 사용 중 화면이 %1$@분 동안 꺼져 있습니다(%2$@%% → %3$@%%). Mac이 잠자기할 수 있도록 앱을 종료하거나 전원을 연결하세요.";
+"Audio playback" = "오디오 재생";

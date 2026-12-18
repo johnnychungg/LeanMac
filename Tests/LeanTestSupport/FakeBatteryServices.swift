@@ -97,12 +97,26 @@ extension BatteryServices {
                             bluetooth: BluetoothControlling = FakeBluetooth(),
                             ceiling: @escaping @MainActor @Sendable () -> ChargeCeilingControlling = { FakeChargeCeiling() },
                             observer: PowerSourceObserving = FakePowerSourceObserver(),
-                            healthReader: BatteryHealthReading = FakeBatteryHealthReader(nil)) -> BatteryServices {
+                            healthReader: BatteryHealthReading = FakeBatteryHealthReader(nil),
+                            sleepBlockers: SleepBlockerReading = FakeSleepBlockerReader()) -> BatteryServices {
         let holder = UncheckedBox((bluetooth, observer))
         return BatteryServices(reader: reader, smc: smc, helper: helper, installer: installer,
                                bluetoothFactory: { holder.value.0 }, ceilingFactory: ceiling,
-                               powerSourceObserverFactory: { holder.value.1 }, healthReader: healthReader)
+                               powerSourceObserverFactory: { holder.value.1 }, healthReader: healthReader,
+                               sleepBlockers: sleepBlockers)
     }
+}
+
+/// Returns whatever blockers the test sets.
+public final class FakeSleepBlockerReader: SleepBlockerReading, @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: [SleepBlocker]
+    public init(_ blockers: [SleepBlocker] = []) { value = blockers }
+    public var blockers: [SleepBlocker] {
+        get { lock.lock(); defer { lock.unlock() }; return value }
+        set { lock.lock(); value = newValue; lock.unlock() }
+    }
+    public func currentBlockers() -> [SleepBlocker] { blockers }
 }
 
 /// Returns a fixed "Maximum Capacity".

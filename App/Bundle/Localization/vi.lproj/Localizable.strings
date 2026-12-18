@@ -600,3 +600,6 @@
 "measured %@ rpm" = "đo được %@ vòng/phút";
 "%@ fans" = "%@ quạt";
 "showing %@ of %@ fans" = "hiện %1$@ trên %2$@ quạt";
+"%@ is keeping the Mac awake" = "%@ đang giữ máy không ngủ";
+"The screen has been off for %@ min on battery (%@%% → %@%%). Quit it or plug in so the Mac can sleep." = "Màn hình đã tắt %1$@ phút khi chạy pin (%2$@%% → %3$@%%). Hãy thoát ứng dụng đó hoặc cắm sạc để máy được ngủ.";
+"Audio playback" = "Phát âm thanh";

@@ -171,6 +171,14 @@ public class DisplayManager: ObservableObject {
         return ExternalDisplayState(online: online, awake: online.filter { CGDisplayIsAsleep($0) == 0 })
     }
 
+    /// True when every online display is asleep (screen off, or lid closed with no external display).
+    public nonisolated static func allDisplaysAsleep() -> Bool {
+        var ids = [CGDirectDisplayID](repeating: 0, count: 16)
+        var count: UInt32 = 0
+        guard CGGetOnlineDisplayList(16, &ids, &count) == .success, count > 0 else { return false }
+        return ids.prefix(Int(count)).allSatisfy { CGDisplayIsAsleep($0) != 0 }
+    }
+
     private var settledRefresh: DispatchWorkItem?
     private var lastLoggedDisplaySummary = ""
 

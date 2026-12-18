@@ -94,10 +94,56 @@ struct BatteryManagerTests {
             lock.lock(); defer { lock.unlock() }
             return titles.filter { $0.contains("10%") }.count
         }
+        func count(containing text: String) -> Int {
+            lock.lock(); defer { lock.unlock() }
+            return titles.filter { $0.contains(text) }.count
+        }
         func externalDisplayAlerts() -> Int {
             lock.lock(); defer { lock.unlock() }
             return titles.filter { $0.contains("External display") }.count
         }
+    }
+
+    @Test func sleepBlockerAlertFiresOnceAfterTheScreenIsOffOnBattery() {
+        let notifier = RecordingNotifier()
+        let previous = Notifier.sender
+        Notifier.sender = notifier
+        defer { Notifier.sender = previous }
+
+        var s = snapshot(level: 90, plugged: false)
+        s.isAdapterPhysicallyConnected = false
+        let reader = FakeBatteryReader(.snapshot(s))
+        let blockers = FakeSleepBlockerReader([SleepBlocker(appName: "Orca", pid: 4242)])
+        let manager = BatteryManager(services: .fake(reader: reader, sleepBlockers: blockers))
+        manager.isSmartAlertsEnabled = true
+        manager.externalDisplayProbe = { ExternalDisplayState() }
+        var asleep = true
+        manager.displaysAsleepProbe = { asleep }
+
+        manager.refreshBatteryInfo()
+        manager.onBatterySince = Date().addingTimeInterval(-BatteryManager.onBatteryAlertDelay - 1)
+        manager.refreshBatteryInfo()
+        // Screen off, but not for long enough yet.
+        #expect(manager.displaysOffOnBatterySince != nil)
+        #expect(notifier.count(containing: "Orca") == 0)
+
+        manager.displaysOffOnBatterySince = Date().addingTimeInterval(-BatteryManager.sleepBlockerAlertDelay - 1)
+        for _ in 0..<20 { manager.refreshBatteryInfo() }
+        #expect(notifier.count(containing: "Orca") == 1)
+
+        // Waking the screen ends the episode.
+        asleep = false
+        manager.refreshBatteryInfo()
+        #expect(!manager.hasAlertedSleepBlocker)
+        #expect(manager.displaysOffOnBatterySince == nil)
+
+        // Screen off long enough but nobody blocks sleep: no alert.
+        asleep = true
+        blockers.blockers = []
+        manager.refreshBatteryInfo()
+        manager.displaysOffOnBatterySince = Date().addingTimeInterval(-BatteryManager.sleepBlockerAlertDelay - 1)
+        manager.refreshBatteryInfo()
+        #expect(notifier.count(containing: "awake") == 1)
     }
 
     @Test func externalDisplayAlertFiresOncePerBatteryEpisode() {

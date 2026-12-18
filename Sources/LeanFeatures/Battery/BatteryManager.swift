@@ -380,6 +380,15 @@ public class BatteryManager: ObservableObject {
     /// Live external-display state. It reads WindowServer instead of `DisplayManager.monitors`, which can hold
     /// a snapshot taken mid-reconfiguration (a dock being unplugged) until the next display change.
     var externalDisplayProbe: () -> ExternalDisplayState = { DisplayManager.externalDisplayState() }
+    /// "Another app keeps the Mac awake" alert: on battery with every display asleep for `sleepBlockerAlertDelay`
+    /// while some app holds a sleep assertion. Once per episode; the episode ends when a display wakes, AC returns
+    /// or the Mac sleeps.
+    static let sleepBlockerAlertDelay: TimeInterval = 10 * 60
+    var displaysAsleepProbe: () -> Bool = { DisplayManager.allDisplaysAsleep() }
+    var displaysOffOnBatterySince: Date?
+    private var displaysOffStartLevel: Int?
+    private(set) var hasAlertedSleepBlocker = false
+    private var sleepBlockerCheck: DispatchWorkItem?
     /// Last power state written to the log, so only transitions are logged.
     private var lastLoggedPowerState: String?
     private var lastWillSleepDate: Date?
@@ -565,6 +574,36 @@ public class BatteryManager: ObservableObject {
             name: NSWorkspace.didWakeNotification,
             object: nil
         )
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self,
+            selector: #selector(handleScreensDidSleep(_:)),
+            name: NSWorkspace.screensDidSleepNotification,
+            object: nil
+        )
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self,
+            selector: #selector(handleScreensDidWake(_:)),
+            name: NSWorkspace.screensDidWakeNotification,
+            object: nil
+        )
+    }
+
+    /// Starts the "screen off on battery" clock when the screens go dark, and checks again once the alert delay has
+    /// passed: on battery with the popover closed there is no polling timer, only battery events every percent or so.
+    @objc private func handleScreensDidSleep(_ notification: Notification) {
+        guard !isPluggedIn, displaysOffOnBatterySince == nil else { return }
+        displaysOffOnBatterySince = Date()
+        displaysOffStartLevel = currentLevel
+        sleepBlockerCheck?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            Task { @MainActor [weak self] in self?.refreshBatteryInfo() }
+        }
+        sleepBlockerCheck = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.sleepBlockerAlertDelay + 5, execute: work)
+    }
+
+    @objc private func handleScreensDidWake(_ notification: Notification) {
+        resetSleepBlockerEpisode()
     }
 
     @objc private func handleWillSleep(_ notification: Notification) {
@@ -575,6 +614,7 @@ public class BatteryManager: ObservableObject {
             updateAppNapProtection()
         }
         lastWillSleepDate = Date()
+        resetSleepBlockerEpisode()
         appLog("😴 System will sleep. level=\(currentLevel)% power=\(isPluggedIn ? "AC" : "battery")")
         // 0b. Never sleep with the adapter cut by a calibration discharge; wake re-evaluates and re-engages it.
         if !isRemovingHelper { restoreAdapterBeforeSuspending() }
@@ -911,7 +951,10 @@ public class BatteryManager: ObservableObject {
             lastLowBatteryAlertLevel = nil
         }
 
-        // 3. Informational Alert: Reached limit with AC Bypass active
+        // 3. Another app keeps the Mac awake on battery with the screen off
+        checkSleepBlockers(onBattery: onBattery, now: now)
+
+        // 4. Informational Alert: Reached limit with AC Bypass active
         if isPluggedIn && isBypassActive && currentLevel >= chargeLimit {
             let last = UserDefaults.standard.object(forKey: "battery_lock_notice_date") as? Date
             if !hasAlertedBypassThisSession {
@@ -926,6 +969,39 @@ public class BatteryManager: ObservableObject {
         } else if !isPluggedIn || currentLevel < (chargeLimit - 10) {
             hasAlertedBypassThisSession = false
         }
+    }
+
+    private func checkSleepBlockers(onBattery: Bool, now: Date) {
+        guard onBattery && !systemAsleep && displaysAsleepProbe() else {
+            resetSleepBlockerEpisode()
+            return
+        }
+        if displaysOffOnBatterySince == nil {
+            displaysOffOnBatterySince = now
+            displaysOffStartLevel = currentLevel
+        }
+        guard !hasAlertedSleepBlocker, let since = displaysOffOnBatterySince,
+              now.timeIntervalSince(since) >= Self.sleepBlockerAlertDelay else { return }
+        let blockers = services.sleepBlockers.currentBlockers()
+        guard !blockers.isEmpty else { return }
+        hasAlertedSleepBlocker = true
+        let names = blockers.map(\.appName).joined(separator: ", ")
+        let minutes = Int(now.timeIntervalSince(since)) / 60
+        let from = displaysOffStartLevel ?? currentLevel
+        appLog("Sleep blocked on battery: screen off \(minutes) min, \(from)% -> \(currentLevel)%, " +
+               "blockers=\(blockers.map { "\($0.appName)(\($0.pid))" })")
+        sendNotification("sleep-blocked-on-battery",
+            title: tr("\(names) is keeping the Mac awake"),
+            body: tr("The screen has been off for \(minutes) min on battery (\(from)% → \(currentLevel)%). Quit it or plug in so the Mac can sleep.")
+        )
+    }
+
+    private func resetSleepBlockerEpisode() {
+        sleepBlockerCheck?.cancel()
+        sleepBlockerCheck = nil
+        displaysOffOnBatterySince = nil
+        displaysOffStartLevel = nil
+        hasAlertedSleepBlocker = false
     }
 
     // MARK: - Temperature Safety Alerts
