@@ -94,6 +94,59 @@ struct BatteryManagerTests {
             lock.lock(); defer { lock.unlock() }
             return titles.filter { $0.contains("10%") }.count
         }
+        func externalDisplayAlerts() -> Int {
+            lock.lock(); defer { lock.unlock() }
+            return titles.filter { $0.contains("External display") }.count
+        }
+    }
+
+    @Test func externalDisplayAlertFiresOncePerBatteryEpisode() {
+        let notifier = RecordingNotifier()
+        let previous = Notifier.sender
+        Notifier.sender = notifier
+        defer { Notifier.sender = previous }
+
+        var s = snapshot(level: 70, plugged: false)
+        s.isAdapterPhysicallyConnected = false
+        let reader = FakeBatteryReader(.snapshot(s))
+        let manager = BatteryManager(services: .fake(reader: reader))
+        manager.isSmartAlertsEnabled = true
+        var display = ExternalDisplayState(online: [2], awake: [2])
+        manager.externalDisplayProbe = { display }
+
+        // A long night on battery: many battery updates, one notification.
+        manager.refreshBatteryInfo()
+        manager.onBatterySince = Date().addingTimeInterval(-BatteryManager.onBatteryAlertDelay - 1)
+        for _ in 0..<50 { manager.refreshBatteryInfo() }
+        #expect(notifier.externalDisplayAlerts() == 1)
+
+        // The display sleeping and waking again is still the same episode.
+        display = ExternalDisplayState(online: [2], awake: [])
+        manager.refreshBatteryInfo()
+        display = ExternalDisplayState(online: [2], awake: [2])
+        manager.refreshBatteryInfo()
+        #expect(notifier.externalDisplayAlerts() == 1)
+
+        // Plugging in ends the episode; a new one alerts again.
+        reader.result = .snapshot(snapshot(level: 70, plugged: true))
+        manager.refreshBatteryInfo()
+        #expect(!manager.hasAlertedExternalDisplay)
+        reader.result = .snapshot(s)
+        manager.refreshBatteryInfo()
+        manager.onBatterySince = Date().addingTimeInterval(-BatteryManager.onBatteryAlertDelay - 1)
+        manager.refreshBatteryInfo()
+        manager.refreshBatteryInfo()
+        #expect(notifier.externalDisplayAlerts() == 2)
+
+        // Unplugging the display ends the episode too.
+        display = ExternalDisplayState()
+        manager.refreshBatteryInfo()
+        #expect(!manager.hasAlertedExternalDisplay)
+
+        // Attached but asleep from the start: held back, no alert.
+        display = ExternalDisplayState(online: [2], awake: [])
+        for _ in 0..<5 { manager.refreshBatteryInfo() }
+        #expect(notifier.externalDisplayAlerts() == 2)
     }
 
     @Test func lowBatteryAlertIgnoresAClearedFlagWhileTheAdapterIsStillAttached() {

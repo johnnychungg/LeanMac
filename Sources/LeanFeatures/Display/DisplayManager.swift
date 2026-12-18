@@ -157,6 +157,20 @@ public class DisplayManager: ObservableObject {
 
     // MARK: - Refresh Displays
 
+    /// External displays as WindowServer sees them right now: `online` = attached (mirror mode included),
+    /// `awake` = the subset not asleep. Virtual displays from other apps are excluded.
+    /// Reads live state, so callers do not depend on `monitors`, which is only as fresh as the last refresh.
+    public nonisolated static func externalDisplayState() -> ExternalDisplayState {
+        var ids = [CGDirectDisplayID](repeating: 0, count: 16)
+        var count: UInt32 = 0
+        guard CGGetOnlineDisplayList(16, &ids, &count) == .success else { return ExternalDisplayState() }
+        let online = ids.prefix(Int(count)).filter { id in
+            let isVirtual = CGDisplayVendorNumber(id) == 0x1234 && CGDisplayModelNumber(id) == 0x5678
+            return CGDisplayIsBuiltin(id) == 0 && !isVirtual
+        }
+        return ExternalDisplayState(online: online, awake: online.filter { CGDisplayIsAsleep($0) == 0 })
+    }
+
     public func refresh() {
         isRefreshing = true
         refreshDisplays()
@@ -517,5 +531,15 @@ public class DisplayManager: ObservableObject {
 
     public func setQuickBrightness(_ percent: Double, for monitor: DisplayInfo) {
         setBrightness(percent, for: monitor)
+    }
+}
+
+/// Snapshot of the external displays attached right now (see `DisplayManager.externalDisplayState()`).
+public struct ExternalDisplayState: Equatable, Sendable {
+    public var online: [UInt32] = []
+    public var awake: [UInt32] = []
+    public init(online: [UInt32] = [], awake: [UInt32] = []) {
+        self.online = online
+        self.awake = awake
     }
 }

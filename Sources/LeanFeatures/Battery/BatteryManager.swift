@@ -373,7 +373,13 @@ public class BatteryManager: ObservableObject {
 
     public var tempAlertThreshold: Double = 38.0 // Warning at 38°C
     private var lastTempAlertDate: Date? = nil
-    private var lastExtDisplayAlertDate: Date? = nil
+    /// The external-display alert fires once per episode (on battery with an external display attached) and re-arms
+    /// only when that episode ends (AC back or no external display), so a night on battery cannot turn into
+    /// a notification every 15 minutes. A sleeping display only holds the alert back; it does not end the episode.
+    private(set) var hasAlertedExternalDisplay = false
+    /// Live external-display state. It reads WindowServer instead of `DisplayManager.monitors`, which can hold
+    /// a snapshot taken mid-reconfiguration (a dock being unplugged) until the next display change.
+    var externalDisplayProbe: () -> ExternalDisplayState = { DisplayManager.externalDisplayState() }
     /// When the Mac was first seen running on battery with no adapter at all. Battery alerts wait for this state
     /// to settle, because IOKit's ExternalConnected lags a few seconds behind an SMC adapter restore.
     var onBatterySince: Date? = nil
@@ -846,15 +852,15 @@ public class BatteryManager: ObservableObject {
         let onBattery = onBatterySince.map { now.timeIntervalSince($0) >= Self.onBatteryAlertDelay } ?? false
 
         // 1. Alert: External display active but running on battery (not plugged in)
-        let hasExtDisplay = DisplayManager.shared.monitors.contains(where: { !$0.isBuiltIn && $0.isConnected })
-        if hasExtDisplay && onBattery {
-            if lastExtDisplayAlertDate.map({ now.timeIntervalSince($0) >= 900 }) ?? true {
-                lastExtDisplayAlertDate = now
-                sendNotification(
-                    title: tr("External display in use on battery"),
-                    body: tr("An external display drains the battery faster and heats the Mac. Plug in to run on AC power.")
-                )
-            }
+        let displays = onBattery ? externalDisplayProbe() : ExternalDisplayState()
+        if displays.online.isEmpty {
+            hasAlertedExternalDisplay = false
+        } else if !hasAlertedExternalDisplay && !displays.awake.isEmpty {
+            hasAlertedExternalDisplay = true
+            sendNotification(
+                title: tr("External display in use on battery"),
+                body: tr("An external display drains the battery faster and heats the Mac. Plug in to run on AC power.")
+            )
         }
 
         // 2. Alert: Low battery warning to prevent deep discharge (<20% and <10%)
