@@ -1749,6 +1749,13 @@ public class BatteryManager: ObservableObject {
             return
         }
         lidAwakeNeedsRestart = false
+        // Unplugged during a LeanMac discharge: wait until the adapter is restored. Sent earlier, the helper would
+        // still see the adapter cut, treat it as a discharge rather than unplugging, and skip the lid-closed sleep.
+        // The restore's completion runs evaluatePowerManagement, which comes back here.
+        if !wanted && isLidAwakeActive && isLidAwakeEnabled && !isPowerCableConnected
+            && (isAdjustingChargeLimit || adapterCommandInFlight || adapterDisabledByApp) {
+            return
+        }
         guard wanted != isLidAwakeActive, isHelperInstalled else { return }
         sendLidAwake(wanted ? .lidAwakeOn(acOnly: lidAwakeOnlyOnAdapter) : .lidAwakeOff) { [weak self] succeeded in
             guard let self, wanted, !succeeded else { return }
@@ -1768,7 +1775,13 @@ public class BatteryManager: ObservableObject {
                 self.lidAwakeCommandInFlight = false
                 let succeeded = code == 0
                 if turningOn { self.isLidAwakeActive = succeeded } else if succeeded { self.isLidAwakeActive = false }
-                if !succeeded { appLog("Lid awake: \(command.arguments) failed (\(code)): \(output.prefix(120))") }
+                // Log every change, not only failures: whether sleep was disabled explains a Mac that stayed up all night.
+                let power = "power=\(self.isPluggedIn ? "AC" : "battery") cable=\(self.isPowerCableConnected) level=\(self.currentLevel)%"
+                if succeeded {
+                    appLog("Lid awake: \(turningOn ? "on" : "off") \(power)")
+                } else {
+                    appLog("Lid awake: \(command.arguments) failed (\(code)): \(output.prefix(120)) \(power)")
+                }
                 then(succeeded)
                 self.syncLidAwake()
             }

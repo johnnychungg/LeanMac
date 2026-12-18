@@ -106,9 +106,24 @@ on_battery_power() {
     pmset -g batt 2>/dev/null | head -1 | grep -q "Battery Power"
 }
 
+lid_closed() {
+    ioreg -r -c IOPMrootDomain -d 1 2>/dev/null | grep -q '"AppleClamshellState" = Yes'
+}
+
+# Turning disablesleep off does not make macOS look at a lid that is already closed: the Mac then stays up until
+# idle sleep, which any app's assertion (caffeinate -i) can hold off all night on battery. So when the lid mode
+# ends because the power went away (mode "ac") or the battery hit the floor, with the lid closed on battery, put
+# the Mac to sleep the way closing the lid would have. Mode "any" is left alone: a quit or an update relaunch
+# must not put to sleep a Mac the user keeps running with the lid closed on purpose.
 lid_awake_restore() {
+    local mode=""
+    lid_awake_active && mode=$(cat "$LID_FLAG" 2>/dev/null)
     pmset -a disablesleep 0 >/dev/null 2>&1 || true
     rm -f "$LID_FLAG"
+    if [ -n "$mode" ] && { [ "$mode" = "ac" ] || below_floor; } \
+        && lid_closed && on_battery_power && ! adapter_disabled; then
+        pmset sleepnow >/dev/null 2>&1 || true
+    fi
 }
 
 check_key_exists() {
@@ -344,7 +359,7 @@ case "$1" in
         done
         ;;
     version)
-        echo "HELPER_VERSION:4"
+        echo "HELPER_VERSION:5"
         ;;
     *)
         echo "Usage: $0 {status|charge-off limit pid|charge-on [limit]|discharge-on pid|discharge-off|lid-awake-on ac|any pid|lid-awake-off|version}"
