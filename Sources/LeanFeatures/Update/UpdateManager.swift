@@ -200,7 +200,7 @@ public final class UpdateManager: ObservableObject {
     private func notifyAvailable(_ manifest: UpdateManifest) {
         guard defaults.string(forKey: Keys.notified) != manifest.version else { return }
         defaults.set(manifest.version, forKey: Keys.notified)
-        Notifier.send(title: tr("LeanMac update available"),
+        Notifier.send("update-available", title: tr("LeanMac update available"),
                       body: tr("Version \(manifest.version) is ready. Open LeanMac settings to install it."), sound: false)
     }
 
@@ -345,7 +345,7 @@ public final class UpdateManager: ObservableObject {
             defaults.set(version, forKey: Keys.autoInstallFailed)
             return
         }
-        Notifier.send(title: tr("LeanMac updated"), body: tr("LeanMac is now on version \(version)."), sound: false)
+        Notifier.send("updated", title: tr("LeanMac updated"), body: tr("LeanMac is now on version \(version)."), sound: false)
     }
 
     public func skipAvailableVersion() {

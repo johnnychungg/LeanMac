@@ -246,7 +246,7 @@ public final class ErrorReporter: ObservableObject {
     private func showNoticeOnce() {
         guard isAutomaticEnabled, !defaults.bool(forKey: Self.noticeKey) else { return }
         defaults.set(true, forKey: Self.noticeKey)
-        Notifier.send(title: tr("LeanMac now reports crashes"),
+        Notifier.send("reporting-enabled", title: tr("LeanMac now reports crashes"),
                       body: tr("Crash and error reports, with personal details removed, help fix problems. Turn this off in Settings → Diagnostics."),
                       sound: false)
     }

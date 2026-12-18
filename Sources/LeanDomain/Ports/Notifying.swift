@@ -19,7 +19,10 @@ public enum Notifier {
         set { box.lock.lock(); defer { box.lock.unlock() }; box.sender = newValue }
     }
 
-    public static func send(title: String, body: String, sound: Bool = true) {
+    /// `id` is a stable English tag (`"battery-10"`) written to the log, so a report shows which notification
+    /// fired and when without logging the localized text.
+    public static func send(_ id: String, title: String, body: String, sound: Bool = true) {
+        appLog("🔔 Notification: \(id)")
         sender.send(title: title, body: body, sound: sound)
     }
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import Foundation
 import Testing
-import LeanDomain
+@testable import LeanDomain
 
 @Suite("FileLogSink")
 struct FileLogSinkTests {
@@ -41,5 +41,13 @@ struct FileLogSinkTests {
         FileLogSink(path: path).write("fresh\n")
         #expect(FileManager.default.fileExists(atPath: path + ".1"))
         #expect(try String(contentsOfFile: path, encoding: .utf8) == "fresh\n")
+    }
+
+    @Test func timestampsAreLocalTimeWithOffset() {
+        let stamp = AppLog.timestamp(Date(timeIntervalSince1970: 0))
+        #expect(stamp.range(of: #"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [+-]\d{4}$"#, options: .regularExpression) != nil)
+        let offset = TimeZone.current.secondsFromGMT(for: Date(timeIntervalSince1970: 0))
+        let sign = offset < 0 ? "-" : "+"
+        #expect(stamp.hasSuffix(String(format: "%@%02d%02d", sign, abs(offset) / 3600, abs(offset) % 3600 / 60)))
     }
 }

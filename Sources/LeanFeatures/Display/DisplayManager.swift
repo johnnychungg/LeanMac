@@ -172,6 +172,7 @@ public class DisplayManager: ObservableObject {
     }
 
     private var settledRefresh: DispatchWorkItem?
+    private var lastLoggedDisplaySummary = ""
 
     /// Called for every display reconfiguration callback. Refreshes now, then once more after the burst of callbacks
     /// settles: unplugging a dock can leave a mid-change snapshot (wrong display count) until the next display change.
@@ -293,7 +294,15 @@ public class DisplayManager: ObservableObject {
 
         self.monitors = updatedList
         DisplayModeManager.shared.refresh(displays: updatedList.filter(\.isConnected).map(\.id))
-        appLog("🖥 Display list refreshed. Total: \(updatedList.count) (Active: \(updatedList.filter { $0.isConnected }.count))")
+        // Log only real changes (one reconfiguration fires several callbacks), with enough per-display state
+        // to explain later decisions such as the external-display alert.
+        let summary = updatedList.map { d in
+            "\(d.id):\(d.isBuiltIn ? "builtin" : "external")\(d.isConnected ? "" : ",inactive")\(CGDisplayIsAsleep(d.id) != 0 ? ",asleep" : "")"
+        }.joined(separator: " ")
+        if summary != lastLoggedDisplaySummary {
+            lastLoggedDisplaySummary = summary
+            appLog("🖥 Displays changed. Total: \(updatedList.count) (Active: \(updatedList.filter { $0.isConnected }.count)) [\(summary)]")
+        }
 
         if selectedID == nil || !updatedList.contains(where: { $0.id == selectedID }) {
             selectedID = updatedList.first?.id
