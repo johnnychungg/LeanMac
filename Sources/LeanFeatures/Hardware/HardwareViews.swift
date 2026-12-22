@@ -97,38 +97,37 @@ struct SMCPowerView: View {
             : tr("Unplugged")
     }
 
-    /// Design and current capacity in mAh, and how much of it has been lost.
+    /// Design and current capacity in mAh, wear and cycles. Wear is a percentage only: macOS's smoothed health and
+    /// the live full-charge reading do not add up to one mAh figure.
     @ViewBuilder private var capacityCard: some View {
         let capacity = batteryManager.capacity
         if let design = capacity.design {
             VStack(alignment: .leading, spacing: 8) {
-                Text(tr("Battery capacity")).jFont(12, weight: .medium).foregroundStyle(Pal.ink3)
+                JTileLabel(tr("Battery health"), icon: "battery.100")
                 capacityRow(tr("Design capacity"), "\(design) mAh")
                 if let full = capacity.fullCharge {
                     capacityRow(tr("Full charge now"), "\(full) mAh")
                 }
-                if let wear = capacity.wearPercent, let lost = capacity.lostMilliampHours {
-                    capacityRow(tr("Wear"), "\(wear) % · \(lost) mAh")
+                if let wear = capacity.wearPercent {
+                    capacityRow(tr("Wear"), "\(wear) %")
                 }
                 if batteryManager.designCycleCount > 0 {
                     capacityRow(tr("Cycles"), "\(batteryManager.cycleCount) / \(batteryManager.designCycleCount)")
                 }
                 Text(batteryManager.isHealthEstimated
                      ? tr("Health is estimated from the battery's nominal capacity until macOS reports its own figure.")
-                     : tr("Health is the capacity now compared with the design capacity, as shown in System Settings → Battery."))
-                    .jFont(11).foregroundStyle(Pal.ink3).fixedSize(horizontal: false, vertical: true)
+                     : tr("Health and wear come from macOS (System Settings → Battery). Full charge now is a live reading that moves with temperature and charge level, so it can differ by a few percent."))
+                    .jFont(11).fixedSize(horizontal: false, vertical: true)
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
+            .bentoTile(.battery)
         }
     }
 
     private func capacityRow(_ label: String, _ value: String) -> some View {
         HStack {
-            Text(label).jFont(12).foregroundStyle(Pal.ink2)
+            Text(label).jFont(12)
             Spacer()
-            Text(value).jFont(12, weight: .medium).monospacedDigit()
+            Text(value).jFont(12, weight: .medium).monospacedDigit().foregroundStyle(Tint.battery.number)
         }
     }
 

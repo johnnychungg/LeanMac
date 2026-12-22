@@ -14,7 +14,6 @@ struct BatteryCapacityTests {
         #expect(capacity.healthPercent == 95)
         #expect(!capacity.isEstimate)
         #expect(capacity.wearPercent == 5)
-        #expect(capacity.lostMilliampHours == 312)
     }
 
     @Test func estimatesFromTheNominalCapacityWithoutIt() {
@@ -27,7 +26,6 @@ struct BatteryCapacityTests {
         let capacity = BatteryCapacity(design: 5000, nominal: 5150)
         #expect(capacity.healthPercent == 103)
         #expect(capacity.wearPercent == 0)
-        #expect(capacity.lostMilliampHours == 0)
     }
 
     @Test func hasNoHealthWithoutADesignCapacity() {

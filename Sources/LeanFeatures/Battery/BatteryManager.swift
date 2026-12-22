@@ -142,7 +142,9 @@ public class BatteryManager: ObservableObject {
 
     private func recordChargeHistory(failed: Bool? = nil) {
         if let failed { lastChargeCommandFailed = failed }
-        guard hasBattery else { return }
+        // Loading the preferences in `init` already evaluates power management. Without this check that recorded the
+        // default state (100 %, unplugged) and overwrote the saved history before it was loaded.
+        guard hasBattery, measuredChargeLevel != nil else { return }
         let status = BatteryHistoryEntry.Status(
             percent: currentLevel, limit: followsSystemChargeLimit
                 ? systemChargeLimit.flatMap { $0 < 100 ? $0 : nil }
@@ -247,6 +249,11 @@ public class BatteryManager: ObservableObject {
     @Published public private(set) var lidAwakeFailed = false
     private var lidAwakeCommandInFlight = false
     private var lidAwakeNeedsRestart = false
+    /// A dock or connector can lose contact for a few seconds, and IOKit lags behind an adapter restore. Ending the
+    /// adapter-only mode with the lid closed puts the Mac to sleep, so the power must be gone for this long first.
+    var lidPowerLossGrace: TimeInterval = 10
+    private var lidPowerLostSince: Date?
+    private var lidPowerLossCheck: DispatchWorkItem?
     /// At or under this level the helper refuses and undoes the mode (`BATTERY_FLOOR` in leanmac-power).
     static let lidAwakeBatteryFloor = 10
 
@@ -608,7 +615,7 @@ public class BatteryManager: ObservableObject {
         resetSleepBlockerEpisode()
     }
 
-    @objc private func handleWillSleep(_ notification: Notification) {
+    @objc func handleWillSleep(_ notification: Notification) {
         // 0. Stop all background activity while asleep (after the charge limit below has been written)
         defer {
             systemAsleep = true
@@ -647,8 +654,10 @@ public class BatteryManager: ObservableObject {
         }
     }
 
-    @objc private func handleDidWake(_ notification: Notification) {
+    @objc func handleDidWake(_ notification: Notification) {
         systemAsleep = false
+        // Time asleep does not count as "running on battery": a dock often brings the displays back seconds before power.
+        onBatterySince = nil
         syncPollingTimer()
         // 1. Always refresh battery state and re-enforce SMC limit immediately upon wake
         lastAppliedInhibitState = nil
@@ -898,7 +907,8 @@ public class BatteryManager: ObservableObject {
     // MARK: - Smart Safety & Anti-Wear Alerts
 
     private func checkSmartSafetyAlerts() {
-        guard isSmartAlertsEnabled && hasBattery, !isAdjustingChargeLimit,
+        // Battery events also arrive during Dark Wakes, when nobody is looking and displays can be listed as awake.
+        guard isSmartAlertsEnabled && hasBattery, !systemAsleep, !isAdjustingChargeLimit,
               !adapterDisabledByApp, !adapterCommandInFlight else { return }
 
         // A cleared ExternalConnected flag alone is not proof of running on battery: a MagSafe or USB-C connector
@@ -914,8 +924,9 @@ public class BatteryManager: ObservableObject {
         let onBattery = onBatterySince.map { now.timeIntervalSince($0) >= Self.onBatteryAlertDelay } ?? false
 
         // 1. Alert: External display active but running on battery (not plugged in)
+        // While the power state settles (just unplugged, or just woke up) the current episode neither starts nor ends.
         let displays = onBattery ? externalDisplayProbe() : ExternalDisplayState()
-        if displays.online.isEmpty {
+        if onBatterySince == nil || (onBattery && displays.online.isEmpty) {
             hasAlertedExternalDisplay = false
         } else if !hasAlertedExternalDisplay && !displays.awake.isEmpty {
             hasAlertedExternalDisplay = true
@@ -949,7 +960,7 @@ public class BatteryManager: ObservableObject {
             } else {
                 lastLowBatteryAlertLevel = nil
             }
-        } else {
+        } else if onBatterySince == nil {
             lastLowBatteryAlertLevel = nil
         }
 
@@ -1834,12 +1845,51 @@ public class BatteryManager: ObservableObject {
             && (isAdjustingChargeLimit || adapterCommandInFlight || adapterDisabledByApp) {
             return
         }
+        if waitsForLidPower() { return }
         guard wanted != isLidAwakeActive, isHelperInstalled else { return }
         sendLidAwake(wanted ? .lidAwakeOn(acOnly: lidAwakeOnlyOnAdapter) : .lidAwakeOff) { [weak self] succeeded in
             guard let self, wanted, !succeeded else { return }
             // Refused (battery floor, unplugged in the meantime) or failed: stop retrying until the user acts again.
             self.lidAwakeFailed = true
         }
+    }
+
+    /// True while a power loss is too recent to end the adapter-only mode, or while the mode is being confirmed after
+    /// the power came back.
+    private func waitsForLidPower() -> Bool {
+        let endsOnlyForPower = isLidAwakeActive && isLidAwakeEnabled && lidAwakeOnlyOnAdapter && !isRemovingHelper
+            && !isPowerCableConnected && (!hasBattery || currentLevel > Self.lidAwakeBatteryFloor)
+        if endsOnlyForPower {
+            let now = Date()
+            let since = lidPowerLostSince ?? now
+            lidPowerLostSince = since
+            let remaining = lidPowerLossGrace - now.timeIntervalSince(since)
+            guard remaining > 0 else { return false }
+            if lidPowerLossCheck == nil {
+                // With the popover closed on battery nothing polls, so look again when the grace period ends.
+                let work = DispatchWorkItem { [weak self] in
+                    Task { @MainActor [weak self] in
+                        guard let self else { return }
+                        self.lidPowerLossCheck = nil
+                        self.refreshBatteryInfo()
+                        self.syncLidAwake()
+                    }
+                }
+                lidPowerLossCheck = work
+                DispatchQueue.main.asyncAfter(deadline: .now() + remaining + 0.05, execute: work)
+            }
+            return true
+        }
+        guard lidPowerLostSince != nil else { return false }
+        lidPowerLostSince = nil
+        lidPowerLossCheck?.cancel()
+        lidPowerLossCheck = nil
+        guard isLidAwakeActive, lidAwakeWanted else { return false }
+        // The helper's watchdog polls the power on its own and may have ended the mode during the gap: turn it on again.
+        // If that is refused, `syncLidAwake` makes the one regular attempt.
+        appLog("Lid awake: power came back, mode kept")
+        sendLidAwake(.lidAwakeOn(acOnly: lidAwakeOnlyOnAdapter)) { _ in }
+        return true
     }
 
     private func sendLidAwake(_ command: HelperCommand, then: @escaping (Bool) -> Void) {

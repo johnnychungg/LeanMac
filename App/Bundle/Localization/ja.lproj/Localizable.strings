@@ -586,12 +586,12 @@
 "This file could not be read." = "このファイルを読み込めませんでした。";
 "View log" = "ログを表示";
 "What happened?" = "何が起きましたか？";
-"Battery capacity" = "バッテリー容量";
+"Battery health" = "バッテリーの健康状態";
 "Design capacity" = "設計容量";
 "Full charge now" = "現在の満充電容量";
 "Wear" = "劣化";
 "Health is estimated from the battery's nominal capacity until macOS reports its own figure." = "macOS が独自の値を報告するまで、状態はバッテリーの公称容量から推定されます。";
-"Health is the capacity now compared with the design capacity, as shown in System Settings → Battery." = "状態は設計容量に対する現在の容量で、システム設定 →「バッテリー」に表示される値と同じです。";
+"Health and wear come from macOS (System Settings → Battery). Full charge now is a live reading that moves with temperature and charge level, so it can differ by a few percent." = "状態と劣化は macOS の値です（システム設定 →「バッテリー」）。現在の満充電容量は温度や充電レベルで変動する実測値のため、数パーセントずれることがあります。";
 "Fan %@" = "ファン %@";
 "target %@ rpm" = "目標 %@ rpm";
 "measured %@ rpm" = "実測 %@ rpm";

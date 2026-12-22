@@ -34,6 +34,7 @@ struct LidAwakeTests {
         UserDefaults.standard.removeObject(forKey: "lid_awake_ac_only")
         let reader = FakeBatteryReader(.snapshot(snapshot(level: level, plugged: plugged)))
         let manager = BatteryManager(services: .fake(reader: reader, helper: helper))
+        manager.lidPowerLossGrace = 0.1
         manager.refreshBatteryInfo()
         manager.isHelperInstalled = true
         return (manager, reader)
@@ -74,6 +75,63 @@ struct LidAwakeTests {
         #expect(helper.commands.last == .lidAwakeOff)
     }
 
+    /// A dock losing contact for a second must not end the mode: with the lid closed that puts the Mac to sleep.
+    @Test func aShortPowerLossKeepsTheMode() async {
+        defer { cleanUp() }
+        let helper = FakeHelperGateway()
+        let (manager, reader) = makeManager(level: 60, plugged: true, helper: helper)
+        manager.lidPowerLossGrace = 30
+        manager.setLidAwake(true)
+        #expect(await waitUntil { manager.isLidAwakeActive })
+        // Start-up commands (version, charge-on) may still arrive, so only the lid commands are counted.
+        func lidCommands() -> [HelperCommand] {
+            helper.commands.filter { $0 == .lidAwakeOff || $0 == .lidAwakeOn(acOnly: true) }
+        }
+
+        reader.result = .snapshot(snapshot(level: 60, plugged: false))
+        manager.refreshBatteryInfo()
+        manager.evaluatePowerManagement()
+        manager.evaluatePowerManagement()
+        try? await Task.sleep(nanoseconds: 200_000_000)
+        #expect(manager.isLidAwakeActive)
+        #expect(lidCommands() == [.lidAwakeOn(acOnly: true)])
+
+        // Back on power: confirmed once with the helper, whose watchdog may have ended the mode meanwhile.
+        reader.result = .snapshot(snapshot(level: 60, plugged: true))
+        manager.refreshBatteryInfo()
+        manager.evaluatePowerManagement()
+        #expect(await waitUntil { lidCommands().count > 1 })
+        try? await Task.sleep(nanoseconds: 200_000_000)
+        manager.evaluatePowerManagement()
+        #expect(lidCommands() == [.lidAwakeOn(acOnly: true), .lidAwakeOn(acOnly: true)])
+        #expect(manager.isLidAwakeActive)
+    }
+
+    /// The grace period only covers a lost adapter, not the battery floor or the user's own switch.
+    @Test func theFloorAndTheSwitchEndTheModeDuringTheGracePeriod() async {
+        defer { cleanUp() }
+        for useSwitch in [true, false] {
+            let helper = FakeHelperGateway()
+            let (manager, reader) = makeManager(level: 60, plugged: true, helper: helper)
+            manager.lidPowerLossGrace = 30
+            manager.setLidAwake(true)
+            #expect(await waitUntil { manager.isLidAwakeActive })
+            reader.result = .snapshot(snapshot(level: 60, plugged: false))
+            manager.refreshBatteryInfo()
+            manager.evaluatePowerManagement()
+            #expect(manager.isLidAwakeActive)
+            if useSwitch {
+                manager.setLidAwake(false)
+            } else {
+                reader.result = .snapshot(snapshot(level: BatteryManager.lidAwakeBatteryFloor, plugged: false))
+                manager.refreshBatteryInfo()
+                manager.evaluatePowerManagement()
+            }
+            #expect(await waitUntil { !manager.isLidAwakeActive })
+            #expect(helper.commands.contains(.lidAwakeOff))
+        }
+    }
+
     @Test func neverStartsAtOrBelowTheBatteryFloor() async {
         defer { cleanUp() }
         let helper = FakeHelperGateway()
@@ -112,6 +170,7 @@ struct LidAwakeTests {
         UserDefaults.standard.removeObject(forKey: "lid_awake_enabled")
         UserDefaults.standard.removeObject(forKey: "lid_awake_ac_only")
         let manager = BatteryManager(services: .fake(reader: reader, smc: smc, helper: helper))
+        manager.lidPowerLossGrace = 0.1
         #expect(await waitUntil { manager.isHelperInstalled })
         manager.isTopUpActive = false
         manager.chargeLimit = 80

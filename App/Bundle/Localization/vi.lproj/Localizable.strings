@@ -589,12 +589,12 @@
 "This file could not be read." = "Không đọc được tệp này.";
 "View log" = "Xem log";
 "What happened?" = "Chuyện gì đã xảy ra?";
-"Battery capacity" = "Dung lượng pin";
+"Battery health" = "Sức khỏe pin";
 "Design capacity" = "Dung lượng thiết kế";
 "Full charge now" = "Sạc đầy hiện tại";
 "Wear" = "Đã chai";
 "Health is estimated from the battery's nominal capacity until macOS reports its own figure." = "Sức khỏe đang được ước tính từ dung lượng danh định của pin cho đến khi macOS báo con số của nó.";
-"Health is the capacity now compared with the design capacity, as shown in System Settings → Battery." = "Sức khỏe là dung lượng hiện tại so với dung lượng thiết kế, giống con số trong Cài đặt hệ thống → Pin.";
+"Health and wear come from macOS (System Settings → Battery). Full charge now is a live reading that moves with temperature and charge level, so it can differ by a few percent." = "Sức khỏe và độ chai lấy từ macOS (Cài đặt hệ thống → Pin). “Sạc đầy hiện tại” là số đo trực tiếp, thay đổi theo nhiệt độ và mức pin nên có thể lệch vài phần trăm.";
 "Fan %@" = "Quạt %@";
 "target %@ rpm" = "mục tiêu %@ vòng/phút";
 "measured %@ rpm" = "đo được %@ vòng/phút";

@@ -586,12 +586,12 @@
 "This file could not be read." = "无法读取此文件。";
 "View log" = "查看日志";
 "What happened?" = "发生了什么？";
-"Battery capacity" = "电池容量";
+"Battery health" = "电池健康度";
 "Design capacity" = "设计容量";
 "Full charge now" = "当前满充容量";
 "Wear" = "损耗";
 "Health is estimated from the battery's nominal capacity until macOS reports its own figure." = "在 macOS 报告其自身数值之前，健康度根据电池的标称容量估算。";
-"Health is the capacity now compared with the design capacity, as shown in System Settings → Battery." = "健康度是当前容量与设计容量之比，与“系统设置”→“电池”中显示的一致。";
+"Health and wear come from macOS (System Settings → Battery). Full charge now is a live reading that moves with temperature and charge level, so it can differ by a few percent." = "健康度和损耗来自 macOS（“系统设置”→“电池”）。当前满充容量是实时读数，会随温度和电量变化，因此可能相差几个百分点。";
 "Fan %@" = "风扇 %@";
 "target %@ rpm" = "目标 %@ rpm";
 "measured %@ rpm" = "实测 %@ rpm";

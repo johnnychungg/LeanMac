@@ -104,6 +104,25 @@ struct BatteryManagerTests {
         }
     }
 
+    @Test func launchKeepsTheSavedChargeHistory() throws {
+        let defaults = UserDefaults.standard
+        let keys = ["battery_charge_history_v1", "battery_protection_enabled"]
+        let saved = keys.map { defaults.object(forKey: $0) }
+        defer { for (key, value) in zip(keys, saved) { defaults.set(value, forKey: key) } }
+
+        for protection in [false, true] {
+            let old = BatteryHistoryEntry(date: Date().addingTimeInterval(-86400), status: .init(
+                percent: 55, limit: 80, pluggedIn: false, charging: false, adapterWatts: 0, failed: true))
+            defaults.set(try JSONEncoder().encode([old]), forKey: keys[0])
+            defaults.set(protection, forKey: keys[1])
+            let manager = BatteryManager(services: .fake(reader: FakeBatteryReader(.snapshot(snapshot(level: 77, charging: true)))))
+            #expect(manager.chargeHistory.first?.status == old.status)
+            // No entry made up from the default state before the first battery reading.
+            #expect(!manager.chargeHistory.contains { $0.status.percent == 100 })
+            #expect(manager.chargeHistory.last?.status.percent == 77)
+        }
+    }
+
     @Test func sleepBlockerAlertFiresOnceAfterTheScreenIsOffOnBattery() {
         let notifier = RecordingNotifier()
         let previous = Notifier.sender
@@ -193,6 +212,44 @@ struct BatteryManagerTests {
         display = ExternalDisplayState(online: [2], awake: [])
         for _ in 0..<5 { manager.refreshBatteryInfo() }
         #expect(notifier.externalDisplayAlerts() == 2)
+    }
+
+    @Test func externalDisplayAlertWaitsForAWakeToSettle() {
+        let notifier = RecordingNotifier()
+        let previous = Notifier.sender
+        Notifier.sender = notifier
+        defer { Notifier.sender = previous }
+
+        var s = snapshot(level: 70, plugged: false)
+        s.isAdapterPhysicallyConnected = false
+        let manager = BatteryManager(services: .fake(reader: FakeBatteryReader(.snapshot(s))))
+        manager.isSmartAlertsEnabled = true
+        manager.externalDisplayProbe = { ExternalDisplayState(online: [4], awake: [4]) }
+        let note = Notification(name: Notification.Name("test"))
+        func settle() { manager.onBatterySince = Date().addingTimeInterval(-BatteryManager.onBatteryAlertDelay - 1) }
+
+        // Battery events during a Dark Wake: no alert, however long the Mac has been on battery.
+        manager.refreshBatteryInfo()
+        manager.handleWillSleep(note)
+        settle()
+        manager.refreshBatteryInfo()
+        #expect(notifier.externalDisplayAlerts() == 0)
+
+        // Right after the wake the delay starts over; the time asleep does not count.
+        manager.handleDidWake(note)
+        manager.refreshBatteryInfo()
+        #expect(notifier.externalDisplayAlerts() == 0)
+        settle()
+        manager.refreshBatteryInfo()
+        #expect(notifier.externalDisplayAlerts() == 1)
+
+        // Another sleep on the same battery run is still the same episode: no second alert.
+        manager.handleWillSleep(note)
+        manager.handleDidWake(note)
+        manager.refreshBatteryInfo()
+        settle()
+        manager.refreshBatteryInfo()
+        #expect(notifier.externalDisplayAlerts() == 1)
     }
 
     @Test func lowBatteryAlertIgnoresAClearedFlagWhileTheAdapterIsStillAttached() {
