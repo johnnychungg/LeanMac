@@ -181,6 +181,7 @@ public struct InertSleepBlockerReader: SleepBlockerReading {
 public struct InertBatteryHealthReader: BatteryHealthReading {
     public init() {}
     public func maximumCapacityPercent() -> Int? { nil }
+    public func dailyAverageCapacity() -> Int? { nil }
 }
 struct InertSMC: SMCReading { func readKeyBytes(_ key: String) -> [UInt8]? { nil } }
 struct InertHelperGateway: HelperGateway {

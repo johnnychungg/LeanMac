@@ -16,9 +16,9 @@ public class BatteryManager: ObservableObject {
     @Published public var maxCapacityPercent: Int = 100
     @Published public var nominalCapacity: Int = 0
     @Published public var designCapacity: Int = 0
-    /// Capacity in mAh and macOS's "Maximum Capacity"; see `BatteryCapacity`.
+    /// Capacity in mAh from the live readings and macOS's daily log; see `BatteryCapacity`.
     @Published public private(set) var capacity = BatteryCapacity()
-    /// Health in percent of the design capacity: macOS's figure, or an estimate until it is known.
+    /// Health in percent of the design capacity, from the daily log or, until that is read, a live reading.
     @Published public var healthPercent: Int = 100
     @Published public private(set) var isHealthEstimated = false
     @Published public var cycleCount: Int = 0
@@ -764,7 +764,7 @@ public class BatteryManager: ObservableObject {
 
     // MARK: - Battery Health
 
-    /// How often macOS's "Maximum Capacity" is read again; it changes over weeks, not minutes.
+    /// How often the daily log and macOS's "Maximum Capacity" are read again; they change over days, not minutes.
     static let systemHealthInterval: TimeInterval = 3600
     private var lastSystemHealthRead: Date = .distantPast
     private var systemHealthTask: Task<Void, Never>?
@@ -783,13 +783,15 @@ public class BatteryManager: ObservableObject {
         }
     }
 
-    /// Reads macOS's "Maximum Capacity" off the main thread. A failed read keeps the last known value.
+    /// Reads the daily log and macOS's "Maximum Capacity" off the main thread. A failed read keeps the last known value.
     package func refreshSystemHealth() async {
         let reader = services.healthReader
-        let percent = await Task.detached(priority: .utility) { reader.maximumCapacityPercent() }.value
-        guard let percent else { return }
+        let (average, percent) = await Task.detached(priority: .utility) {
+            (reader.dailyAverageCapacity(), reader.maximumCapacityPercent())
+        }.value
         var capacity = self.capacity
-        capacity.systemPercent = percent
+        capacity.dailyAverage = average ?? capacity.dailyAverage
+        capacity.systemPercent = percent ?? capacity.systemPercent
         setIfChanged(&self.capacity, capacity)
         updateHealth()
     }

@@ -588,10 +588,11 @@
 "What happened?" = "发生了什么？";
 "Battery health" = "电池健康度";
 "Design capacity" = "设计容量";
-"Full charge now" = "当前满充容量";
+"Current capacity" = "当前容量";
 "Wear" = "损耗";
-"Health is estimated from the battery's nominal capacity until macOS reports its own figure." = "在 macOS 报告其自身数值之前，健康度根据电池的标称容量估算。";
-"Health and wear come from macOS (System Settings → Battery). Full charge now is a live reading that moves with temperature and charge level, so it can differ by a few percent." = "健康度和损耗来自 macOS（“系统设置”→“电池”）。当前满充容量是实时读数，会随温度和电量变化，因此可能相差几个百分点。";
+"Estimated from a live reading that can move by a few percent, until macOS's daily battery log is available." = "在 macOS 的每日电池日志可用之前，根据可能波动几个百分点的实时读数估算。";
+"Current capacity is the daily figure macOS logs for this battery. Health and wear compare it with the design capacity." = "当前容量是 macOS 每天为此电池记录的数值。健康度和损耗是将其与设计容量比较得出的。";
+"System Settings shows %@%%, which macOS calculates its own way." = "“系统设置”显示 %@%%，由 macOS 以自己的方式计算。";
 "Fan %@" = "风扇 %@";
 "target %@ rpm" = "目标 %@ rpm";
 "measured %@ rpm" = "实测 %@ rpm";

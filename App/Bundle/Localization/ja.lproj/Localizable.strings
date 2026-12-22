@@ -588,10 +588,11 @@
 "What happened?" = "何が起きましたか？";
 "Battery health" = "バッテリーの健康状態";
 "Design capacity" = "設計容量";
-"Full charge now" = "現在の満充電容量";
+"Current capacity" = "現在の容量";
 "Wear" = "劣化";
-"Health is estimated from the battery's nominal capacity until macOS reports its own figure." = "macOS が独自の値を報告するまで、状態はバッテリーの公称容量から推定されます。";
-"Health and wear come from macOS (System Settings → Battery). Full charge now is a live reading that moves with temperature and charge level, so it can differ by a few percent." = "状態と劣化は macOS の値です（システム設定 →「バッテリー」）。現在の満充電容量は温度や充電レベルで変動する実測値のため、数パーセントずれることがあります。";
+"Estimated from a live reading that can move by a few percent, until macOS's daily battery log is available." = "macOS の毎日のバッテリーログが利用できるまで、数パーセント変動することがある実測値から推定しています。";
+"Current capacity is the daily figure macOS logs for this battery. Health and wear compare it with the design capacity." = "現在の容量は、macOS がこのバッテリーについて毎日記録している値です。状態と劣化は、この値を設計容量と比較したものです。";
+"System Settings shows %@%%, which macOS calculates its own way." = "システム設定には macOS 独自の計算による %@%% が表示されます。";
 "Fan %@" = "ファン %@";
 "target %@ rpm" = "目標 %@ rpm";
 "measured %@ rpm" = "実測 %@ rpm";

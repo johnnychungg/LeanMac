@@ -588,10 +588,11 @@
 "What happened?" = "¿Qué ha pasado?";
 "Battery health" = "Salud de la batería";
 "Design capacity" = "Capacidad de diseño";
-"Full charge now" = "Carga completa actual";
+"Current capacity" = "Capacidad actual";
 "Wear" = "Desgaste";
-"Health is estimated from the battery's nominal capacity until macOS reports its own figure." = "La salud se estima a partir de la capacidad nominal de la batería hasta que macOS indique su propia cifra.";
-"Health and wear come from macOS (System Settings → Battery). Full charge now is a live reading that moves with temperature and charge level, so it can differ by a few percent." = "La salud y el desgaste proceden de macOS (Ajustes del Sistema → Batería). “Carga completa actual” es una lectura en vivo que varía con la temperatura y el nivel de carga, por lo que puede diferir en unos puntos porcentuales.";
+"Estimated from a live reading that can move by a few percent, until macOS's daily battery log is available." = "Estimado a partir de una lectura en vivo que puede variar unos puntos porcentuales, hasta que esté disponible el registro diario de la batería de macOS.";
+"Current capacity is the daily figure macOS logs for this battery. Health and wear compare it with the design capacity." = "La capacidad actual es la cifra diaria que macOS registra para esta batería. La salud y el desgaste la comparan con la capacidad de diseño.";
+"System Settings shows %@%%, which macOS calculates its own way." = "Ajustes del Sistema muestra %@%%, que macOS calcula a su manera.";
 "Fan %@" = "Ventilador %@";
 "target %@ rpm" = "objetivo %@ rpm";
 "measured %@ rpm" = "medido %@ rpm";

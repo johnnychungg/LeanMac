@@ -122,8 +122,10 @@ public final class FakeSleepBlockerReader: SleepBlockerReading, @unchecked Senda
 /// Returns a fixed "Maximum Capacity".
 public struct FakeBatteryHealthReader: BatteryHealthReading {
     public let percent: Int?
-    public init(_ percent: Int?) { self.percent = percent }
+    public let dailyAverage: Int?
+    public init(_ percent: Int?, dailyAverage: Int? = nil) { self.percent = percent; self.dailyAverage = dailyAverage }
     public func maximumCapacityPercent() -> Int? { percent }
+    public func dailyAverageCapacity() -> Int? { dailyAverage }
 }
 
 /// Lets a test hand a non-Sendable fake to a `@Sendable` factory closure.
