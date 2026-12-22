@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.8.1 - 2026-12-22
+
+LeanMac 1.8.1 keeps your battery history across restarts, stops badly timed battery alerts, and keeps the lid-closed mode on through short dock dropouts. No helper reinstall is needed.
 
 ### Changed
 
@@ -12,6 +14,15 @@
 - **Battery history** (Hardware → Battery). The history was cleared every time LeanMac started, and a false "100 %, on battery" entry was added. It now keeps the last 7 days across restarts and updates.
 - **Lid-closed mode.** With the mode limited to adapter power, a dock that lost contact for a second or two ended the mode at once, which could put a closed Mac to sleep. LeanMac now waits 10 seconds before it treats the Mac as unplugged.
 - **Battery alerts.** "External display in use on battery" could appear while the Mac was asleep, or seconds after waking it at a desk before the dock delivered power. Battery alerts are now held while the Mac sleeps, and the time asleep no longer counts as time on battery.
+
+### Compatibility and upgrade
+
+- Requires macOS 14 or later on Apple Silicon. Helper version 5 is unchanged; if you have not updated the helper since 1.8.0, Hardware → Battery still asks for it.
+- LeanMac 1.6.4 and later install this release by themselves.
+
+### Known issues
+
+- With the lid closed and the mode limited to adapter power, a dock dropout can still occasionally put the Mac to sleep if it coincides with the helper's own power check, which runs every 15 seconds. If your dock drops out often, turn off the adapter-only limit.
 
 ## 1.8.0 - 2026-12-18
 
