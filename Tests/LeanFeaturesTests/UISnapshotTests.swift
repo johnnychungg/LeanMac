@@ -48,7 +48,7 @@ struct UISnapshotTests {
         s.isExternalConnected = true
         s.voltage = 12.4
         s.cycleCount = 214
-        BatteryServices.current = .fake(reader: FakeBatteryReader(.snapshot(s)), healthReader: FakeBatteryHealthReader(91))
+        BatteryServices.current = .fake(reader: FakeBatteryReader(.snapshot(s)), healthReader: FakeBatteryHealthReader(94, dailyAverage: 4550))
     }
 
     private func render(_ screen: Screen, dark: Bool, size: TextSize, height: CGFloat, to dir: URL) throws {

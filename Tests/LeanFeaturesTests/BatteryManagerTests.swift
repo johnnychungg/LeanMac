@@ -47,22 +47,28 @@ struct BatteryManagerTests {
         #expect(abs(manager.wattage - 18.0) < 0.01)
     }
 
-    @Test func healthFollowsMacOSOnceItIsRead() async {
+    @Test func healthUsesTheDailyLogOnceItIsRead() async {
         var s = snapshot(level: 80)
         s.fullChargeCapacity = 4400
         s.designCycleCount = 1000
-        let manager = BatteryManager(services: .fake(reader: FakeBatteryReader(.snapshot(s)), healthReader: FakeBatteryHealthReader(88)))
+        let manager = BatteryManager(services: .fake(reader: FakeBatteryReader(.snapshot(s)),
+                                                     healthReader: FakeBatteryHealthReader(95, dailyAverage: 4600)))
         manager.refreshBatteryInfo()
         #expect(manager.capacity == BatteryCapacity(design: 5000, fullCharge: 4400, nominal: 4500))
         #expect(manager.designCycleCount == 1000)
-        await manager.refreshSystemHealth()
         #expect(manager.healthPercent == 88)
+        #expect(manager.isHealthEstimated)
+        await manager.refreshSystemHealth()
+        // 4600 / 5000, not the 95 % macOS shows.
+        #expect(manager.healthPercent == 92)
         #expect(!manager.isHealthEstimated)
-        #expect(manager.capacity.wearPercent == 12)
+        #expect(manager.capacity.wearPercent == 8)
+        #expect(manager.capacity.systemPercent == 95)
     }
 
-    @Test func healthIsEstimatedWhenMacOSDoesNotAnswer() async {
-        let manager = BatteryManager(services: .fake(reader: FakeBatteryReader(.snapshot(snapshot(level: 80)))))
+    @Test func healthIsEstimatedWithoutADailyLog() async {
+        let manager = BatteryManager(services: .fake(reader: FakeBatteryReader(.snapshot(snapshot(level: 80))),
+                                                     healthReader: FakeBatteryHealthReader(95)))
         manager.refreshBatteryInfo()
         await manager.refreshSystemHealth()
         #expect(manager.healthPercent == 90)

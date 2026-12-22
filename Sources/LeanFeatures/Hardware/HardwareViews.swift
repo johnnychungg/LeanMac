@@ -97,16 +97,15 @@ struct SMCPowerView: View {
             : tr("Unplugged")
     }
 
-    /// Design and current capacity in mAh, wear and cycles. Wear is a percentage only: macOS's smoothed health and
-    /// the live full-charge reading do not add up to one mAh figure.
+    /// Design and current capacity in mAh, wear and cycles. Every figure comes from the same two capacities, so they add up.
     @ViewBuilder private var capacityCard: some View {
         let capacity = batteryManager.capacity
         if let design = capacity.design {
             VStack(alignment: .leading, spacing: 8) {
                 JTileLabel(tr("Battery health"), icon: "battery.100")
                 capacityRow(tr("Design capacity"), "\(design) mAh")
-                if let full = capacity.fullCharge {
-                    capacityRow(tr("Full charge now"), "\(full) mAh")
+                if let current = capacity.current {
+                    capacityRow(tr("Current capacity"), "\(current) mAh")
                 }
                 if let wear = capacity.wearPercent {
                     capacityRow(tr("Wear"), "\(wear) %")
@@ -114,13 +113,21 @@ struct SMCPowerView: View {
                 if batteryManager.designCycleCount > 0 {
                     capacityRow(tr("Cycles"), "\(batteryManager.cycleCount) / \(batteryManager.designCycleCount)")
                 }
-                Text(batteryManager.isHealthEstimated
-                     ? tr("Health is estimated from the battery's nominal capacity until macOS reports its own figure.")
-                     : tr("Health and wear come from macOS (System Settings → Battery). Full charge now is a live reading that moves with temperature and charge level, so it can differ by a few percent."))
+                Text(capacityNote)
                     .jFont(11).fixedSize(horizontal: false, vertical: true)
             }
             .bentoTile(.battery)
         }
+    }
+
+    /// Where the figures come from, and macOS's own percentage when it differs.
+    private var capacityNote: String {
+        let capacity = batteryManager.capacity
+        let source = capacity.isEstimate
+            ? tr("Estimated from a live reading that can move by a few percent, until macOS's daily battery log is available.")
+            : tr("Current capacity is the daily figure macOS logs for this battery. Health and wear compare it with the design capacity.")
+        guard let system = capacity.systemPercent, system != capacity.healthPercent else { return source }
+        return source + " " + tr("System Settings shows \(system)%, which macOS calculates its own way.")
     }
 
     private func capacityRow(_ label: String, _ value: String) -> some View {

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Battery health and wear** (Hardware → Battery) are now calculated from the capacity macOS logs for the battery every day, compared with the design capacity. Before, the percentage came from System Settings while the mAh figure was a live reading, so the two did not match, and the live reading could move by several percent within a day. **Current capacity** replaces "Full charge now", and every figure on the card now adds up. Health can be lower than in System Settings; the card then shows that figure too. If macOS has no recent log, LeanMac uses the live reading and says so.
+
 ## 1.8.1 - 2026-12-22
 
 LeanMac 1.8.1 keeps your battery history across restarts, stops badly timed battery alerts, and keeps the lid-closed mode on through short dock dropouts. No helper reinstall is needed.
