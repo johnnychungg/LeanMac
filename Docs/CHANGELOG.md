@@ -4,7 +4,14 @@
 
 ### Changed
 
-- **Battery health** (Hardware → Battery). The card with the capacity figures is now called **Battery health** instead of "Battery capacity", and uses the green battery color so it stands apart from the cards below it.
+- **Battery health** (Hardware → Battery). The card with the capacity figures is now called **Battery health** instead of "Battery capacity" and uses the green battery color, so it stands apart from the cards below it.
+- **Wear** is now shown as a percentage only. The mAh figure next to it came from the health macOS reports and did not match the difference between the design capacity and the full charge shown above it. The note on the card explains where each figure comes from.
+
+### Fixed
+
+- **Battery history** (Hardware → Battery). The history was cleared every time LeanMac started, and a false "100 %, on battery" entry was added. It now keeps the last 7 days across restarts and updates.
+- **Lid-closed mode.** With the mode limited to adapter power, a dock that lost contact for a second or two ended the mode at once, which could put a closed Mac to sleep. LeanMac now waits 10 seconds before it treats the Mac as unplugged.
+- **Battery alerts.** "External display in use on battery" could appear while the Mac was asleep, or seconds after waking it at a desk before the dock delivered power. Battery alerts are now held while the Mac sleeps, and the time asleep no longer counts as time on battery.
 
 ## 1.8.0 - 2026-12-18
 
