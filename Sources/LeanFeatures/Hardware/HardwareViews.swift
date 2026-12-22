@@ -116,7 +116,7 @@ struct SMCPowerView: View {
                 Text(capacityNote)
                     .jFont(11).fixedSize(horizontal: false, vertical: true)
             }
-            .bentoTile(.battery)
+            .bentoTile()
         }
     }
 
@@ -134,18 +134,34 @@ struct SMCPowerView: View {
         HStack {
             Text(label).jFont(12)
             Spacer()
-            Text(value).jFont(12, weight: .medium).monospacedDigit().foregroundStyle(Tint.battery.number)
+            Text(value).jFont(12, weight: .medium).monospacedDigit().foregroundStyle(Pal.ink)
         }
     }
 
-    private func smallStat(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label).jFont(12).foregroundStyle(Pal.ink3).lineLimit(1)
-            Text(value).jNumber(20)
+    private func smallStat<Chart: View>(_ label: String, _ value: String, tone: TileTone = .normal,
+                                        @ViewBuilder chart: () -> Chart) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label).jFont(12).foregroundStyle(tone.secondary).lineLimit(1)
+            JValue(reading: value, size: 20)
+            Spacer(minLength: 0)
+            chart()
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Pal.card))
+        .bentoTile(tone, padding: 12)
+    }
+
+    /// The charge level over the recorded history, with the time of its first and last point.
+    @ViewBuilder private var historyChart: some View {
+        let now = Date()
+        let levels = BatteryHistoryEntry.levels(batteryManager.chargeHistory, now: now)
+        if levels.count > 1, let first = batteryManager.chargeHistory.first {
+            JSparkline(levels, height: 56)
+            HStack {
+                Text(first.date, format: .dateTime.month().day().hour().minute())
+                Spacer()
+                Text(now, format: .dateTime.month().day().hour().minute())
+            }
+            .jFont(11).foregroundStyle(Pal.ink3)
+        }
     }
 
     var body: some View {
@@ -160,7 +176,7 @@ struct SMCPowerView: View {
             )
         }
 
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
                 JTileLabel(statusTitle, icon: batteryManager.isCharging ? "battery.100.bolt" : "battery.75percent")
                 Spacer()
@@ -168,20 +184,29 @@ struct SMCPowerView: View {
                     JSubtext(tr("Adapter") + " · \(batteryManager.adapterWatts) W")
                 }
             }
-            JValue("\(batteryManager.currentLevel)", unit: "%", size: 54)
-            JBar(Double(batteryManager.currentLevel) / 100)
+            JRing(Double(batteryManager.currentLevel) / 100) {
+                JValue("\(batteryManager.currentLevel)", unit: "%", size: 38)
+            }
+            .frame(maxWidth: .infinity)
             HStack {
                 JSubtext(statusDetail)
                 Spacer()
                 JSubtext(String(format: "%.1f W", abs(batteryManager.wattage)))
             }
         }
-        .bentoTile(.battery)
+        .bentoTile(batteryManager.levelTone)
 
         HStack(spacing: Bento.gap) {
-            smallStat(tr("Health"), "\(batteryManager.healthPercent) %")
-            smallStat(tr("Cycles"), "\(batteryManager.cycleCount)")
-            smallStat(tr("Temp"), batteryManager.temperature > 0 ? String(format: "%.0f °C", batteryManager.temperature) : "–")
+            smallStat(tr("Health"), "\(batteryManager.healthPercent) %") { JBar(Double(batteryManager.healthPercent) / 100) }
+            smallStat(tr("Cycles"), "\(batteryManager.cycleCount)") {
+                if batteryManager.designCycleCount > 0 {
+                    JBar(Double(batteryManager.cycleCount) / Double(batteryManager.designCycleCount))
+                }
+            }
+            smallStat(tr("Temp"), batteryManager.temperature > 0 ? String(format: "%.0f °C", batteryManager.temperature) : "–",
+                      tone: batteryManager.temperature > batteryManager.tempAlertThreshold ? .warn : .normal) {
+                JSegments(batteryManager.temperature / 60, count: 10, height: 8)
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
 
@@ -203,6 +228,8 @@ struct SMCPowerView: View {
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
 
+        VStack(alignment: .leading, spacing: 8) {
+        historyChart
         DisclosureGroup(tr("Battery history")) {
             if batteryManager.chargeHistory.isEmpty {
                 Text(tr("No readings yet")).foregroundStyle(Pal.ink2)
@@ -237,6 +264,7 @@ struct SMCPowerView: View {
                     }
                 }.padding(.top, 4)
             }
+        }
         }.jCard()
     }
 }
@@ -547,6 +575,21 @@ enum MonLevel {
         }
     }
 
+    /// The tile tone for this level.
+    var tone: TileTone {
+        switch self {
+        case .normal: return .normal
+        case .warn: return .warn
+        case .elevated: return .elevated
+        case .danger: return .danger
+        }
+    }
+
+    /// The level of a load over the last ten seconds, so a tile does not flash on a short spike.
+    static func lasting(_ history: MetricHistory, now value: Double) -> MonLevel {
+        percent(history.recentAverage() ?? value)
+    }
+
     static func percent(_ value: Double) -> MonLevel {
         if value >= 90 { return .danger }
         if value >= 80 { return .elevated }
@@ -607,7 +650,14 @@ enum MonLevel {
     }
 }
 
+extension BatteryManager {
+    /// Low charge colors the battery tile, except while the Mac is on power.
+    var chargeLevel: MonLevel { isPluggedIn ? .normal : MonLevel.charge(currentLevel) }
+    var levelTone: TileTone { chargeLevel.tone }
+}
+
 private struct FanTile: View {
+    let load: MetricHistory
     let reading: FanReading?
     let history: FanSpeedHistory
     let isLoaded: Bool
@@ -651,20 +701,22 @@ private struct FanTile: View {
     }
 
     var body: some View {
-        MonTile(title: tr("Fan"), icon: "fan", tint: .heat, value: speed, level: nil, detail: [status])
+        MonTile(title: tr("Fan"), icon: "fan", value: speed, level: nil, detail: [status]) {
+            if !fans.isEmpty { JSparkline(load.values) }
+        }
             .help(details)
     }
 }
 
-/// One reading as a tinted tile: label, big value with its unit, then status lines.
-private struct MonTile: View {
+/// One reading as a tile: label, big value with its unit, status lines, then a chart.
+private struct MonTile<Chart: View>: View {
     let title: String
     let icon: String
-    let tint: Tint
     let value: String
     let level: MonLevel?
     let detail: [String?]
     var help: String? = nil
+    @ViewBuilder let chart: () -> Chart
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -672,16 +724,15 @@ private struct MonTile: View {
                 JTileLabel(title, icon: icon)
                 if let help { JInfoButton(text: help).accessibilityLabel(tr("Memory pressure")) }
                 Spacer(minLength: 0)
-                if let level, value != "–" {
-                    Circle().fill(level.color).frame(width: 7, height: 7).accessibilityHidden(true)
-                }
             }
             JValue(reading: value, size: 26)
             ForEach(Array(detail.compactMap { $0 }.enumerated()), id: \.offset) { _, line in
                 JSubtext(line).lineLimit(1)
             }
+            Spacer(minLength: 0)
+            chart()
         }
-        .bentoTile(tint)
+        .bentoTile(value == "–" ? .normal : level?.tone ?? .normal)
         .accessibilityElement(children: help == nil ? .combine : .contain)
     }
 }
@@ -726,7 +777,7 @@ struct ThermalView: View {
     private func menuBarToggle(_ title: String, icon: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
             HStack(spacing: 8) {
-                LeanIcon(icon, size: 16).foregroundStyle(Pal.accent).frame(width: 18)
+                LeanIcon(icon, size: 16).foregroundStyle(Pal.ink2).frame(width: 18)
                 Text(title)
                 Spacer(minLength: 8)
             }
@@ -739,58 +790,81 @@ struct ThermalView: View {
     @ViewBuilder private var monitorContent: some View {
         // Machine overview (one line)
         HStack(spacing: 8) {
-            LeanIcon("laptopcomputer", size: 13).foregroundStyle(Pal.accent)
+            LeanIcon("laptopcomputer", size: 16).foregroundStyle(Pal.ink2)
             Text(thermalManager.machineModelName).jFont(13, weight: .medium).foregroundStyle(Pal.ink).lineLimit(1)
             Spacer()
             let temperature = thermalManager.displayTemp
             let level = thermalManager.isThrottling ? MonLevel.danger : MonLevel.temp(temperature)
             Text(thermalManager.isThrottling ? tr("Throttled") : (temperature > 0 ? level.temperatureLabel : "–"))
                 .jFont(11, weight: .semibold)
-                .foregroundStyle(temperature > 0 || thermalManager.isThrottling ? level.color : Pal.ink3)
+                .foregroundStyle(level == .normal || (temperature <= 0 && !thermalManager.isThrottling) ? Pal.ink3 : level.color)
         }
         .padding(.horizontal, 12).padding(.vertical, 9)
         .frame(maxWidth: .infinity)
         .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
 
-        let cpuLevel = monitor.cpuSampleAvailable ? MonLevel.percent(monitor.cpuUsagePercent) : nil
-        let gpuLevel = monitor.gpuSampleAvailable ? MonLevel.percent(monitor.gpuUsagePercent) : nil
+        let cpuLevel = monitor.cpuSampleAvailable ? MonLevel.lasting(monitor.histories.cpu, now: monitor.cpuUsagePercent) : nil
+        let gpuLevel = monitor.gpuSampleAvailable ? MonLevel.lasting(monitor.histories.gpu, now: monitor.gpuUsagePercent) : nil
         let memoryLevel = MonLevel.pressure(monitor.memoryPressure)
         let memoryTemperature = thermalManager.memoryTemperature
         let memoryUsage = monitor.memoryStats?.summary
-        let batteryLevel = battery.hasBattery ? MonLevel.charge(battery.currentLevel) : nil
+        let batteryLevel = battery.hasBattery ? battery.chargeLevel : nil
         let columns = [GridItem(.flexible(), spacing: Bento.gap), GridItem(.flexible(), spacing: Bento.gap)]
         LazyVGrid(columns: columns, spacing: Bento.gap) {
-            MonTile(title: "CPU", icon: "cpu", tint: .cpu,
+            MonTile(title: "CPU", icon: "cpu",
                     value: monitor.cpuSampleAvailable ? pct(monitor.cpuUsagePercent) : "–", level: cpuLevel,
-                    detail: [cpuLevel?.usageLabel, thermalManager.cpuAvgTemp > 0 ? t(thermalManager.cpuAvgTemp) : nil])
-            MonTile(title: "RAM", icon: "memorychip", tint: .memory,
+                    detail: [cpuLevel?.usageLabel, thermalManager.cpuAvgTemp > 0 ? t(thermalManager.cpuAvgTemp) : nil]) { JSparkline(monitor.histories.cpu.values) }
+            MonTile(title: "RAM", icon: "memorychip",
                     value: monitor.memoryPressurePercentLabel ?? "–", level: memoryLevel,
                     detail: [monitor.memoryPressure?.displayLabel, memoryTemperature.map(t) ?? memoryUsage],
-                    help: MemoryPressure.percentageHelp)
-            MonTile(title: "GPU", icon: "leanmac.graphics", tint: .cpu,
+                    help: MemoryPressure.percentageHelp) { JSparkline(monitor.histories.memory.values) }
+            MonTile(title: "GPU", icon: "leanmac.graphics",
                     value: monitor.gpuSampleAvailable ? pct(monitor.gpuUsagePercent) : "–", level: gpuLevel,
-                    detail: [gpuLevel?.usageLabel, thermalManager.gpuAvgTemp > 0 ? t(thermalManager.gpuAvgTemp) : nil])
-            MonTile(title: tr("Battery"), icon: battery.isCharging ? "battery.100.bolt" : "battery.100", tint: .battery,
+                    detail: [gpuLevel?.usageLabel, thermalManager.gpuAvgTemp > 0 ? t(thermalManager.gpuAvgTemp) : nil]) { JSparkline(monitor.histories.gpu.values) }
+            MonTile(title: tr("Battery"), icon: battery.isCharging ? "battery.100.bolt" : "battery.100",
                     value: battery.hasBattery ? "\(battery.currentLevel) %" : "–", level: batteryLevel,
                     detail: [batteryLevel.map(batteryStatus) ?? tr("No battery"),
-                             battery.hasBattery && thermalManager.batteryTemp > 0 ? t(thermalManager.batteryTemp) : nil])
+                             battery.hasBattery && thermalManager.batteryTemp > 0 ? t(thermalManager.batteryTemp) : nil]) { JBar(battery.hasBattery ? Double(battery.currentLevel) / 100 : 0) }
             if let d = diskInfo {
                 let usedPercent = d.used / d.total * 100
                 let level = MonLevel.storage(usedPercent)
-                MonTile(title: "SSD", icon: "internaldrive", tint: .display, value: pct(usedPercent), level: level,
-                        detail: [level.storageLabel, String(format: "%.0f / %.0f GB", d.used / 1e9, d.total / 1e9)])
+                MonTile(title: "SSD", icon: "internaldrive", value: pct(usedPercent), level: level,
+                        detail: [level.storageLabel, String(format: "%.0f / %.0f GB", d.used / 1e9, d.total / 1e9)]) { JBar(usedPercent / 100) }
             }
-            FanTile(reading: thermalManager.fans, history: thermalManager.fanHistory, isLoaded: thermalManager.fansRead)
+            FanTile(load: thermalManager.fanLoadHistory, reading: thermalManager.fans, history: thermalManager.fanHistory, isLoaded: thermalManager.fansRead)
         }
 
-        HStack(spacing: 14) {
-            JTileLabel(tr("Network"), icon: "arrow.up.arrow.down")
-            Spacer(minLength: 4)
-            Text("↓ \(NetRate.format(monitor.netDownBps))").jNumber(15)
-            Text("↑ \(NetRate.format(monitor.netUpBps))").jNumber(15)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 14) {
+                JTileLabel(tr("Network"), icon: "arrow.up.arrow.down")
+                Spacer(minLength: 4)
+                Text("↓ \(NetRate.format(monitor.netDownBps))").jNumber(15)
+                Text("↑ \(NetRate.format(monitor.netUpBps))").jNumber(15)
+            }
+            // Both charts share one scale. Its floor keeps idle traffic from filling the height.
+            let down = monitor.histories.netDown.values, up = monitor.histories.netUp.values
+            let top = max(down.max() ?? 0, up.max() ?? 0, 50_000)
+            HStack(spacing: 14) {
+                JSparkline(down, maximum: top)
+                JSparkline(up, maximum: top)
+            }
         }
-        .bentoTile(.display)
+        .bentoTile()
         .fixedSize(horizontal: false, vertical: true)
+
+        let temperature = thermalManager.displayTemp
+        if temperature > 0 {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    JTileLabel(tr("Temperature"), icon: "thermometer.medium")
+                    Spacer(minLength: 4)
+                    JValue(reading: t(temperature), size: 15)
+                }
+                JSparkline(thermalManager.temperatureHistory.values)
+            }
+            .bentoTile(MonLevel.temp(temperature).tone)
+            .fixedSize(horizontal: false, vertical: true)
+        }
 
         VStack(alignment: .leading, spacing: 0) {
             Text(tr("Menu bar items")).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
@@ -821,7 +895,7 @@ struct ThermalView: View {
             HStack {
                 Text(tr("Hottest spot")).jFont(12).foregroundStyle(Pal.ink2)
                 Spacer()
-                Text(t(thermalManager.hotspotTemp)).jFont(12, weight: .medium).foregroundStyle(MonLevel.temp(thermalManager.hotspotTemp).color)
+                Text(t(thermalManager.hotspotTemp)).jFont(12, weight: .medium).foregroundStyle(MonLevel.temp(thermalManager.hotspotTemp) == .normal ? Pal.ink : MonLevel.temp(thermalManager.hotspotTemp).color)
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
             .frame(maxWidth: .infinity)

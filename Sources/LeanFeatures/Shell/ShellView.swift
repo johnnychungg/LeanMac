@@ -79,7 +79,8 @@ public struct MainView: View {
         .jTextSizeRoot()
         .preferredColorScheme(appearance.colorScheme)
         .frame(width: PopoverSize.width, height: height)
-        .background(Pal.bg)
+        .background(AuroraBackground())
+        .tint(Pal.accent)
         .alert(isPresented: Binding<Bool>(
             get: { displayManager.showAlert },
             set: { displayManager.showAlert = $0 }
@@ -124,13 +125,11 @@ struct HeaderBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             // Same colored logo as the menu bar (the L follows the light/dark text color, the leaf stays mint).
             Image(nsImage: LeanLogo.menuBarImage(size: 24, ink: appearance.resolvedScheme == .dark ? NSColor(white: 0.94, alpha: 1) : NSColor(white: 0.09, alpha: 1)))
                 .resizable()
-                .frame(width: 22, height: 22)
-                .frame(width: 30, height: 30)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Pal.card))
+                .frame(width: 26, height: 26)
             Text("LeanMac").font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(Pal.ink)
                 .lineLimit(1).fixedSize()
             UpdateHeaderButton(updates: UpdateManager.shared)
@@ -158,7 +157,7 @@ struct HeaderBar: View {
 
 // MARK: - Tab bar
 
-/// Floating pill tab bar. The selected tab grows a label and a dark pill slides to it.
+/// Pill tab bar. The selected tab grows a label and a solid pill slides to it.
 struct BentoTabBar: View {
     @Binding var selected: Int
     @Namespace private var pill
@@ -168,26 +167,23 @@ struct BentoTabBar: View {
     }
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 0) {
             ForEach(items.indices, id: \.self) { i in
                 let isOn = selected == i
                 Button { if !isOn { selected = i } } label: {
                     HStack(spacing: 6) {
-                        LeanIcon(items[i].0, size: 17)
-                            .scaleEffect(isOn ? 1.06 : 1)
-                            .rotationEffect(.degrees(isOn ? 0 : -6))
+                        LeanIcon(items[i].0, size: 18)
                         if isOn {
                             Text(items[i].1).jFont(13, weight: .semibold).lineLimit(1).fixedSize()
                                 .transition(.opacity.combined(with: .scale(scale: 0.6, anchor: .leading)))
                         }
                     }
                     .foregroundStyle(isOn ? Pal.buttonInk : Pal.ink2)
-                    .padding(.horizontal, isOn ? 14 : 11)
+                    .padding(.horizontal, 12)
                     .frame(height: 38)
                     .background {
                         if isOn {
-                            Capsule().fill(Pal.ink)
-                                .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
+                            Capsule().fill(Pal.button)
                                 .matchedGeometryEffect(id: "pill", in: pill)
                         }
                     }
@@ -202,8 +198,6 @@ struct BentoTabBar: View {
         .padding(5)
         .background(
             Capsule().fill(Pal.card)
-                .shadow(color: .black.opacity(0.16), radius: 14, y: 6)
-                .overlay(Capsule().stroke(Pal.line, lineWidth: 1))
         )
         .frame(maxWidth: .infinity)
         .padding(.top, 4)

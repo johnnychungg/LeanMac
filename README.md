@@ -60,7 +60,7 @@ It is written in Swift, free and open source, with no account, ads or subscripti
 
 ### 📊 Monitor
 
-- **Live tiles.** CPU usage and temperature, RAM pressure (ⓘ explains how it is estimated) with RAM temperature or used / total memory, GPU, battery, SSD space, fan speed and network up/down.
+- **Live tiles.** CPU usage and temperature, RAM pressure (ⓘ explains how it is estimated) with RAM temperature or used / total memory, GPU, battery, SSD space, fan speed and network up/down. Every tile has a chart: recent activity as a line, levels as a bar.
 - **Heat at a glance.** Thermal state, throttling and the hottest spot. **View all sensors** opens a searchable list of every temperature sensor.
 - **Menu bar readings.** Show the icon only, a compact preset or a custom set of readings beside the LeanMac icon.
 
@@ -86,7 +86,7 @@ Everything else goes to the Trash, so it can be recovered.
 
 ### 🎨 Look and feel
 
-- **Bento layout.** Each area has its own color, so a tile says what it is before you read it: green for battery, blue for CPU, purple for memory, orange for heat, cyan for displays and amber for the cleaner. Big readings use rounded, tabular digits.
+- **Bento layout.** Glass tiles of different sizes sit on a soft green glow. Color carries meaning: charts are green, and a tile turns amber, orange or red only when its reading is abnormal. Big readings use rounded, tabular digits.
 - **Floating tab bar.** A pill bar with a sliding indicator switches tabs. Content fades out above it instead of scrolling underneath.
 - **Sized to your screen.** The popover is 400 points wide and grows with the screen height up to 720 points.
 - **Your settings, respected.** Light, Dark or automatic appearance; Small, Default or Large text; with **Reduce motion** on in System Settings, slides become quick fades.

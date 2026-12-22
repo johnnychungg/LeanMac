@@ -92,7 +92,7 @@ final class StartupItemsManager: ObservableObject {
 @MainActor
 final class EnergyMonitorManager: ObservableObject {
     static let shared = EnergyMonitorManager()
-    @Published private(set) var processes: [ProcessEnergy] = []
+    @Published var processes: [ProcessEnergy] = []
     @Published private(set) var isLoading = false
 
     func refresh() {
@@ -302,6 +302,7 @@ struct EnergyView: View {
                 Text(app?.localizedName ?? p.name).jFont(13, weight: .medium).foregroundStyle(Pal.ink).lineLimit(1)
                 Text(String(format: "CPU %.0f%% · RAM %.0f MB · Power %.0f", p.cpu, p.memoryMB, p.power))
                     .jFont(11).foregroundStyle(Pal.ink3)
+                JBar(p.power / max(mgr.processes.map(\.power).max() ?? 0, 1))
             }
             Spacer(minLength: 6)
             if let app {

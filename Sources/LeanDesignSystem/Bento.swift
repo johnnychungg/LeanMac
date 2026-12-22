@@ -2,84 +2,63 @@
 import SwiftUI
 import AppKit
 
-// MARK: - Domain tints
+// MARK: - Tile tones
 
-/// One color family per area of the app, so a tile says what it is about before it is read.
-/// Each tint has a tile background, a foreground for labels, an icon color and a color for big numbers.
-package enum Tint: CaseIterable, Sendable {
-    case battery, cpu, memory, heat, display, cleaner, neutral
-
-    private static func dyn(_ light: UInt32, _ dark: UInt32, _ alpha: CGFloat = 1) -> Color {
-        Color(nsColor: NSColor(name: nil) { appearance in
-            let hex = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
-            return NSColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
-                           blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)
-        })
-    }
+/// What a tile's color says. Tiles are neutral glass; amber, orange and red appear only when a reading is abnormal.
+package enum TileTone: CaseIterable, Sendable {
+    case normal, warn, elevated, danger
 
     package var background: Color {
         switch self {
-        case .battery: return Self.dyn(0xD6F2E1, 0x143323)
-        case .cpu: return Self.dyn(0xDCE8FB, 0x15233D)
-        case .memory: return Self.dyn(0xE9E1FA, 0x2A1F3D)
-        case .heat: return Self.dyn(0xFCE5D3, 0x3A2414)
-        case .display: return Self.dyn(0xD5F3F7, 0x0F2E33)
-        case .cleaner: return Self.dyn(0xFBF0CF, 0x33290F)
-        case .neutral: return Pal.card
+        case .normal: return Pal.card
+        case .warn: return Pal.warnBg
+        case .elevated: return Pal.orangeBg
+        case .danger: return Pal.dangerBg
         }
     }
 
-    package var foreground: Color {
+    /// Alert text color, or nil when the tile uses the normal inks.
+    private var alert: Color? {
         switch self {
-        case .battery: return Self.dyn(0x14532D, 0xA7F3D0)
-        case .cpu: return Self.dyn(0x1E3A8A, 0xBFDBFE)
-        case .memory: return Self.dyn(0x4C1D95, 0xDDD6FE)
-        case .heat: return Self.dyn(0x7C2D12, 0xFED7AA)
-        case .display: return Self.dyn(0x164E63, 0xA5F3FC)
-        case .cleaner: return Self.dyn(0x713F12, 0xFDE68A)
-        case .neutral: return Pal.ink2
+        case .normal: return nil
+        case .warn: return Pal.warn
+        case .elevated: return Pal.orange
+        case .danger: return Pal.danger
         }
     }
 
-    package var icon: Color {
-        switch self {
-        case .battery: return Self.dyn(0x15803D, 0x6EE7A8)
-        case .cpu: return Self.dyn(0x1D4ED8, 0x93C5FD)
-        case .memory: return Self.dyn(0x6D28D9, 0xC4B5FD)
-        case .heat: return Self.dyn(0xC2410C, 0xFDBA74)
-        case .display: return Self.dyn(0x0E7490, 0x67E8F9)
-        case .cleaner: return Self.dyn(0xB45309, 0xFCD34D)
-        case .neutral: return Pal.ink
-        }
-    }
-
-    package var number: Color {
-        switch self {
-        case .battery: return Self.dyn(0x052E16, 0xF1F3F6)
-        case .cpu: return Self.dyn(0x172554, 0xF1F3F6)
-        case .memory: return Self.dyn(0x2E1065, 0xF1F3F6)
-        case .heat: return Self.dyn(0x431407, 0xF1F3F6)
-        case .display: return Self.dyn(0x083344, 0xF1F3F6)
-        case .cleaner: return Self.dyn(0x422006, 0xF1F3F6)
-        case .neutral: return Pal.ink
-        }
-    }
-
-    /// Small icon tile background: the tint's tile color, or a neutral gray for `neutral`.
-    package var iconBackground: Color {
-        self == .neutral ? Pal.card2 : background
-    }
+    /// Tile captions and their icons.
+    package var label: Color { alert ?? Pal.ink2 }
+    /// Secondary text.
+    package var secondary: Color { alert ?? Pal.ink3 }
+    /// Chart lines, rings and bars.
+    package var graph: Color { alert ?? Pal.graph }
 }
 
-private struct JTintKey: EnvironmentKey {
-    static let defaultValue: Tint? = nil
+private struct JToneKey: EnvironmentKey {
+    static let defaultValue: TileTone = .normal
 }
 
 extension EnvironmentValues {
-    /// The tint of the tile a view sits in, if any. Icons, numbers and secondary text pick it up.
-    package var jTint: Tint? {
-        get { self[JTintKey.self] }
-        set { self[JTintKey.self] = newValue }
+    /// The tone of the tile a view sits in. Labels and charts pick it up.
+    package var jTone: TileTone {
+        get { self[JToneKey.self] }
+        set { self[JToneKey.self] = newValue }
+    }
+}
+
+/// The popover background: the base color with a soft green glow from the top left corner.
+/// Its size is fixed so the glow does not move when the popover height changes.
+package struct AuroraBackground: View {
+    package init() {}
+    package var body: some View {
+        Pal.bg.overlay(alignment: .topLeading) {
+            EllipticalGradient(colors: [Pal.glow, Pal.bg], center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5)
+                .frame(width: 720, height: 648)
+                .offset(x: -280, y: -324)
+        }
+        .clipped()
+        .accessibilityHidden(true)
     }
 }
 
@@ -95,34 +74,34 @@ package enum Bento {
 }
 
 extension View {
-    /// A tinted tile: the area's color as background, its foreground for text.
-    package func bentoTile(_ tint: Tint, padding: CGFloat = Bento.padding) -> some View {
+    /// A glass tile that turns amber, orange or red with `tone`.
+    package func bentoTile(_ tone: TileTone = .normal, padding: CGFloat = Bento.padding) -> some View {
         self.padding(padding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .foregroundStyle(tint.foreground)
-            .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(tint.background))
-            .environment(\.jTint, tint)
+            .foregroundStyle(tone.label)
+            .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(tone.background))
+            .environment(\.jTone, tone)
     }
 }
 
-/// Secondary text that follows the tile's tint, or the neutral secondary ink outside tinted tiles.
+/// Secondary text that follows the tile's tone.
 package struct JSubtext: View {
     private let text: String
-    @Environment(\.jTint) private var tint
+    @Environment(\.jTone) private var tone
 
     package init(_ text: String) { self.text = text }
 
     package var body: some View {
-        Text(text).jFont(12).foregroundStyle(tint?.foreground ?? Pal.ink3)
+        Text(text).jFont(12).foregroundStyle(tone.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/// A tile caption: small icon in the tint color plus a label.
+/// A tile caption: small icon plus a label in the same color.
 package struct JTileLabel: View {
     private let title: String
     private let icon: String
-    @Environment(\.jTint) private var tint
+    @Environment(\.jTone) private var tone
 
     package init(_ title: String, icon: String) {
         self.title = title
@@ -131,8 +110,8 @@ package struct JTileLabel: View {
 
     package var body: some View {
         HStack(spacing: 6) {
-            LeanIcon(icon, size: 15).foregroundStyle(tint?.icon ?? Pal.ink2)
-            Text(title).jFont(12, weight: .medium).foregroundStyle(tint?.foreground ?? Pal.ink2).lineLimit(1)
+            LeanIcon(icon, size: 15).foregroundStyle(tone.label)
+            Text(title).jFont(12, weight: .medium).foregroundStyle(tone.label).lineLimit(1)
         }
     }
 }
@@ -142,21 +121,20 @@ package struct JTileLabel: View {
 private struct JNumberModifier: ViewModifier {
     let size: CGFloat
     @Environment(\.jTextDelta) private var delta
-    @Environment(\.jTint) private var tint
 
     func body(content: Content) -> some View {
         // Big numbers scale proportionally with the text size instead of by a fixed point.
         content
             .font(.system(size: size * (1 + delta * 0.08), weight: .bold, design: .rounded))
             .monospacedDigit()
-            .foregroundStyle(tint?.number ?? Pal.ink)
+            .foregroundStyle(Pal.ink)
             .lineLimit(1)
             .minimumScaleFactor(0.6)
     }
 }
 
 extension View {
-    /// Display numbers (percentages, temperatures, sizes): rounded, tabular, colored by the tile's tint.
+    /// Display numbers (percentages, temperatures, sizes): rounded and tabular.
     package func jNumber(_ size: CGFloat) -> some View {
         modifier(JNumberModifier(size: size))
     }
@@ -195,18 +173,18 @@ package struct JValue: View {
     }
 }
 
-/// A thin progress bar in the tile's icon color.
+/// A thin progress bar in the tile's chart color.
 package struct JBar: View {
     private let fraction: Double
-    @Environment(\.jTint) private var tint
+    @Environment(\.jTone) private var tone
 
     package init(_ fraction: Double) { self.fraction = min(max(fraction, 0), 1) }
 
     package var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill((tint?.foreground ?? Pal.ink).opacity(0.18))
-                Capsule().fill(tint?.icon ?? Pal.accent).frame(width: geo.size.width * fraction)
+                Capsule().fill(Pal.ink.opacity(0.16))
+                Capsule().fill(tone.graph).frame(width: geo.size.width * fraction)
             }
         }
         .frame(height: 8)

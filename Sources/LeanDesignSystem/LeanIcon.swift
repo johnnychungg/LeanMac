@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
 
-/// LeanMac feature marks. Native symbols still handle platform conventions such as
+/// LeanMac feature marks: outlines in the surrounding foreground style, like native symbols. Native symbols still handle platform conventions such as
 /// keyboard legends, disclosure arrows, and menu checkmarks.
 package struct LeanIcon: View {
     private let name: String
     private let size: CGFloat
-    @Environment(\.colorScheme) private var scheme
 
     package init(_ name: String, size: CGFloat = 16) {
         self.name = name
@@ -18,7 +17,7 @@ package struct LeanIcon: View {
             Canvas { context, size in
                 var context = context
                 context.scaleBy(x: size.width / 24, y: size.height / 24)
-                mark.draw(in: context, dark: scheme == .dark)
+                mark.draw(in: context)
             }
             .frame(width: size, height: size)
         } else {
@@ -112,23 +111,10 @@ private enum LeanMark {
         }
     }
 
-    private var colors: (lightInk: UInt32, lightFill: UInt32, darkInk: UInt32, darkFill: UInt32) {
-        switch self {
-        case .processor, .battery, .charging, .memory, .screen, .laptop, .fan, .network, .heat, .gpu, .bluetooth:
-            return (0x216865, 0xd0ede7, 0x95ddd5, 0x315d5f)
-        case .cleaner, .storage, .trash, .folder, .document, .searchFile, .package, .warning, .alertShield, .sun:
-            return (0x925027, 0xffe3cc, 0xffc08f, 0x6c4b3b)
-        case .overview, .shield, .info, .update, .globe:
-            return (0x365798, 0xcbdcff, 0xa3bcff, 0x344c7f)
-        default:
-            return (0x674493, 0xe7dafa, 0xd0b5ff, 0x554479)
-        }
-    }
-
-    fileprivate func draw(in context: GraphicsContext, dark: Bool) {
-        let palette = colors
-        let ink = Color(iconRGB: dark ? palette.darkInk : palette.lightInk)
-        let fill = Color(iconRGB: dark ? palette.darkFill : palette.lightFill)
+    fileprivate func draw(in context: GraphicsContext) {
+        // Closed shapes erase what lies under them, so overlapping outlines stay readable without a fill color.
+        var eraser = context
+        eraser.blendMode = .destinationOut
 
         typealias Vertex = (CGFloat, CGFloat)
         func path(_ vertices: [Vertex], close: Bool = false) -> Path {
@@ -139,16 +125,18 @@ private enum LeanMark {
             if close { path.closeSubpath() }
             return path
         }
-        func line(_ vertices: [Vertex], width: CGFloat = 1.5) {
-            context.stroke(path(vertices), with: .color(ink),
+        func line(_ vertices: [Vertex], width: CGFloat = 1.8) {
+            context.stroke(path(vertices), with: .foreground,
                            style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
         }
         func face(_ vertices: [Vertex], solid: Bool = false) {
             let border = path(vertices, close: true)
-            context.fill(border, with: .color(solid ? ink : fill))
-            if !solid {
-                context.stroke(border, with: .color(ink),
-                               style: StrokeStyle(lineWidth: 1.45, lineJoin: .round))
+            if solid {
+                context.fill(border, with: .foreground)
+            } else {
+                eraser.fill(border, with: .color(.black))
+                context.stroke(border, with: .foreground,
+                               style: StrokeStyle(lineWidth: 1.8, lineJoin: .round))
             }
         }
         func tile(_ x: CGFloat, _ y: CGFloat, _ right: CGFloat, _ bottom: CGFloat, cut: CGFloat = 2.4) {
@@ -157,68 +145,82 @@ private enum LeanMark {
         }
         func dot(_ x: CGFloat, _ y: CGFloat, radius: CGFloat = 1) {
             context.fill(Path(ellipseIn: CGRect(x: x - radius, y: y - radius,
-                                                width: 2 * radius, height: 2 * radius)), with: .color(ink))
+                                                width: 2 * radius, height: 2 * radius)), with: .foreground)
         }
         func ring(_ x: CGFloat, _ y: CGFloat, radius: CGFloat) {
             let circle = Path(ellipseIn: CGRect(x: x - radius, y: y - radius,
                                                 width: 2 * radius, height: 2 * radius))
-            context.fill(circle, with: .color(fill))
-            context.stroke(circle, with: .color(ink), lineWidth: 1.45)
+            eraser.fill(circle, with: .color(.black))
+            context.stroke(circle, with: .foreground, lineWidth: 1.8)
+        }
+
+        func stroke(_ path: Path) {
+            context.stroke(path, with: .foreground, style: StrokeStyle(lineWidth: 1.9, lineCap: .round, lineJoin: .round))
+        }
+        func box(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat, radius: CGFloat) {
+            stroke(Path(roundedRect: CGRect(x: x, y: y, width: width, height: height), cornerRadius: radius))
+        }
+        func curve(_ build: (inout Path) -> Void) {
+            var path = Path()
+            build(&path)
+            stroke(path)
         }
 
         switch self {
         case .overview:
-            face([(3.5,19.5),(3.5,10.7),(7.1,6.6),(10.9,4.1),(20.7,4.1),(20.7,16.1),(17,19.5)])
-            line([(6.3,15.6),(8.8,12.6),(11.7,14.1),(15.6,9.2),(17.7,9.2)], width: 1.7)
-            dot(17.7,9.2, radius: 1.15)
+            box(3, 4, 18, 16, radius: 4)
+            line([(6,14),(10,10),(13,13),(18,8)], width: 1.9)
         case .processor:
-            for pin: CGFloat in [8,12,16] {
-                line([(pin,2.8),(pin,5.1)]); line([(pin,18.9),(pin,21.2)])
-                line([(2.8,pin),(5.1,pin)]); line([(18.9,pin),(21.2,pin)])
+            box(6, 6, 12, 12, radius: 3)
+            for pin: CGFloat in [9,15] {
+                line([(pin,2),(pin,6)], width: 1.9); line([(pin,18),(pin,22)], width: 1.9)
+                line([(2,pin),(6,pin)], width: 1.9); line([(18,pin),(22,pin)], width: 1.9)
             }
-            tile(5, 5, 19, 19, cut: 2.5)
-            face([(8.7,10.3),(10.3,8.7),(15.3,8.7),(15.3,13.7),(13.7,15.3),(8.7,15.3)], solid: true)
         case .tools:
-            face([(7.2,4.1),(10.4,3.4),(10.3,4.9),(7.4,7.1),(8.1,10),(11,10.6),(13.6,8.2),
-                  (15.1,8.5),(14.4,11.9),(13,13.6),(10.5,14.3),(7.3,20.2),(5.3,21.1),(3.5,19.5),
-                  (3.9,17.4),(7.2,12.4),(5.3,10.4),(4.9,7.7),(5.6,5.6)])
-            dot(6,18.3, radius: 0.78)
-            line([(16.1,15.3),(20.5,19.7)], width: 2.5); line([(17.5,16.7),(20.3,13.9)])
+            curve { p in
+                p.move(to: CGPoint(x: 14, y: 9)); p.addQuadCurve(to: CGPoint(x: 19, y: 3), control: CGPoint(x: 13, y: 3))
+                p.addLine(to: CGPoint(x: 16.5, y: 6)); p.addLine(to: CGPoint(x: 18, y: 8)); p.addLine(to: CGPoint(x: 21, y: 7))
+                p.addQuadCurve(to: CGPoint(x: 16, y: 11), control: CGPoint(x: 20.5, y: 12))
+                p.addLine(to: CGPoint(x: 8, y: 20)); p.addLine(to: CGPoint(x: 5, y: 17)); p.closeSubpath()
+            }
         case .cleaner:
-            face([(3.2,14.9),(7.1,14.9),(8.6,16.8),(14.3,16.8),(15.9,14.9),(21,14.9),(19.3,20.7),(5.3,20.7)])
-            line([(7,19),(16.8,19)], width: 1.2)
-            line([(13.1,8),(18.1,3.4)], width: 2.1)
-            face([(11.7,6.7),(15.2,9.5),(12.5,13),(7.6,13),(8.6,10.6),(10.1,9.8)])
-            line([(3.1,7.8),(6.6,7.8)], width: 1.3); dot(4.6,11.2, radius: 0.95)
+            line([(19,3),(13,11)], width: 1.9)
+            curve { p in
+                p.move(to: CGPoint(x: 8, y: 11)); p.addLine(to: CGPoint(x: 15, y: 15)); p.addLine(to: CGPoint(x: 12, y: 21))
+                p.addLine(to: CGPoint(x: 4, y: 21)); p.addQuadCurve(to: CGPoint(x: 8, y: 11), control: CGPoint(x: 7, y: 18))
+                p.closeSubpath()
+            }
         case .battery, .charging:
-            face([(3,9.2),(5.1,6.8),(19,6.8),(19,14.9),(16.9,17.2),(3,17.2)])
-            line([(21.5,10.1),(21.5,13.9)], width: 1.75)
+            box(3, 7, 16, 10, radius: 3)
+            line([(22,11),(22,13)], width: 1.9)
             if self == .charging {
-                face([(11.8,8.4),(8,12.7),(11,12.7),(10.4,15.8),(15,11),(12.1,11)], solid: true)
+                line([(12,8.8),(9.2,12.2),(12.8,12.2),(10,15.2)], width: 1.6)
             } else {
-                face([(6,10.4),(7.6,9.2),(11,9.2),(11,13.7),(9.5,14.8),(6,14.8)], solid: true)
-                face([(12.7,10.4),(14.2,9.2),(16.3,9.2),(16.3,13.7),(14.8,14.8),(12.7,14.8)], solid: true)
+                line([(7,10.5),(7,13.5)], width: 1.9); line([(11,10.5),(11,13.5)], width: 1.9)
             }
         case .memory:
-            tile(2.7, 5.5, 21.3, 17, cut: 2.5)
-            for pin: CGFloat in [5.8,9.3,14.4,17.9] { line([(pin,17.4),(pin,20)]) }
-            face([(5.9,10.4),(7.1,9.2),(10.7,9.2),(10.7,13.4),(5.9,13.4)], solid: true)
-            face([(12.8,10.4),(14,9.2),(17.6,9.2),(17.6,13.4),(12.8,13.4)], solid: true)
+            box(3, 6, 18, 10, radius: 2)
+            for pin: CGFloat in [7,12,17] { line([(pin,16),(pin,19)], width: 1.9) }
+            for cell: CGFloat in [8,12,16] { line([(cell,10),(cell,12)], width: 1.9) }
         case .screen, .laptop, .windows, .split, .kit:
+            if self == .screen || self == .laptop {
+                box(self == .laptop ? 5 : 3, self == .laptop ? 5 : 4, self == .laptop ? 14 : 18, self == .laptop ? 10 : 12, radius: 2)
+                if self == .screen { line([(12,16),(12,20)], width: 1.9); line([(8,20),(16,20)], width: 1.9) }
+                else { line([(2,19),(22,19)], width: 1.9) }
+                break
+            }
             if self == .windows { tile(7, 3.5, 21, 16) }
             tile(3.5, self == .windows ? 7 : 4.5, self == .windows ? 17 : 20.5, 16.5)
-            if self == .screen { line([(12,16.6),(12,19.5)]); line([(8,19.5),(16,19.5)]) }
-            if self == .laptop { line([(2.5,19.5),(21.5,19.5)], width: 2) }
             if self == .split { line([(12,5),(12,16)]) }
             if self == .kit { line([(9,11),(15,11)]); line([(12,8),(12,14)]) }
         case .camera, .capture:
-            line([(4,8),(4,4),(8,4)]); line([(16,4),(20,4),(20,8)])
-            line([(4,16),(4,20),(8,20)]); line([(16,20),(20,20),(20,16)])
-            if self == .camera { ring(12,12, radius: 3.8); dot(12,12, radius: 1.15) }
+            line([(4,8),(4,4),(8,4)], width: 1.9); line([(16,4),(20,4),(20,8)], width: 1.9)
+            line([(4,16),(4,20),(8,20)], width: 1.9); line([(16,20),(20,20),(20,16)], width: 1.9)
+            if self == .camera { ring(12,12, radius: 3.5) }
             else { line([(9,12),(15,12)]); line([(12,9),(12,15)]) }
         case .storage:
-            face([(3,13),(6,6.5),(18,6.5),(21,13),(21,18),(3,18)])
-            line([(3.4,13),(20.6,13)]); dot(17.6,15.5)
+            face([(3,14),(6,5),(18,5),(21,14),(21,19),(3,19)])
+            line([(3,14),(21,14)], width: 1.9); line([(17,16.7),(18,16.7)], width: 1.7)
         case .trash:
             face([(6,7),(18,7),(16.5,20.5),(7.5,20.5)])
             line([(4,7),(20,7)]); line([(9,6.5),(9,4),(15,4),(15,6.5)])
@@ -240,23 +242,37 @@ private enum LeanMark {
             if self == .shield { line([(8,12),(11,15),(16,9)], width: 1.8) }
             else { line([(12,8),(12,12)], width: 1.9); dot(12,15) }
         case .heat:
-            face([(10,14.5),(10,5.5),(12,3.5),(14,5.5),(14,14.5),(16.2,16.4),(16,19.7),
-                  (14.4,21.1),(9.6,21.1),(8,19.7),(7.8,16.4)])
-            line([(12,9),(12,17.8)], width: 2.2); dot(12,17.7, radius: 2)
-            line([(17,7),(20,7)]); line([(17,11),(19.3,11)])
+            curve { p in
+                p.move(to: CGPoint(x: 10, y: 14)); p.addLine(to: CGPoint(x: 10, y: 5))
+                p.addArc(center: CGPoint(x: 12, y: 5), radius: 2, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
+                p.addLine(to: CGPoint(x: 14, y: 14))
+                p.addArc(center: CGPoint(x: 12, y: 17.4), radius: 4, startAngle: .degrees(-60), endAngle: .degrees(240), clockwise: false)
+                p.closeSubpath()
+            }
         case .fan:
-            face([(11,10),(8,6),(9,3),(13,3),(15,6),(13,10)])
-            face([(14,11),(18,8),(21,9),(21,13),(18,15),(14,13)])
-            face([(13,14),(16,18),(15,21),(11,21),(9,18),(11,14)])
-            face([(10,13),(6,16),(3,15),(3,11),(6,9),(10,11)])
-            dot(12,12, radius: 2.2)
+            for quarter in 0..<4 {
+                let turn = CGAffineTransform(translationX: 12, y: 12).rotated(by: CGFloat(quarter) * .pi / 2)
+                curve { p in
+                    p.move(to: CGPoint(x: -1.2, y: -2).applying(turn))
+                    p.addCurve(to: CGPoint(x: 3, y: -8.5).applying(turn), control1: CGPoint(x: -5, y: -8).applying(turn),
+                               control2: CGPoint(x: 0, y: -11).applying(turn))
+                    p.addQuadCurve(to: CGPoint(x: 1.6, y: -2).applying(turn), control: CGPoint(x: 5, y: -6).applying(turn))
+                }
+            }
+            ring(12,12, radius: 2)
         case .network:
-            face([(4.6,9.2),(8.6,4.2),(12.6,9.2),(10.1,9.2),(10.1,18.5),(7.1,18.5),(7.1,9.2)])
-            face([(11.5,14.8),(14,14.8),(14,5.5),(17,5.5),(17,14.8),(19.5,14.8),(15.5,19.8)])
+            line([(8,20),(8,4)], width: 1.9); line([(4,8),(8,4),(12,8)], width: 1.9)
+            line([(16,4),(16,20)], width: 1.9); line([(12,16),(16,20),(20,16)], width: 1.9)
         case .awake:
-            face([(4.5,9),(16.5,9),(16.5,14),(13.5,17),(7.5,17),(4.5,14)])
-            line([(16.8,10),(20,10),(20,13),(17,14)])
-            line([(3,20),(18,20)]); line([(8.5,7),(8.5,4)]); line([(12.5,7),(12.5,4)])
+            curve { p in
+                p.move(to: CGPoint(x: 5, y: 9)); p.addLine(to: CGPoint(x: 16, y: 9)); p.addLine(to: CGPoint(x: 16, y: 14))
+                p.addQuadCurve(to: CGPoint(x: 12, y: 18), control: CGPoint(x: 16, y: 18)); p.addLine(to: CGPoint(x: 9, y: 18))
+                p.addQuadCurve(to: CGPoint(x: 5, y: 14), control: CGPoint(x: 5, y: 18)); p.closeSubpath()
+                p.move(to: CGPoint(x: 16, y: 10)); p.addLine(to: CGPoint(x: 18, y: 10))
+                p.addArc(center: CGPoint(x: 18, y: 12.5), radius: 2.5, startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
+                p.addLine(to: CGPoint(x: 16, y: 15))
+            }
+            line([(8,3),(8,6)], width: 1.9); line([(12,3),(12,6)], width: 1.9); line([(4,21),(17,21)], width: 1.9)
         case .wind:
             line([(3,8),(14,8),(17,5),(15,3.5)], width: 1.8)
             line([(3,12),(18,12),(21,9),(19,7.5)], width: 1.8)
@@ -269,9 +285,8 @@ private enum LeanMark {
             for x: CGFloat in [7,10.3,13.7,17] { dot(x,10.5, radius: 0.7) }
             line([(8.7,14),(15.3,14)], width: 1.15)
         case .settings:
-            for (y, x): (CGFloat, CGFloat) in [(6,8),(12,15),(18,10)] {
-                line([(4,y),(20,y)]); ring(x,y,radius: 2.05)
-            }
+            line([(3,7),(12,7)], width: 1.9); line([(16,7),(21,7)], width: 1.9); ring(14,7, radius: 2)
+            line([(3,17),(7,17)], width: 1.9); line([(11,17),(21,17)], width: 1.9); ring(9,17, radius: 2)
         case .moon:
             face([(9,3.5),(6,7),(5,12),(7,17),(12,20),(17,19),(20.5,15.5),(15.7,15.7),
                   (11.3,13.2),(9,8.8)])
@@ -352,13 +367,5 @@ private enum LeanMark {
             face([(4,14),(7,14),(9,16.5),(15,16.5),(17,14),(20,14),(20,20),(4,20)])
             line([(12,3.5),(12,12)]); line([(8.5,9),(12,12.5),(15.5,9)])
         }
-    }
-}
-
-private extension Color {
-    init(iconRGB rgb: UInt32) {
-        self.init(red: Double((rgb >> 16) & 0xff) / 255,
-                  green: Double((rgb >> 8) & 0xff) / 255,
-                  blue: Double(rgb & 0xff) / 255)
     }
 }

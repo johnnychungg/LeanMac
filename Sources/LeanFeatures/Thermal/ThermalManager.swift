@@ -193,10 +193,14 @@ public class ThermalManager: ObservableObject {
     @Published public private(set) var fans: FanReading?
     /// Recent speeds, for a steady display on Macs that do not report a target speed.
     @Published public private(set) var fanHistory = FanSpeedHistory()
+    /// Recent speed of the fastest fan, as a percentage of its maximum, for the chart.
+    @Published private(set) var fanLoadHistory = MetricHistory()
+    /// Recent representative temperatures, for the chart.
+    @Published private(set) var temperatureHistory = MetricHistory()
     /// Distinguishes waiting for the first reading from a failed reading.
     @Published public private(set) var fansRead = false
 
-    public func refreshMetrics() {
+    public func refreshMetrics(at date: Date = Date()) {
         // While the popover is CLOSED, prefer reading only the SMC (a few very cheap keys) and skip the 45 HID sensors
         // when the SMC already has CPU data (fall back to HID completely if the SMC returns nothing).
         let smc = ThermalSamplingServices.current.smcTemperatures()
@@ -206,6 +210,10 @@ public class ThermalManager: ObservableObject {
                 var history = fanHistory
                 history.record(newFans)
                 if history != fanHistory { fanHistory = history }
+                let loads = newFans.fans.compactMap { fan in
+                    fan.maxRPM > 0 ? fan.rpm.map { Double($0) / Double(fan.maxRPM) * 100 } : nil
+                }
+                if let load = loads.max() { fanLoadHistory.record(load, at: date) }
             }
             if newFans != fans { fans = newFans }
             if !fansRead { fansRead = true }
@@ -241,6 +249,7 @@ public class ThermalManager: ObservableObject {
             if cpuAvgTemp != newCpu { cpuAvgTemp = newCpu }
             if cpuPeakTemp != newPeak { cpuPeakTemp = newPeak }
             if gpuAvgTemp != newGpu { gpuAvgTemp = newGpu }
+            if displayTemp > 0 { temperatureHistory.record(displayTemp, at: date) }
             if abs(self.batteryTemp - bat) >= 0.05 { self.batteryTemp = bat }
             if bat > 0 && !BatteryManager.shared.hasIOKitTemperature && abs(BatteryManager.shared.temperature - bat) >= 0.05 {
                 BatteryManager.shared.temperature = bat

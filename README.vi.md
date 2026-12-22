@@ -62,7 +62,7 @@ App viết bằng Swift, miễn phí và mã nguồn mở, không cần tài kho
 
 ### 📊 Giám sát
 
-- **Ô số liệu trực tiếp.** Mức dùng và nhiệt độ CPU, áp lực RAM (ⓘ giải thích cách ước tính) kèm nhiệt độ RAM hoặc bộ nhớ đã dùng / tổng, GPU, pin, dung lượng SSD, tốc độ quạt và tốc độ mạng lên/xuống.
+- **Ô số liệu trực tiếp.** Mức dùng và nhiệt độ CPU, áp lực RAM (ⓘ giải thích cách ước tính) kèm nhiệt độ RAM hoặc bộ nhớ đã dùng / tổng, GPU, pin, dung lượng SSD, tốc độ quạt và tốc độ mạng lên/xuống. Ô nào cũng có đồ thị: hoạt động gần đây vẽ thành đường, mức sử dụng vẽ thành thanh.
 - **Nhiệt độ trong nháy mắt.** Trạng thái nhiệt, tình trạng giảm xung (throttling) và điểm nóng nhất. **Xem tất cả cảm biến** mở danh sách có thể tìm kiếm gồm mọi cảm biến nhiệt độ.
 - **Số liệu trên thanh menu.** Chỉ hiện biểu tượng, một bộ thông số gọn có sẵn hoặc bộ số liệu tùy chọn cạnh biểu tượng LeanMac.
 
@@ -88,7 +88,7 @@ Mọi thứ khác đều được chuyển vào Thùng rác nên có thể khôi
 
 ### 🎨 Giao diện và cảm giác
 
-- **Bố cục Bento.** Mỗi khu vực có màu riêng, nên nhìn ô là biết nó nói về gì trước khi đọc: xanh lá cho pin, xanh dương cho CPU, tím cho bộ nhớ, cam cho nhiệt độ, xanh lơ cho màn hình và vàng hổ phách cho phần dọn dẹp. Số liệu lớn dùng chữ số bo tròn, đều độ rộng.
+- **Bố cục Bento.** Các ô kính nhiều kích thước nằm trên nền ánh xanh lá dịu. Màu luôn có ý nghĩa: đồ thị màu xanh lá, và ô chỉ chuyển sang vàng hổ phách, cam hoặc đỏ khi chỉ số bất thường. Số liệu lớn dùng chữ số bo tròn, đều độ rộng.
 - **Thanh tab nổi.** Thanh dạng viên thuốc với chỉ báo trượt để chuyển tab. Nội dung mờ dần phía trên thanh thay vì cuộn xuống bên dưới.
 - **Vừa với màn hình của bạn.** Popover rộng 400 point và cao dần theo chiều cao màn hình, tối đa 720 point.
 - **Tôn trọng thiết lập của bạn.** Giao diện Sáng, Tối hoặc tự động; cỡ chữ Nhỏ, Mặc định hoặc Lớn; khi bật **Reduce motion** trong System Settings, hiệu ứng trượt chuyển thành mờ dần nhanh.

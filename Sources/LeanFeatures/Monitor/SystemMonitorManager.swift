@@ -75,6 +75,16 @@ public final class SystemMonitorManager: ObservableObject {
     @Published public private(set) var gpuUsagePercent: Double = 0.0
     @Published public private(set) var hasGPU: Bool = false
 
+    /// Recent values for the charts.
+    struct Histories: Equatable {
+        var cpu = MetricHistory()
+        var memory = MetricHistory()
+        var gpu = MetricHistory()
+        var netDown = MetricHistory()
+        var netUp = MetricHistory()
+    }
+    @Published private(set) var histories = Histories()
+
     public var onStatsUpdate: (() -> Void)?
 
     private var prevSystemCoreTicks: [SystemCoreTicks]?
@@ -173,8 +183,8 @@ public final class SystemMonitorManager: ObservableObject {
     }
 
     /// Takes one immediate sample for the preview UI or right after a toggle is switched on.
-    public func refreshNow() {
-        sampleMetrics()
+    public func refreshNow(at date: Date = Date()) {
+        sampleMetrics(at: date)
     }
 
     private func handleSystemWake() {
@@ -226,23 +236,29 @@ public final class SystemMonitorManager: ObservableObject {
         }
     }
 
-    private func sampleMetrics() {
+    private func sampleMetrics(at date: Date = Date()) {
+        var recent = histories
         if shouldSampleCPU, let cores = SystemSamplingServices.current.coreTicks() {
             if let prev = prevSystemCoreTicks, let usage = Self.computeCPUDelta(from: prev, to: cores) {
                 cpuUsagePercent = usage
+                recent.cpu.record(usage, at: date)
                 if !cpuSampleAvailable { cpuSampleAvailable = true }
             }
             prevSystemCoreTicks = cores
         }
         if wantsRAM || isPreviewing {
             memoryPressureSample = SystemSamplingServices.current.memoryPressure()
+            if let percent = memoryPressureSample?.estimatedPercent { recent.memory.record(Double(percent), at: date) }
         }
         if isPreviewing {
             memoryStats = SystemSamplingServices.current.memory()
         }
 
         if wantsNetwork || isPreviewing {
-            sampleNetwork()
+            if sampleNetwork() {
+                recent.netDown.record(netDownBps, at: date)
+                recent.netUp.record(netUpBps, at: date)
+            }
         } else {
             prevNet.removeAll(); prevNetDate = nil
         }
@@ -253,8 +269,10 @@ public final class SystemMonitorManager: ObservableObject {
             if let gpu = measured {
                 self.hasGPU = true
                 self.gpuUsagePercent = gpu
+                recent.gpu.record(gpu, at: date)
             }
         }
+        if recent != histories { histories = recent }
 
         onStatsUpdate?()
     }
@@ -282,9 +300,10 @@ public final class SystemMonitorManager: ObservableObject {
         return min(max(Double(totalActive) / Double(totalTicks) * 100.0, 0.0), 100.0)
     }
 
-    private func sampleNetwork() {
+    /// Returns true when it measured new speeds (the first call only sets the baseline).
+    private func sampleNetwork() -> Bool {
         var ifap: UnsafeMutablePointer<ifaddrs>?
-        guard getifaddrs(&ifap) == 0, let first = ifap else { return }
+        guard getifaddrs(&ifap) == 0, let first = ifap else { return false }
         defer { freeifaddrs(ifap) }
         var current: [String: (rx: UInt32, tx: UInt32)] = [:]
         var ptr: UnsafeMutablePointer<ifaddrs>? = first
@@ -298,6 +317,7 @@ public final class SystemMonitorManager: ObservableObject {
             current[name] = (d.ifi_ibytes, d.ifi_obytes)
         }
         let now = Date()
+        var measured = false
         if let prevDate = prevNetDate {
             let dt = now.timeIntervalSince(prevDate)
             if dt > 0.2 {
@@ -310,10 +330,12 @@ public final class SystemMonitorManager: ObservableObject {
                 }
                 netDownBps = Double(rx) / dt
                 netUpBps = Double(tx) / dt
+                measured = true
             }
         }
         prevNet = current
         prevNetDate = now
+        return measured
     }
 
 

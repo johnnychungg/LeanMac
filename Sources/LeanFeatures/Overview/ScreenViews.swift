@@ -23,7 +23,7 @@ struct DisplayCard: View {
                 HStack(spacing: 8) {
                     LeanIcon("sun.min", size: 12).foregroundStyle(Pal.ink3)
                     Slider(value: Binding(get: { monitor.brightness }, set: { displayManager.setBrightness($0, for: monitor) }), in: 0...1)
-                        .tint(Tint.display.icon)
+                        .tint(Pal.graph)
                         .controlSize(.small)
                     LeanIcon("sun.max", size: 13).foregroundStyle(Pal.ink3)
                 }
@@ -33,7 +33,7 @@ struct DisplayCard: View {
             }
         } label: {
             HStack(spacing: 10) {
-                JIcon(name: monitor.isBuiltIn ? "laptopcomputer" : "display", tint: .display)
+                JIcon(name: monitor.isBuiltIn ? "laptopcomputer" : "display")
                 VStack(alignment: .leading, spacing: 1) {
                     Text(monitor.name).jFont(13, weight: .medium).foregroundStyle(Pal.ink).lineLimit(1)
                     Text("\(monitor.resolution) · " + (monitor.isBuiltIn ? tr("Built-in") : tr("External")))
@@ -44,7 +44,7 @@ struct DisplayCard: View {
                     .jFont(13, weight: .medium).foregroundStyle(Pal.ink)
             }
         }
-        .bentoTile(.display)
+        .bentoTile()
     }
 }
 
@@ -215,7 +215,7 @@ struct ShortcutMapView: View {
                         }
                         .padding(.horizontal, 8).padding(.vertical, 4)
                         .background(
-                            RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Pal.bg)
+                            RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Pal.card2)
                                 .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(Pal.lineStrong, lineWidth: 0.5))
                         )
                     }

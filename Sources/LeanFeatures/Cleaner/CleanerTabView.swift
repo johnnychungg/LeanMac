@@ -110,7 +110,7 @@ private struct JunkView: View {
                     JChip(text: tr("Rescan"), icon: "arrow.clockwise") { manager.scanJunk() }
                 }
             }
-            .bentoTile(.cleaner)
+            .bentoTile()
 
             if let msg = manager.cleanedMessage {
                 HStack(spacing: 6) {
@@ -194,6 +194,11 @@ private struct JunkView: View {
                 }
             }
             .padding(12)
+
+            // Share of the largest category, so the sizes can be compared at a glance.
+            if cat.sizeBytes > 0, let largest = manager.junkCategories.map(\.sizeBytes).max() {
+                JBar(Double(cat.sizeBytes) / Double(largest)).padding(.horizontal, 12).padding(.bottom, 12)
+            }
 
             if isOpen {
                 let rows = showAll.contains(cat.id) ? cat.children : Array(cat.children.prefix(previewCount))
@@ -327,7 +332,7 @@ private struct AppUninstallView: View {
         .contentShape(Rectangle())
         .onTapGesture { manager.toggleApp(app) }
         .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
-        .overlay(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).stroke(selected ? Pal.on : Color.clear, lineWidth: 2))
+        .overlay(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).stroke(selected ? Pal.graph : Color.clear, lineWidth: 2))
     }
 }
 
@@ -403,7 +408,7 @@ private struct LargeFilesView: View {
         }
         .padding(10)
         .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
-        .overlay(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).stroke(selected ? Pal.on : Color.clear, lineWidth: 2))
+        .overlay(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).stroke(selected ? Pal.graph : Color.clear, lineWidth: 2))
         .contentShape(Rectangle())
         .onTapGesture { manager.toggleLargeFile(file.id) }
     }

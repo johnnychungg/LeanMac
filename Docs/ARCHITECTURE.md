@@ -33,7 +33,7 @@ sends reports (`URLSessionReportUploader`) and finds crash reports; `Features/Re
 `Services/report-worker`. See ADR 0006.
 
 ## UI snapshots
-`Tests/LeanFeaturesTests/UISnapshotTests.swift` renders every popover screen in Light and Dark and at each text size. It is skipped unless `LEANMAC_SNAPSHOT_DIR` is set; `LEANMAC_SNAPSHOT_ONLY` limits it to screens whose name starts with a prefix, and `LEANMAC_SNAPSHOT_HEIGHT` sets the canvas height. Battery data comes from the `LeanTestSupport` fakes, so nothing touches the SMC.
+`Tests/LeanFeaturesTests/UISnapshotTests.swift` renders every popover screen in Light and Dark and at each text size. It is skipped unless `LEANMAC_SNAPSHOT_DIR` is set; `LEANMAC_SNAPSHOT_ONLY` limits it to screens whose name starts with a prefix, and `LEANMAC_SNAPSHOT_HEIGHT` sets the canvas height. `LEANMAC_SNAPSHOT_ONLY=alert` renders Overview and Monitor with high memory pressure on a hot Mac. CPU, memory, GPU and temperature readings are scripted. Battery data comes from the `LeanTestSupport` fakes, so nothing touches the SMC.
 
 ## Known debt (tracked, not hidden)
 - Features still importing Platform/IOKit: see the allowlist.
