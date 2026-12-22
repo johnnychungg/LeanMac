@@ -104,6 +104,25 @@ struct BatteryManagerTests {
         }
     }
 
+    @Test func launchKeepsTheSavedChargeHistory() throws {
+        let defaults = UserDefaults.standard
+        let keys = ["battery_charge_history_v1", "battery_protection_enabled"]
+        let saved = keys.map { defaults.object(forKey: $0) }
+        defer { for (key, value) in zip(keys, saved) { defaults.set(value, forKey: key) } }
+
+        for protection in [false, true] {
+            let old = BatteryHistoryEntry(date: Date().addingTimeInterval(-86400), status: .init(
+                percent: 55, limit: 80, pluggedIn: false, charging: false, adapterWatts: 0, failed: true))
+            defaults.set(try JSONEncoder().encode([old]), forKey: keys[0])
+            defaults.set(protection, forKey: keys[1])
+            let manager = BatteryManager(services: .fake(reader: FakeBatteryReader(.snapshot(snapshot(level: 77, charging: true)))))
+            #expect(manager.chargeHistory.first?.status == old.status)
+            // No entry made up from the default state before the first battery reading.
+            #expect(!manager.chargeHistory.contains { $0.status.percent == 100 })
+            #expect(manager.chargeHistory.last?.status.percent == 77)
+        }
+    }
+
     @Test func sleepBlockerAlertFiresOnceAfterTheScreenIsOffOnBattery() {
         let notifier = RecordingNotifier()
         let previous = Notifier.sender

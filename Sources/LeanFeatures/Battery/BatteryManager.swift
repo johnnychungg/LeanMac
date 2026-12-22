@@ -142,7 +142,9 @@ public class BatteryManager: ObservableObject {
 
     private func recordChargeHistory(failed: Bool? = nil) {
         if let failed { lastChargeCommandFailed = failed }
-        guard hasBattery else { return }
+        // Loading the preferences in `init` already evaluates power management. Without this check that recorded the
+        // default state (100 %, unplugged) and overwrote the saved history before it was loaded.
+        guard hasBattery, measuredChargeLevel != nil else { return }
         let status = BatteryHistoryEntry.Status(
             percent: currentLevel, limit: followsSystemChargeLimit
                 ? systemChargeLimit.flatMap { $0 < 100 ? $0 : nil }
