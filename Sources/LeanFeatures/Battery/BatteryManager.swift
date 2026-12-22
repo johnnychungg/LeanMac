@@ -615,7 +615,7 @@ public class BatteryManager: ObservableObject {
         resetSleepBlockerEpisode()
     }
 
-    @objc private func handleWillSleep(_ notification: Notification) {
+    @objc func handleWillSleep(_ notification: Notification) {
         // 0. Stop all background activity while asleep (after the charge limit below has been written)
         defer {
             systemAsleep = true
@@ -654,8 +654,10 @@ public class BatteryManager: ObservableObject {
         }
     }
 
-    @objc private func handleDidWake(_ notification: Notification) {
+    @objc func handleDidWake(_ notification: Notification) {
         systemAsleep = false
+        // Time asleep does not count as "running on battery": a dock often brings the displays back seconds before power.
+        onBatterySince = nil
         syncPollingTimer()
         // 1. Always refresh battery state and re-enforce SMC limit immediately upon wake
         lastAppliedInhibitState = nil
@@ -905,7 +907,8 @@ public class BatteryManager: ObservableObject {
     // MARK: - Smart Safety & Anti-Wear Alerts
 
     private func checkSmartSafetyAlerts() {
-        guard isSmartAlertsEnabled && hasBattery, !isAdjustingChargeLimit,
+        // Battery events also arrive during Dark Wakes, when nobody is looking and displays can be listed as awake.
+        guard isSmartAlertsEnabled && hasBattery, !systemAsleep, !isAdjustingChargeLimit,
               !adapterDisabledByApp, !adapterCommandInFlight else { return }
 
         // A cleared ExternalConnected flag alone is not proof of running on battery: a MagSafe or USB-C connector
@@ -921,8 +924,9 @@ public class BatteryManager: ObservableObject {
         let onBattery = onBatterySince.map { now.timeIntervalSince($0) >= Self.onBatteryAlertDelay } ?? false
 
         // 1. Alert: External display active but running on battery (not plugged in)
+        // While the power state settles (just unplugged, or just woke up) the current episode neither starts nor ends.
         let displays = onBattery ? externalDisplayProbe() : ExternalDisplayState()
-        if displays.online.isEmpty {
+        if onBatterySince == nil || (onBattery && displays.online.isEmpty) {
             hasAlertedExternalDisplay = false
         } else if !hasAlertedExternalDisplay && !displays.awake.isEmpty {
             hasAlertedExternalDisplay = true
@@ -956,7 +960,7 @@ public class BatteryManager: ObservableObject {
             } else {
                 lastLowBatteryAlertLevel = nil
             }
-        } else {
+        } else if onBatterySince == nil {
             lastLowBatteryAlertLevel = nil
         }
 
