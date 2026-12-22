@@ -591,7 +591,7 @@
 "Full charge now" = "현재 완충 용량";
 "Wear" = "마모";
 "Health is estimated from the battery's nominal capacity until macOS reports its own figure." = "macOS가 자체 수치를 보고할 때까지 상태는 배터리의 공칭 용량으로 추정됩니다.";
-"Health is the capacity now compared with the design capacity, as shown in System Settings → Battery." = "상태는 설계 용량 대비 현재 용량이며, 시스템 설정 → 배터리에 표시되는 값과 같습니다.";
+"Health and wear come from macOS (System Settings → Battery). Full charge now is a live reading that moves with temperature and charge level, so it can differ by a few percent." = "상태와 마모는 macOS 값입니다(시스템 설정 → 배터리). 현재 완충 용량은 온도와 충전 수준에 따라 변하는 실시간 측정값이므로 몇 퍼센트 차이가 날 수 있습니다.";
 "Fan %@" = "팬 %@";
 "target %@ rpm" = "목표 %@ rpm";
 "measured %@ rpm" = "측정 %@ rpm";

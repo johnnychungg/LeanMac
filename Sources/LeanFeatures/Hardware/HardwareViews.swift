@@ -97,7 +97,8 @@ struct SMCPowerView: View {
             : tr("Unplugged")
     }
 
-    /// Design and current capacity in mAh, and how much of it has been lost.
+    /// Design and current capacity in mAh, wear and cycles. Wear is a percentage only: macOS's smoothed health and
+    /// the live full-charge reading do not add up to one mAh figure.
     @ViewBuilder private var capacityCard: some View {
         let capacity = batteryManager.capacity
         if let design = capacity.design {
@@ -107,15 +108,15 @@ struct SMCPowerView: View {
                 if let full = capacity.fullCharge {
                     capacityRow(tr("Full charge now"), "\(full) mAh")
                 }
-                if let wear = capacity.wearPercent, let lost = capacity.lostMilliampHours {
-                    capacityRow(tr("Wear"), "\(wear) % · \(lost) mAh")
+                if let wear = capacity.wearPercent {
+                    capacityRow(tr("Wear"), "\(wear) %")
                 }
                 if batteryManager.designCycleCount > 0 {
                     capacityRow(tr("Cycles"), "\(batteryManager.cycleCount) / \(batteryManager.designCycleCount)")
                 }
                 Text(batteryManager.isHealthEstimated
                      ? tr("Health is estimated from the battery's nominal capacity until macOS reports its own figure.")
-                     : tr("Health is the capacity now compared with the design capacity, as shown in System Settings → Battery."))
+                     : tr("Health and wear come from macOS (System Settings → Battery). Full charge now is a live reading that moves with temperature and charge level, so it can differ by a few percent."))
                     .jFont(11).fixedSize(horizontal: false, vertical: true)
             }
             .bentoTile(.battery)

@@ -43,12 +43,6 @@ public struct BatteryCapacity: Equatable, Sendable {
     /// How much capacity has been lost, in percent of the design capacity.
     public var wearPercent: Int? { healthPercent.map { max(0, 100 - $0) } }
 
-    /// Design capacity minus the capacity macOS's health stands for, in mAh.
-    public var lostMilliampHours: Int? {
-        guard let design, design > 0, let health = healthPercent else { return nil }
-        return max(0, Int((Double(design) * Double(100 - health) / 100).rounded()))
-    }
-
     /// Parses `system_profiler SPPowerDataType -json` and returns the "Maximum Capacity" percent.
     public static func maximumCapacity(fromSystemProfilerJSON data: Data) -> Int? {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
