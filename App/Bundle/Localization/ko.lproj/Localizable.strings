@@ -586,7 +586,7 @@
 "This file could not be read." = "이 파일을 읽을 수 없습니다.";
 "View log" = "로그 보기";
 "What happened?" = "무슨 일이 있었나요?";
-"Battery capacity" = "배터리 용량";
+"Battery health" = "배터리 상태";
 "Design capacity" = "설계 용량";
 "Full charge now" = "현재 완충 용량";
 "Wear" = "마모";

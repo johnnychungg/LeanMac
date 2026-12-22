@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Battery health** (Hardware → Battery). The card with the capacity figures is now called **Battery health** instead of "Battery capacity", and uses the green battery color so it stands apart from the cards below it.
+
 ## 1.8.0 - 2026-12-18
 
 LeanMac 1.8.0 stops repeated external-display notifications, lets a closed Mac sleep when the lid-closed mode turns off on battery, and tells you when another app keeps the Mac awake on battery. It ships helper version 5, so the helper needs a one-time reinstall.

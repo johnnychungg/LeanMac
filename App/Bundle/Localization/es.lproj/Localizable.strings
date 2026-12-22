@@ -586,7 +586,7 @@
 "This file could not be read." = "No se pudo leer este archivo.";
 "View log" = "Ver registro";
 "What happened?" = "¿Qué ha pasado?";
-"Battery capacity" = "Capacidad de la batería";
+"Battery health" = "Salud de la batería";
 "Design capacity" = "Capacidad de diseño";
 "Full charge now" = "Carga completa actual";
 "Wear" = "Desgaste";

@@ -586,7 +586,7 @@
 "This file could not be read." = "无法读取此文件。";
 "View log" = "查看日志";
 "What happened?" = "发生了什么？";
-"Battery capacity" = "电池容量";
+"Battery health" = "电池健康度";
 "Design capacity" = "设计容量";
 "Full charge now" = "当前满充容量";
 "Wear" = "损耗";

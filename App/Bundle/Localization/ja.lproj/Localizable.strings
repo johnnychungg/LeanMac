@@ -586,7 +586,7 @@
 "This file could not be read." = "このファイルを読み込めませんでした。";
 "View log" = "ログを表示";
 "What happened?" = "何が起きましたか？";
-"Battery capacity" = "バッテリー容量";
+"Battery health" = "バッテリーの健康状態";
 "Design capacity" = "設計容量";
 "Full charge now" = "現在の満充電容量";
 "Wear" = "劣化";

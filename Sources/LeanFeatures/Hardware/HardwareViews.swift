@@ -102,7 +102,7 @@ struct SMCPowerView: View {
         let capacity = batteryManager.capacity
         if let design = capacity.design {
             VStack(alignment: .leading, spacing: 8) {
-                Text(tr("Battery capacity")).jFont(12, weight: .medium).foregroundStyle(Pal.ink3)
+                JTileLabel(tr("Battery health"), icon: "battery.100")
                 capacityRow(tr("Design capacity"), "\(design) mAh")
                 if let full = capacity.fullCharge {
                     capacityRow(tr("Full charge now"), "\(full) mAh")
@@ -116,19 +116,17 @@ struct SMCPowerView: View {
                 Text(batteryManager.isHealthEstimated
                      ? tr("Health is estimated from the battery's nominal capacity until macOS reports its own figure.")
                      : tr("Health is the capacity now compared with the design capacity, as shown in System Settings → Battery."))
-                    .jFont(11).foregroundStyle(Pal.ink3).fixedSize(horizontal: false, vertical: true)
+                    .jFont(11).fixedSize(horizontal: false, vertical: true)
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
+            .bentoTile(.battery)
         }
     }
 
     private func capacityRow(_ label: String, _ value: String) -> some View {
         HStack {
-            Text(label).jFont(12).foregroundStyle(Pal.ink2)
+            Text(label).jFont(12)
             Spacer()
-            Text(value).jFont(12, weight: .medium).monospacedDigit()
+            Text(value).jFont(12, weight: .medium).monospacedDigit().foregroundStyle(Tint.battery.number)
         }
     }
 
