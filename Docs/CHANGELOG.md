@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.9.1 - 2026-12-23
+
+LeanMac 1.9.1 brings a calmer look with one green accent, and a chart next to the live readings. No helper reinstall is needed.
+
+### Added
+
+- **Charts for live readings** (Overview, and Hardware → Monitor). CPU, RAM, GPU, fan, network and temperature draw their recent activity as a line. Battery and SSD show their level as a ring or a bar. The lines fill in while the popover is open and stay for 10 minutes after you close it; LeanMac does not measure more often in the background for them.
+- **Battery charts** (Hardware → Battery). The charge level is a ring, health, cycles and temperature have small gauges, and **Battery history** starts with a chart of the recorded charge level.
+- **Size and power bars.** Cleaner → Junk compares the size of each category, and Tools → Processes compares the power use of each app.
+
+### Changed
+
+- **New colors.** Tiles are translucent on a soft green glow instead of having one color per area. A tile turns amber, orange or red only when its reading is abnormal, so a warning now stands out. CPU and GPU change color only when the load stays high for about 10 seconds.
+- **Light appearance.** Tiles are off-white instead of pure white to reduce glare, and secondary text has more contrast.
+- **Icons** use one color and follow the text around them.
+
+### Fixed
+
+- **Tab bar.** The icon of the selected tab was hard to see against its background in both Light and Dark.
+
+### Compatibility and upgrade
+
+- Requires macOS 14 or later on Apple Silicon. Helper version 5 is unchanged.
+- LeanMac 1.6.4 and later install this release by themselves.
+
 ## 1.8.2 - 2026-12-22
 
 LeanMac 1.8.2 shows more accurate battery health and wear. No helper reinstall is needed.
