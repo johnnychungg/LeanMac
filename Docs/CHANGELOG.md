@@ -1,8 +1,8 @@
 # Changelog
 
-## 1.9.0 - 2026-12-23
+## 1.9.1 - 2026-12-23
 
-LeanMac 1.9.0 brings a calmer look with one green accent, and a chart next to the live readings. No helper reinstall is needed.
+LeanMac 1.9.1 brings a calmer look with one green accent, and a chart next to the live readings. No helper reinstall is needed.
 
 ### Added
 
