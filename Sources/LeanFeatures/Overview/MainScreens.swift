@@ -46,24 +46,20 @@ struct OverviewTabView: View {
         return parts.joined(separator: " · ")
     }
 
-    private func levelDot(_ level: MonLevel?) -> some View {
-        Circle().fill(level?.color ?? Color.clear).frame(width: 7, height: 7)
-    }
-
-    private func metricTile(_ title: String, icon: String, tint: Tint, value: String,
-                            level: MonLevel?, status: String?) -> some View {
+    /// A live percentage with its recent line. The status text appears only when the reading stays high.
+    private func metricTile(_ title: String, icon: String, value: String, level: MonLevel?, status: String?,
+                            history: MetricHistory) -> some View {
         tileButton({ go(1, sub: 2) }) {
             VStack(alignment: .leading, spacing: 4) {
                 JTileLabel(title, icon: icon)
-                Spacer(minLength: 0)
                 JValue(reading: value, size: 28)
-                HStack(spacing: 5) {
-                    levelDot(level)
-                    JSubtext(status ?? " ")
-                }
+                if let level, level != .normal, let status { JSubtext(status) }
+                Spacer(minLength: 0)
+                JSparkline(history.values)
             }
-            .bentoTile(tint)
+            .bentoTile(level?.tone ?? .normal)
         }
+        .accessibilityValue(status ?? "")
     }
 
     var body: some View {
@@ -76,25 +72,27 @@ struct OverviewTabView: View {
                 JBanner(icon: "calendar.badge.exclamationmark", text: tr("Battery calibration is due"), chevron: "chevron.right") { go(1, sub: 0) }
             }
 
-            let cpuLevel = monitor.cpuSampleAvailable ? MonLevel.percent(monitor.cpuUsagePercent) : nil
-            let cpuValue = monitor.cpuSampleAvailable ? "\(Int(monitor.cpuUsagePercent.rounded()))" : "–"
-            let ramLabel = monitor.memoryPressurePercentLabel ?? "–"
-            let cpu = metricTile("CPU", icon: "cpu", tint: .cpu, value: cpuValue == "–" ? "–" : cpuValue + " %",
-                                 level: cpuLevel, status: cpuLevel?.usageLabel)
-            let ram = metricTile("RAM", icon: "memorychip", tint: .memory, value: ramLabel,
-                                 level: MonLevel.pressure(monitor.memoryPressure), status: monitor.memoryPressure?.displayLabel)
+            let cpuLevel = monitor.cpuSampleAvailable ? MonLevel.lasting(monitor.histories.cpu, now: monitor.cpuUsagePercent) : nil
+            let cpu = metricTile("CPU", icon: "cpu", value: monitor.cpuSampleAvailable ? pct(monitor.cpuUsagePercent) : "–",
+                                 level: cpuLevel, status: cpuLevel?.usageLabel, history: monitor.histories.cpu)
+            let ram = metricTile("RAM", icon: "memorychip", value: monitor.memoryPressurePercentLabel ?? "–",
+                                 level: MonLevel.pressure(monitor.memoryPressure), status: monitor.memoryPressure?.displayLabel,
+                                 history: monitor.histories.memory)
 
             HStack(alignment: .top, spacing: Bento.gap) {
                 if batteryManager.hasBattery {
                     tileButton({ go(1, sub: 0) }) {
-                        VStack(alignment: .leading, spacing: 6) {
+                        VStack(alignment: .leading, spacing: 4) {
                             JTileLabel(tr("Battery"), icon: batteryManager.isCharging ? "battery.100.bolt" : "battery.75percent")
                             Spacer(minLength: 0)
-                            JValue("\(batteryManager.currentLevel)", unit: "%", size: 54)
-                            JBar(Double(batteryManager.currentLevel) / 100)
+                            JRing(Double(batteryManager.currentLevel) / 100) {
+                                JValue("\(batteryManager.currentLevel)", unit: "%", size: 38)
+                            }
+                            .frame(maxWidth: .infinity)
+                            Spacer(minLength: 0)
                             JSubtext(batteryStatus)
                         }
-                        .bentoTile(.battery)
+                        .bentoTile(batteryManager.levelTone)
                     }
                     VStack(spacing: Bento.gap) { cpu; ram }
                 } else {
@@ -102,36 +100,37 @@ struct OverviewTabView: View {
                     ram
                 }
             }
-            .frame(height: batteryManager.hasBattery ? 236 : 130)
+            .frame(height: batteryManager.hasBattery ? 280 : 135)
 
             let t = thermalManager.displayTemp
             let tLevel = t > 0 ? MonLevel.temp(t) : nil
             tileButton({ go(1, sub: 2) }) {
                 HStack(alignment: .center, spacing: 14) {
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 0) {
                         JTileLabel(tr("Temperature"), icon: "thermometer.medium")
                         JValue(t > 0 ? String(format: "%.0f", t) : "–", unit: t > 0 ? "°C" : "", size: 28)
                     }
                     Spacer(minLength: 0)
                     VStack(alignment: .trailing, spacing: 6) {
-                        HStack(spacing: 5) { levelDot(tLevel); JSubtext(tLevel?.temperatureLabel ?? "–") }
-                        JBar(t > 0 ? min(t / 100, 1) : 0).frame(width: 120)
+                        JSubtext(tLevel?.temperatureLabel ?? "–")
+                        JSegments(t / 100)
                     }
+                    .frame(width: 150)
                 }
-                .bentoTile(.heat)
+                .bentoTile(tLevel?.tone ?? .normal)
             }
 
             HStack(spacing: Bento.gap) {
                 Button {
                     if caffeine.isActive { caffeine.disable() } else { caffeine.enable(duration: .min30) }
                 } label: {
-                    actionTile(icon: "cup.and.saucer", tint: .cleaner, title: tr("Keep awake"),
+                    actionTile(icon: "cup.and.saucer", title: tr("Keep awake"),
                                detail: caffeine.isActive ? tr("\(caffeine.remainingFormatted) left") : tr("Start 30 min"),
                                active: caffeine.isActive)
                 }
                 .buttonStyle(BentoPressStyle())
                 Button { shots.startCapture() } label: {
-                    actionTile(icon: "camera.viewfinder", tint: .display, title: tr("Annotated screenshots"),
+                    actionTile(icon: "camera.viewfinder", title: tr("Annotated screenshots"),
                                detail: tr("Capture now"), active: false)
                 }
                 .buttonStyle(BentoPressStyle())
@@ -141,7 +140,7 @@ struct OverviewTabView: View {
 
             if !displayManager.monitors.isEmpty {
                 tileButton({ go(1, sub: 1) }) {
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             JTileLabel(tr("Displays"), icon: "display")
                             Spacer()
@@ -152,11 +151,11 @@ struct OverviewTabView: View {
                                 Text("\(monitor.name) · \(Int((monitor.brightness * 100).rounded())) %")
                                     .jFont(12).lineLimit(1)
                                     .padding(.horizontal, 10).frame(minHeight: 26)
-                                    .background(Capsule().fill(Tint.display.foreground.opacity(0.14)))
+                                    .background(Capsule().fill(Pal.card2))
                             }
                         }
                     }
-                    .bentoTile(.display)
+                    .bentoTile()
                 }
             }
         }
@@ -164,9 +163,9 @@ struct OverviewTabView: View {
         .onDisappear { monitor.endPreview() }
     }
 
-    private func actionTile(icon: String, tint: Tint, title: String, detail: String, active: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            LeanIcon(icon, size: 22).foregroundStyle(tint.icon)
+    private func actionTile(icon: String, title: String, detail: String, active: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            LeanIcon(icon, size: 22).foregroundStyle(Pal.ink2)
             Text(title).jFont(13, weight: .semibold).foregroundStyle(Pal.ink).lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             Text(detail).jFont(12).foregroundStyle(Pal.ink3).monospacedDigit()
@@ -175,7 +174,7 @@ struct OverviewTabView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
         .overlay(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous)
-            .stroke(tint.icon, lineWidth: active ? 2 : 0))
+            .stroke(Pal.graph, lineWidth: active ? 2 : 0))
         .contentShape(Rectangle())
     }
 }
@@ -215,7 +214,7 @@ struct ToolsTabView: View {
             VStack(alignment: .leading, spacing: 10) {
                 JToggleRow(icon: "cup.and.saucer", title: tr("Keep awake"),
                            subtitle: caffeine.isActive && !caffeine.remainingFormatted.isEmpty ? tr("\(caffeine.remainingFormatted) left") : nil,
-                           isOn: Binding(get: { caffeine.isActive }, set: { _ in caffeine.toggle() }), tint: .cleaner)
+                           isOn: Binding(get: { caffeine.isActive }, set: { _ in caffeine.toggle() }))
                 FlowLayout(spacing: 6) {
                     ForEach(CaffeinateDuration.allCases) { d in
                         JChip(text: d.title, selected: caffeine.selectedDuration == d) { caffeine.setDuration(d) }
@@ -226,9 +225,9 @@ struct ToolsTabView: View {
 
             Grid(horizontalSpacing: Bento.gap, verticalSpacing: Bento.gap) {
                 GridRow {
-                    FeatureTile(icon: "rectangle.split.2x1", tint: .cpu, title: tr("Window snapping"), keys: ["⌃", "⌥", "←"],
+                    FeatureTile(icon: "rectangle.split.2x1", title: tr("Window snapping"), keys: ["⌃", "⌥", "←"],
                                 isOn: Binding(get: { snap.isSnapEnabled }, set: { snap.isSnapEnabled = $0 })) { EmptyView() }
-                    FeatureTile(icon: "macwindow.on.rectangle", tint: .memory, title: tr("Window switcher"),
+                    FeatureTile(icon: "macwindow.on.rectangle", title: tr("Window switcher"),
                                 keys: [shortcuts.primaryTitle(.switchWindows)],
                                 isOn: Binding(get: { windows.isAltTabEnabled }, set: { windows.isAltTabEnabled = $0 })) {
                         if windows.isAltTabEnabled {
@@ -250,14 +249,14 @@ struct ToolsTabView: View {
                     }
                 }
                 GridRow {
-                    FeatureTile(icon: "camera.viewfinder", tint: .display, title: tr("Annotated screenshots"),
+                    FeatureTile(icon: "camera.viewfinder", title: tr("Annotated screenshots"),
                                 keys: [shortcuts.primaryTitle(.screenshot)],
                                 isOn: Binding(get: { shots.isScreenshotEnabled }, set: { shots.isScreenshotEnabled = $0 })) {
                         if shots.isScreenshotEnabled {
                             JChip(text: tr("Capture now"), icon: "camera.viewfinder") { shots.startCapture() }
                         }
                     }
-                    FeatureTile(icon: "scissors", tint: .heat, title: tr("Finder cut and paste"), keys: ["⌘X", "⌘V"],
+                    FeatureTile(icon: "scissors", title: tr("Finder cut and paste"), keys: ["⌘X", "⌘V"],
                                 isOn: Binding(get: { finder.isEnabled }, set: { finder.isEnabled = $0 })) { EmptyView() }
                 }
             }
@@ -269,7 +268,6 @@ struct ToolsTabView: View {
 /// A feature you turn on or off, as a tile: icon and switch on top, name, shortcut, then any options.
 struct FeatureTile<Extra: View>: View {
     let icon: String
-    let tint: Tint
     let title: String
     let keys: [String]
     @Binding var isOn: Bool
@@ -278,7 +276,7 @@ struct FeatureTile<Extra: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top) {
-                JIcon(name: icon, tint: tint)
+                JIcon(name: icon)
                 Spacer(minLength: 4)
                 JSwitch(isOn: $isOn).accessibilityLabel(title)
             }

@@ -45,3 +45,17 @@ public struct BatteryHistoryEntry: Codable, Equatable, Identifiable, Sendable {
         return Array(changes.suffix(120))
     }
 }
+
+extension BatteryHistoryEntry {
+    /// Charge levels at `count` even steps from the first entry to `now`, for a chart. Each entry holds until the next one.
+    public static func levels(_ entries: [BatteryHistoryEntry], now: Date, count: Int = 60) -> [Double] {
+        guard count > 1, let first = entries.first, now > first.date else { return [] }
+        let step = now.timeIntervalSince(first.date) / Double(count - 1)
+        var index = 0
+        return (0..<count).map { position in
+            let date = first.date.addingTimeInterval(Double(position) * step)
+            while index + 1 < entries.count, entries[index + 1].date <= date { index += 1 }
+            return Double(entries[index].status.percent)
+        }
+    }
+}

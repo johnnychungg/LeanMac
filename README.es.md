@@ -62,7 +62,7 @@ Está escrita en Swift, es gratuita y de código abierto, sin cuenta, anuncios n
 
 ### 📊 Monitor
 
-- **Mosaicos en tiempo real.** Uso y temperatura de la CPU, presión de RAM (ⓘ explica cómo se estima) con la temperatura de la RAM o la memoria usada / total, GPU, batería, espacio del SSD, velocidad del ventilador y subida/bajada de red.
+- **Mosaicos en tiempo real.** Uso y temperatura de la CPU, presión de RAM (ⓘ explica cómo se estima) con la temperatura de la RAM o la memoria usada / total, GPU, batería, espacio del SSD, velocidad del ventilador y subida/bajada de red. Cada mosaico tiene un gráfico: la actividad reciente como línea y los niveles como barra.
 - **El calor de un vistazo.** Estado térmico, limitación de rendimiento y el punto más caliente. **Ver todos los sensores** abre una lista con búsqueda de todos los sensores de temperatura.
 - **Lecturas en la barra de menús.** Muestra solo el icono, un preajuste compacto o un conjunto personalizado de lecturas junto al icono de LeanMac.
 
@@ -88,7 +88,7 @@ Todo lo demás va a la Papelera, así que se puede recuperar.
 
 ### 🎨 Aspecto
 
-- **Diseño Bento.** Cada área tiene su propio color, así que un mosaico dice qué es antes de leerlo: verde para la batería, azul para la CPU, morado para la memoria, naranja para el calor, cian para las pantallas y ámbar para el limpiador. Las lecturas grandes usan dígitos redondeados y tabulares.
+- **Diseño Bento.** Mosaicos de cristal de distintos tamaños sobre un suave resplandor verde. El color tiene significado: los gráficos son verdes y un mosaico solo pasa a ámbar, naranja o rojo cuando su lectura es anormal. Las lecturas grandes usan cifras redondeadas de ancho fijo.
 - **Barra de pestañas flotante.** Una barra en forma de píldora con un indicador deslizante cambia de pestaña. El contenido se desvanece por encima de ella en lugar de desplazarse por debajo.
 - **A la medida de tu pantalla.** El panel mide 400 puntos de ancho y crece con la altura de la pantalla hasta 720 puntos.
 - **Respeta tus ajustes.** Apariencia Claro, Oscuro o automática; texto Pequeño, Predeterminado o Grande; con **Reducir movimiento** activado en Ajustes del Sistema, los deslizamientos pasan a ser fundidos rápidos.

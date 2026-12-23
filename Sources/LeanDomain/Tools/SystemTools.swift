@@ -10,6 +10,14 @@ public struct ProcessEnergy: Equatable, Sendable, Identifiable {
     public let cpu: Double
     public let memoryMB: Double
     public let power: Double
+
+    package init(pid: Int, name: String, cpu: Double, memoryMB: Double, power: Double) {
+        self.pid = pid
+        self.name = name
+        self.cpu = cpu
+        self.memoryMB = memoryMB
+        self.power = power
+    }
 }
 
 public enum TopParser {

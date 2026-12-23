@@ -15,30 +15,37 @@ package enum Pal {
         NSColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: a)
     }
 
-    package static let bg        = dyn(rgb(0xECEEF2), rgb(0x0F1115))
-    package static let card      = dyn(rgb(0xFFFFFF), rgb(0x1A1D24))
+    /// Window base color. `AuroraBackground` adds the green glow on top of it.
+    package static let bg        = dyn(rgb(0xE3E8E5), rgb(0x0F1115))
+    /// The glow in the top left corner of the popover.
+    package static let glow      = dyn(rgb(0xB9DCCB), rgb(0x17573F))
+    /// Glass tile: translucent, so the background glow shows through. Never pure white in light mode, to avoid glare.
+    package static let card      = dyn(rgb(0xFFFFFF, 0.62), rgb(0xFFFFFF, 0.07))
     /// Inset surfaces inside a card: chips, key caps, small tiles.
-    package static let card2     = dyn(rgb(0xF1F2F5), rgb(0x242833))
-    package static let ink       = dyn(rgb(0x12141A), rgb(0xF1F3F6))
-    package static let ink2      = dyn(rgb(0x3F4450), rgb(0xC3C8D1))
-    package static let ink3      = dyn(rgb(0x5A6170), rgb(0x9AA1AD))
+    package static let card2     = dyn(rgb(0x1D3A2C, 0.07), rgb(0xFFFFFF, 0.10))
+    // Text colors keep at least 4.5:1 on a tile at the brightest spot of the glow, in both appearances.
+    package static let ink       = dyn(rgb(0x17211C), rgb(0xF1F3F6))
+    package static let ink2      = dyn(rgb(0x33403A), rgb(0xCBD0D8))
+    package static let ink3      = dyn(rgb(0x46534D), rgb(0xBCC3CD))
     package static let line      = dyn(NSColor(white: 0, alpha: 0.09), NSColor(white: 1, alpha: 0.08))
     package static let lineStrong = dyn(NSColor(white: 0, alpha: 0.30), NSColor(white: 1, alpha: 0.24))
-    package static let accent    = dyn(rgb(0x1D4ED8), rgb(0x93C5FD))
-    package static let accentBg  = dyn(rgb(0x1D4ED8, 0.12), rgb(0x93C5FD, 0.16))
-    package static let heroStart = dyn(rgb(0xDCE8FB), rgb(0x15233D))
-    package static let heroEnd = dyn(rgb(0xE9E1FA), rgb(0x2A1F3D))
-    package static let ok        = dyn(rgb(0x15803D), rgb(0x4ADE80))
-    package static let okBg      = dyn(rgb(0x15803D, 0.14), rgb(0x4ADE80, 0.16))
+    package static let accent    = dyn(rgb(0x14633D), rgb(0x8DE8B8))
+    package static let accentBg  = dyn(rgb(0x14633D, 0.12), rgb(0x8DE8B8, 0.16))
+    package static let ok        = dyn(rgb(0x14633D), rgb(0x4ADE80))
+    package static let okBg      = dyn(rgb(0x14633D, 0.12), rgb(0x4ADE80, 0.16))
+    /// Lines, rings and bars of every chart.
+    package static let graph     = dyn(rgb(0x1B7F52), rgb(0x4ADE80))
     /// Switch track when on.
-    package static let on        = dyn(rgb(0x16A34A), rgb(0x22C55E))
-    package static let warn      = dyn(rgb(0x8A5A00), rgb(0xFCD34D))
-    package static let orange = dyn(rgb(0xC2410C), rgb(0xFDBA74))
-    package static let warnBg    = dyn(rgb(0xFBF0CF), rgb(0x33290F))
-    package static let danger    = dyn(rgb(0xB91C1C), rgb(0xFCA5A5))
-    /// Primary buttons are ink on the background color: black in light mode, white in dark mode.
-    package static let button    = ink
-    package static let buttonInk = dyn(rgb(0xFFFFFF), rgb(0x0F1115))
+    package static let on        = dyn(rgb(0x1B7F52), rgb(0x22C55E))
+    package static let warn      = dyn(rgb(0x6E4600), rgb(0xFCD34D))
+    package static let warnBg    = dyn(rgb(0xF3E2B8), rgb(0x33290F))
+    package static let orange    = dyn(rgb(0x8A3A0B), rgb(0xFDBA74))
+    package static let orangeBg  = dyn(rgb(0xF5D9C2), rgb(0x3A2414))
+    package static let danger    = dyn(rgb(0x981B1B), rgb(0xFDAFAF))
+    package static let dangerBg  = dyn(rgb(0xF3D0CC), rgb(0x3B1719))
+    /// Primary buttons and selected pills: near-black green in light mode, white in dark mode.
+    package static let button    = dyn(rgb(0x1F3029), rgb(0xF1F3F6))
+    package static let buttonInk = dyn(rgb(0xF4F8F6), rgb(0x0F1115))
 }
 
 // MARK: - Card
@@ -132,24 +139,18 @@ package struct JSwitch: View {
     }
 }
 
-// MARK: - Icon in a colored tile
+// MARK: - Icon in a small tile
 
 package struct JIcon: View {
     package let name: String
-    package let tint: Tint?
-    @Environment(\.jTint) private var envTint
 
-    package init(name: String, tint: Tint? = nil) {
-        self.name = name
-        self.tint = tint
-    }
+    package init(name: String) { self.name = name }
+
     package var body: some View {
-        let t = tint ?? envTint
         LeanIcon(name, size: 16)
-            .foregroundStyle(t?.icon ?? Pal.ink)
+            .foregroundStyle(Pal.ink2)
             .frame(width: 30, height: 30)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(t.map { $0 == envTint ? $0.foreground.opacity(0.14) : $0.iconBackground } ?? Pal.card2))
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Pal.card2))
     }
 }
 
@@ -161,27 +162,23 @@ package struct JToggleRow: View {
     package var subtitle: String? = nil
     @Binding package var isOn: Bool
     package var trailing: AnyView? = nil
-    package var tint: Tint? = nil
-    @Environment(\.jTint) private var envTint
 
-    package init(icon: String, title: String, subtitle: String? = nil, isOn: Binding<Bool>, trailing: AnyView? = nil,
-                 tint: Tint? = nil) {
+    package init(icon: String, title: String, subtitle: String? = nil, isOn: Binding<Bool>, trailing: AnyView? = nil) {
         self.icon = icon
         self.title = title
         self.subtitle = subtitle
         self._isOn = isOn
         self.trailing = trailing
-        self.tint = tint
     }
 
     package var body: some View {
         HStack(spacing: 10) {
-            JIcon(name: icon, tint: tint)
+            JIcon(name: icon)
             VStack(alignment: .leading, spacing: 1) {
-                Text(title).jFont(13, weight: .medium).foregroundStyle(envTint?.number ?? Pal.ink)
+                Text(title).jFont(13, weight: .medium).foregroundStyle(Pal.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 if let subtitle {
-                    Text(subtitle).jFont(12).foregroundStyle(envTint?.foreground ?? Pal.ink3)
+                    Text(subtitle).jFont(12).foregroundStyle(Pal.ink3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -238,7 +235,7 @@ package struct JSegmented: View {
                         .frame(maxWidth: .infinity, minHeight: 28)
                         .background {
                             if selection == i {
-                                Capsule().fill(Pal.ink).matchedGeometryEffect(id: "pill", in: pill)
+                                Capsule().fill(Pal.button).matchedGeometryEffect(id: "pill", in: pill)
                             }
                         }
                         .contentShape(Capsule())
@@ -275,7 +272,7 @@ package struct JChip: View {
         .foregroundStyle(selected ? Pal.buttonInk : Pal.ink)
         .padding(.horizontal, 11)
         .frame(minHeight: 28)
-        .background(Capsule().fill(selected ? Pal.ink : Pal.card2))
+        .background(Capsule().fill(selected ? Pal.button : Pal.card2))
         .contentShape(Capsule())
         if let action {
             Button(action: action) { label }.buttonStyle(.plain)
@@ -440,9 +437,9 @@ package struct JBanner: View {
                 if let actionTitle { Text(actionTitle).jFont(12, weight: .medium) }
                 if let chevron { LeanIcon(chevron, size: 11) }
             }
-            .foregroundStyle(Tint.cleaner.foreground)
+            .foregroundStyle(Pal.warn)
             .padding(.horizontal, 14).padding(.vertical, 11)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Tint.cleaner.background))
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Pal.warnBg))
         }
         .buttonStyle(.plain)
         .disabled(action == nil)
