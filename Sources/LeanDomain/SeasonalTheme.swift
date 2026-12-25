@@ -5,13 +5,17 @@ import Foundation
 public enum SeasonalTheme: Sendable {
     case christmas
 
-    /// The theme for `date` in local time, or nil for the default look. Christmas runs from 20 to 26 December, inclusive.
+    /// The theme for `date` in local time, or nil for the default look. Christmas runs from 20 December to 6 January
+    /// (Epiphany, the traditional end of the season), inclusive.
     public static func active(on date: Date = Date(), timeZone: TimeZone = .current) -> SeasonalTheme? {
         // Always Gregorian: the user's own calendar may number months and days differently.
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let day = calendar.dateComponents([.month, .day], from: date)
-        guard day.month == 12, let number = day.day, (20...26).contains(number) else { return nil }
-        return .christmas
+        switch (day.month, day.day) {
+        case (12, let number?) where number >= 20: return .christmas
+        case (1, let number?) where number <= 6: return .christmas
+        default: return nil
+        }
     }
 }
