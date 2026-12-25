@@ -226,7 +226,7 @@ struct SMCPowerView: View {
         }
         .padding(.horizontal, 14).padding(.vertical, 2)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
+        .background(TileSurface())
 
         VStack(alignment: .leading, spacing: 8) {
         historyChart
@@ -440,7 +440,7 @@ struct SleepGuardView: View {
         }
         .padding(.horizontal, 12).padding(.vertical, 2)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
+        .background(TileSurface())
         }
 
         VStack(spacing: 0) {
@@ -459,7 +459,7 @@ struct SleepGuardView: View {
         }
         .padding(.horizontal, 12).padding(.vertical, 2)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
+        .background(TileSurface())
 
         if batteryManager.isSleepGuardEnabled && batteryManager.sleepGuardTurnOffBluetooth && !permissions.hasBluetooth {
             JBanner(icon: "exclamationmark.triangle", text: tr("Bluetooth permission missing"),
@@ -494,7 +494,7 @@ struct CalibrationView: View {
         }
         .padding(.horizontal, 12).padding(.vertical, 2)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
+        .background(TileSurface())
 
         if let error = batteryManager.calibrationError {
             Text(error).jFont(11).foregroundStyle(Pal.warn)
@@ -801,7 +801,7 @@ struct ThermalView: View {
         }
         .padding(.horizontal, 12).padding(.vertical, 9)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
+        .background(TileSurface())
 
         let cpuLevel = monitor.cpuSampleAvailable ? MonLevel.lasting(monitor.histories.cpu, now: monitor.cpuUsagePercent) : nil
         let gpuLevel = monitor.gpuSampleAvailable ? MonLevel.lasting(monitor.histories.gpu, now: monitor.gpuUsagePercent) : nil
@@ -899,7 +899,7 @@ struct ThermalView: View {
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
             .frame(maxWidth: .infinity)
-            .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
+            .background(TileSurface())
         }
 
         if !thermalManager.detailedSensors.isEmpty {

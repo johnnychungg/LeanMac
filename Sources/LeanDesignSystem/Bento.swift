@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import SwiftUI
+import LeanDomain
 import AppKit
 
 // MARK: - Tile tones
@@ -50,13 +51,22 @@ extension EnvironmentValues {
 /// The popover background: the base color with a soft green glow from the top left corner.
 /// Its size is fixed so the glow does not move when the popover height changes.
 package struct AuroraBackground: View {
-    package init() {}
+    private let season: SeasonalTheme?
+    private let scenery: Bool
+
+    /// `scenery` allows the season to draw behind the tab bar at the bottom.
+    package init(season: SeasonalTheme? = nil, scenery: Bool = true) {
+        self.season = season
+        self.scenery = scenery
+    }
+
     package var body: some View {
         Pal.bg.overlay(alignment: .topLeading) {
             EllipticalGradient(colors: [Pal.glow, Pal.bg], center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5)
                 .frame(width: 720, height: 648)
                 .offset(x: -280, y: -324)
         }
+        .overlay { if season == .christmas { ChristmasBackdrop(scenery: scenery) } }
         .clipped()
         .accessibilityHidden(true)
     }
@@ -79,7 +89,7 @@ extension View {
         self.padding(padding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .foregroundStyle(tone.label)
-            .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(tone.background))
+            .background(TileSurface(tone))
             .environment(\.jTone, tone)
     }
 }

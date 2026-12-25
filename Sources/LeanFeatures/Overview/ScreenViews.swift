@@ -135,7 +135,7 @@ struct PermissionsStrip: View {
                 .padding(.horizontal, 12).padding(.vertical, 4)
                 .padding(.bottom, 4)
                 .frame(maxWidth: .infinity)
-                .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
+                .background(TileSurface())
                 .padding(.top, 8)
             }
         }
@@ -164,7 +164,7 @@ struct ShortcutMapView: View {
             }
             .padding(.horizontal, 12).padding(.vertical, 2)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
+            .background(TileSurface())
         }
 
         if let message = manager.settingsMessage {

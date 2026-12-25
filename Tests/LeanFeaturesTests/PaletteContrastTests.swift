@@ -54,6 +54,18 @@ struct PaletteContrastTests {
         #expect(contrast(Pal.buttonInk, on: resolve(Pal.button, dark: dark), dark: dark) >= 4.5)
     }
 
+    @Test(arguments: [true, false]) func christmasColorsAreReadable(dark: Bool) {
+        for ink in [Pal.ink, Pal.ink2, Pal.ink3, Pal.accent, Pal.warn, Pal.danger, Pal.ok] {
+            #expect(contrast(ink, on: resolve(Festive.tile, dark: dark), dark: dark) >= 4.5)
+        }
+        // Section titles and the header sit directly on the background.
+        for surface in [Festive.bg, Festive.glow] {
+            for ink in [Pal.ink, Pal.ink2, Pal.ink3] { #expect(contrast(ink, on: resolve(surface, dark: dark), dark: dark) >= 4.5) }
+        }
+        #expect(contrast(Festive.headerInk, on: resolve(Festive.header, dark: dark), dark: dark) >= 4.5)
+        #expect(contrast(Festive.pillInk, on: resolve(Festive.pill, dark: dark), dark: dark) >= 4.5)
+    }
+
     @Test func lightTilesAreNotPureWhite() {
         let tile = over(resolve(Pal.card, dark: false), resolve(Pal.bg, dark: false))
         #expect(luminance(tile) < 0.95)

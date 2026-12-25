@@ -8,7 +8,7 @@ func groupCard<Content: View>(@ViewBuilder _ content: () -> Content) -> some Vie
     VStack(spacing: 0) { content() }
         .padding(.horizontal, 12).padding(.vertical, 2)
         .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
+        .background(TileSurface())
 }
 
 // MARK: - Overview
@@ -172,7 +172,7 @@ struct OverviewTabView: View {
         }
         .padding(Bento.padding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
+        .background(TileSurface())
         .overlay(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous)
             .stroke(Pal.graph, lineWidth: active ? 2 : 0))
         .contentShape(Rectangle())
@@ -287,7 +287,7 @@ struct FeatureTile<Extra: View>: View {
         }
         .padding(Bento.padding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
+        .background(TileSurface())
     }
 }
 
@@ -307,6 +307,7 @@ struct SettingsView: View {
     private enum Detail { case updates, shortcuts, permissions, about, diagnostics }
     @State private var detail: Detail?
     @State private var confirmHelperRemoval = false
+    @Environment(\.season) private var season
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var detailTitle: String {
@@ -366,7 +367,7 @@ struct SettingsView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(tr("Back"))
-                Text(detailTitle).font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(Pal.ink)
+                Text(detailTitle).font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(season == .christmas ? Festive.headerInk : Pal.ink)
                     .lineLimit(1)
                 Spacer()
             }

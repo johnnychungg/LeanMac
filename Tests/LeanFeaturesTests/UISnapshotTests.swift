@@ -37,6 +37,9 @@ struct UISnapshotTests {
         Screen(name: "settings", tab: 0, settings: true),
     ]
 
+    /// The default look whatever the date, unless LEANMAC_SNAPSHOT_SEASON=christmas.
+    private let season: SeasonalTheme? = ProcessInfo.processInfo.environment["LEANMAC_SNAPSHOT_SEASON"] == "christmas" ? .christmas : nil
+
     private let smc = FakeSMC()
 
     private func setFan(rpm: Float) {
@@ -132,7 +135,7 @@ struct UISnapshotTests {
         AppearanceManager.shared.mode = dark ? 2 : 1
         defer { AppearanceManager.shared.mode = 0 }
 
-        let host = NSHostingView(rootView: MainView(displayManager: DisplayManager.shared, height: height)
+        let host = NSHostingView(rootView: MainView(displayManager: DisplayManager.shared, height: height, season: season)
             .environment(\.colorScheme, dark ? .dark : .light))
         host.frame = NSRect(x: 0, y: 0, width: PopoverSize.width, height: height)
         let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
