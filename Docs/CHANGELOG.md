@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.10.1 - 2026-12-25
+
+LeanMac 1.10.1 keeps the Christmas look on through the new year. No helper reinstall is needed.
+
+### Changed
+
+- **Christmas look.** It now stays from 20 December to 6 January instead of ending on 26 December, and goes back to the usual look by itself on 7 January.
+
+### Compatibility and upgrade
+
+- Requires macOS 14 or later on Apple Silicon. Helper version 5 is unchanged.
+
 ## 1.10.0 - 2026-12-25
 
 LeanMac 1.10.0 dresses up for Christmas and cleans up the display list. No helper reinstall is needed.
