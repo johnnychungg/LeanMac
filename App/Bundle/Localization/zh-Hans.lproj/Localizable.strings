@@ -112,7 +112,7 @@
 "Disabled" = "已禁用";
 "Reduces motion and transparency and disables window/Dock/Mission Control animations. Dock restarts once. Turning it off restores your previous values." = "减少动态效果和透明度，并关闭窗口、程序坞和调度中心动画。程序坞会重新启动一次。关闭后恢复原有设置。";
 "Disabling an item stops it now and prevents it from starting at next login. Re-enable any time. Login Items added in System Settings are not listed here." = "禁用某项后会立即停止它，并阻止其在下次登录时启动。可随时重新启用。在系统设置中添加的登录项不在此列出。";
-"Display is off" = "显示器已关闭";
+"Mirroring another display" = "正在镜像另一台显示器";
 "Display modes unavailable" = "显示模式不可用";
 "Display refresh rate" = "显示器刷新率";
 "Display resolution" = "显示器分辨率";

@@ -33,15 +33,19 @@ public struct MainView: View {
     /// Direction of the last tab change: true when moving right.
     @State private var forward = true
     private let height: CGFloat
+    private let season: SeasonalTheme?
 
-    public init(displayManager: DisplayManager, height: CGFloat = PopoverSize.preferredHeight) {
+    /// The popover builds a new `MainView` each time it opens, so the default `season` follows the date by itself.
+    public init(displayManager: DisplayManager, height: CGFloat = PopoverSize.preferredHeight,
+                season: SeasonalTheme? = SeasonalTheme.active()) {
+        self.season = season
         self.displayManager = displayManager
         self.height = height
     }
 
     public var body: some View {
         VStack(spacing: 0) {
-            if !ui.settingsOpen { HeaderBar() }
+            if !ui.settingsOpen { HeaderBar(season: season) }
 
             ZStack {
                 if ui.settingsOpen {
@@ -79,8 +83,9 @@ public struct MainView: View {
         .jTextSizeRoot()
         .preferredColorScheme(appearance.colorScheme)
         .frame(width: PopoverSize.width, height: height)
-        .background(AuroraBackground())
+        .background(AuroraBackground(season: season, scenery: !ui.settingsOpen))
         .tint(Pal.accent)
+        .environment(\.season, season)
         .alert(isPresented: Binding<Bool>(
             get: { displayManager.showAlert },
             set: { displayManager.showAlert = $0 }
@@ -120,6 +125,7 @@ extension AnyTransition {
 // MARK: - Header
 
 struct HeaderBar: View {
+    let season: SeasonalTheme?
     @ObservedObject private var appearance = AppearanceManager.shared
     @ObservedObject private var ui = UIState.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -127,10 +133,13 @@ struct HeaderBar: View {
     var body: some View {
         HStack(spacing: 8) {
             // Same colored logo as the menu bar (the L follows the light/dark text color, the leaf stays mint).
-            Image(nsImage: LeanLogo.menuBarImage(size: 24, ink: appearance.resolvedScheme == .dark ? NSColor(white: 0.94, alpha: 1) : NSColor(white: 0.09, alpha: 1)))
+            Image(nsImage: LeanLogo.menuBarImage(size: 24, ink: appearance.resolvedScheme == .dark || season == .christmas ? NSColor(white: 0.94, alpha: 1) : NSColor(white: 0.09, alpha: 1)))
                 .resizable()
                 .frame(width: 26, height: 26)
-            Text("LeanMac").font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(Pal.ink)
+                .overlay(alignment: .topLeading) {
+                    if season == .christmas { SantaHat().frame(width: 17, height: 13).rotationEffect(.degrees(-8)).offset(x: 0, y: -5) }
+                }
+            Text("LeanMac").font(.system(size: 17, weight: .bold, design: .rounded)).foregroundStyle(season == .christmas ? Festive.headerInk : Pal.ink)
                 .lineLimit(1).fixedSize()
             UpdateHeaderButton(updates: UpdateManager.shared)
 
@@ -161,6 +170,7 @@ struct HeaderBar: View {
 struct BentoTabBar: View {
     @Binding var selected: Int
     @Namespace private var pill
+    @Environment(\.season) private var season
 
     private var items: [(String, String)] {
         FeatureRegistry.mainTabs.map { ($0.icon, $0.title()) }
@@ -178,12 +188,12 @@ struct BentoTabBar: View {
                                 .transition(.opacity.combined(with: .scale(scale: 0.6, anchor: .leading)))
                         }
                     }
-                    .foregroundStyle(isOn ? Pal.buttonInk : Pal.ink2)
+                    .foregroundStyle(isOn ? (season == .christmas ? Festive.pillInk : Pal.buttonInk) : Pal.ink2)
                     .padding(.horizontal, 12)
                     .frame(height: 38)
                     .background {
                         if isOn {
-                            Capsule().fill(Pal.button)
+                            PillSurface()
                                 .matchedGeometryEffect(id: "pill", in: pill)
                         }
                     }
@@ -197,7 +207,8 @@ struct BentoTabBar: View {
         }
         .padding(5)
         .background(
-            Capsule().fill(Pal.card)
+            Capsule(style: .circular).fill(season == .christmas ? Festive.tile : Pal.card)
+                .overlay { if season == .christmas { RoundedRectangle(cornerRadius: 24, style: .circular).inset(by: 0.5).stroke(Festive.trim.opacity(0.75), lineWidth: 1) } }
         )
         .frame(maxWidth: .infinity)
         .padding(.top, 4)

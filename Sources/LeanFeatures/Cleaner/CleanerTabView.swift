@@ -231,7 +231,7 @@ private struct JunkView: View {
                 }
             }
         }
-        .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
+        .background(TileSurface())
     }
 }
 
@@ -255,7 +255,7 @@ private struct AppUninstallView: View {
                     }
                 }
                 .padding(.horizontal, 10).padding(.vertical, 7)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Pal.card))
+                .background(TileSurface(radius: 14))
 
                 JChip(text: tr("Size"), selected: manager.appSort == .size) { manager.appSort = .size }
                 JChip(text: tr("Name"), selected: manager.appSort == .name) { manager.appSort = .name }
@@ -331,7 +331,7 @@ private struct AppUninstallView: View {
         .padding(10)
         .contentShape(Rectangle())
         .onTapGesture { manager.toggleApp(app) }
-        .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
+        .background(TileSurface())
         .overlay(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).stroke(selected ? Pal.graph : Color.clear, lineWidth: 2))
     }
 }
@@ -407,7 +407,7 @@ private struct LargeFilesView: View {
             .help(tr("Reveal in Finder"))
         }
         .padding(10)
-        .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
+        .background(TileSurface())
         .overlay(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).stroke(selected ? Pal.graph : Color.clear, lineWidth: 2))
         .contentShape(Rectangle())
         .onTapGesture { manager.toggleLargeFile(file.id) }

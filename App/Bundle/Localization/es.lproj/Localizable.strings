@@ -112,7 +112,7 @@
 "Disabled" = "Desactivado";
 "Reduces motion and transparency and disables window/Dock/Mission Control animations. Dock restarts once. Turning it off restores your previous values." = "Reduce el movimiento y la transparencia y desactiva las animaciones de ventanas, Dock y Mission Control. El Dock se reinicia una vez. Al desactivarlo se restauran los valores anteriores.";
 "Disabling an item stops it now and prevents it from starting at next login. Re-enable any time. Login Items added in System Settings are not listed here." = "Desactivar un elemento lo detiene ahora y evita que se inicie en el próximo inicio de sesión. Puedes reactivarlo cuando quieras. Los elementos de inicio añadidos en Ajustes del Sistema no aparecen aquí.";
-"Display is off" = "La pantalla está apagada";
+"Mirroring another display" = "Duplicando otra pantalla";
 "Display modes unavailable" = "Modos de pantalla no disponibles";
 "Display refresh rate" = "Frecuencia de actualización de la pantalla";
 "Display resolution" = "Resolución de la pantalla";

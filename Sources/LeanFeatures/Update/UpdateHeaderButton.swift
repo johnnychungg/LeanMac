@@ -7,6 +7,7 @@ import LeanDomain
 /// One click installs it (or restarts into an update that is already prepared).
 struct UpdateHeaderButton: View {
     @ObservedObject var updates: UpdateManager
+    @Environment(\.season) private var season
 
     var body: some View {
         switch updates.state {
@@ -24,7 +25,7 @@ struct UpdateHeaderButton: View {
             .foregroundStyle(Pal.accent)
             .padding(.horizontal, 10)
             .frame(height: 26)
-            .background(Capsule().fill(Pal.accentBg))
+            .background(Capsule().fill(season == .christmas ? Festive.tile : Pal.accentBg))
         default:
             EmptyView()
         }
@@ -39,7 +40,7 @@ struct UpdateHeaderButton: View {
             .foregroundStyle(Pal.accent)
             .padding(.horizontal, 10)
             .frame(height: 26)
-            .background(Capsule().fill(Pal.accentBg))
+            .background(Capsule().fill(season == .christmas ? Festive.tile : Pal.accentBg))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)

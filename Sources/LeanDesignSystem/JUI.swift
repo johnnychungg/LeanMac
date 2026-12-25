@@ -55,7 +55,7 @@ extension View {
     package func jCard(padding: CGFloat = Bento.padding) -> some View {
         self.padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Bento.radius, style: .continuous).fill(Pal.card))
+            .background(TileSurface())
     }
 }
 
@@ -219,6 +219,7 @@ package struct JSegmented: View {
     @Binding package var selection: Int
     @Namespace private var pill
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.season) private var season
 
     package init(items: [String], selection: Binding<Int>) {
         self.items = items
@@ -230,12 +231,12 @@ package struct JSegmented: View {
                 Button { withAnimation(jMotion(reduceMotion)) { selection = i } } label: {
                     Text(items[i])
                         .jFont(12, weight: selection == i ? .semibold : .regular)
-                        .foregroundStyle(selection == i ? Pal.buttonInk : Pal.ink2)
+                        .foregroundStyle(selection == i ? (season == .christmas ? Festive.pillInk : Pal.buttonInk) : Pal.ink2)
                         .lineLimit(1).minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, minHeight: 28)
                         .background {
                             if selection == i {
-                                Capsule().fill(Pal.button).matchedGeometryEffect(id: "pill", in: pill)
+                                PillSurface().matchedGeometryEffect(id: "pill", in: pill)
                             }
                         }
                         .contentShape(Capsule())

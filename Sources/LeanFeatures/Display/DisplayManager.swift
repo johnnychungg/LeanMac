@@ -14,7 +14,7 @@ public struct DisplayInfo: Identifiable, Equatable, Sendable {
     public var name: String
     public let isBuiltIn: Bool
     public var brightness: Double   // 0.0 ... 1.0
-    public var isConnected: Bool   // true = active in WindowServer, false = soft-disconnected
+    public var isConnected: Bool   // true = active in WindowServer, false = online but asleep or mirroring another display
     public var resolution: String
     public var externalIndex: Int?
     public var isVirtual: Bool = false
@@ -205,7 +205,7 @@ public class DisplayManager: ObservableObject {
     public func refreshDisplays() {
         var displayIDs = [CGDirectDisplayID](repeating: 0, count: 16)
         var count: UInt32 = 0
-        // SLSGetDisplayList lists ALL monitors including soft-disconnected ones
+        // SLSGetDisplayList lists ALL monitors, including ones that are no longer connected (skipped below)
         _ = SLSGetDisplayList(16, &displayIDs, &count)
 
         let physicalExternalNames = getAppleSiliconExternalDisplayNames()
@@ -219,8 +219,6 @@ public class DisplayManager: ObservableObject {
             let bounds = CGDisplayBounds(id)
 
             let hasValidSize = (bounds.width > 10 && bounds.height > 10)
-            let isKnownDisplay = (cachedDisplayNames[id] != nil || monitors.contains(where: { $0.id == id }))
-            let isPhysicallyConnected = !physicalExternalNames.isEmpty
 
             let vendor = CGDisplayVendorNumber(id)
             let model = CGDisplayModelNumber(id)
@@ -233,10 +231,9 @@ public class DisplayManager: ObservableObject {
                 continue
             }
 
-            // Filter out truly non-existent phantom ports (never known, never connected, no physical cable)
-            if !isBuiltIn && !isVirtualDisplay && !hasValidSize && !isKnownDisplay && !isPhysicallyConnected {
-                continue
-            }
+            // WindowServer keeps listing a display after it is unplugged or turned off. Show only the online ones;
+            // online (not active) keeps displays that are asleep or mirroring another one.
+            guard CGDisplayIsOnline(id) != 0 else { continue }
 
             var currentExtIdx: Int? = nil
             if !isBuiltIn && !isVirtualDisplay {
@@ -297,7 +294,8 @@ public class DisplayManager: ObservableObject {
             return a.id < b.id
         }
 
-        let knownIDs = Set(updatedList.map(\.id))
+        // Includes offline displays: one that comes back must not have its already dimmed table captured as the original.
+        let knownIDs = Set(displayIDs.prefix(Int(count)))
         originalGamma = originalGamma.filter { knownIDs.contains($0.key) }
 
         self.monitors = updatedList
@@ -312,7 +310,9 @@ public class DisplayManager: ObservableObject {
             appLog("🖥 Displays changed. Total: \(updatedList.count) (Active: \(updatedList.filter { $0.isConnected }.count)) [\(summary)]")
         }
 
-        if selectedID == nil || !updatedList.contains(where: { $0.id == selectedID }) {
+        // Keep the selection of a display that went offline, so it applies again when the display returns;
+        // `selectedMonitor` falls back to the first one meanwhile.
+        if selectedID == nil {
             selectedID = updatedList.first?.id
         }
     }

@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.10.0 - 2026-12-25
+
+LeanMac 1.10.0 dresses up for Christmas and cleans up the display list. No helper reinstall is needed.
+
+### Added
+
+- **Christmas look.** From 20 to 26 December the popover turns red, pine green and gold, with snow on the tiles, a garland of lights and a small winter scene behind the tab bar. It works in Light and Dark and goes back to the usual look by itself on 27 December. Nothing is animated, so it costs no battery, and warnings keep their own colors.
+
+### Fixed
+
+- **Displays** (Overview, and Hardware → Displays). A monitor that was unplugged or turned off stayed in the list as "Display is off". It now disappears from the list and from the display count.
+
+### Compatibility and upgrade
+
+- Requires macOS 14 or later on Apple Silicon. Helper version 5 is unchanged.
+
 ## 1.9.1 - 2026-12-23
 
 LeanMac 1.9.1 brings a calmer look with one green accent, and a chart next to the live readings. No helper reinstall is needed.
