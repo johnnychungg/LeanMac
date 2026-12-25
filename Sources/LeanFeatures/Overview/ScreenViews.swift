@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import CoreGraphics
 import SwiftUI
 import LeanDesignSystem
 import LeanDomain
@@ -28,8 +29,8 @@ struct DisplayCard: View {
                     LeanIcon("sun.max", size: 13).foregroundStyle(Pal.ink3)
                 }
                 DisplayModeControls(displayID: monitor.id, manager: .shared) { EmptyView() }
-            } else {
-                Text(tr("Display is off")).jFont(12).foregroundStyle(Pal.ink3)
+            } else if CGDisplayIsInMirrorSet(monitor.id) != 0 {
+                Text(tr("Mirroring another display")).jFont(12).foregroundStyle(Pal.ink3)
             }
         } label: {
             HStack(spacing: 10) {
